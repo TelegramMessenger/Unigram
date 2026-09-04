@@ -643,7 +643,16 @@ namespace Telegram.ViewModels
         public long EffectId { get; protected set; }
         public long PaidMessageStarCount { get; protected set; }
         public RestrictionInfo RestrictionInfo { get; protected set; }
-        public double AutoDeleteIn { get; protected set; }
+
+        // TDLib says how many seconds were left when it sent the message. Store the time of deletion
+        // instead, so that this always returns how many are left now.
+        private double _autoDeleteAt;
+        public double AutoDeleteIn
+        {
+            get => _autoDeleteAt > 0 ? Math.Max(_autoDeleteAt - _clientService.UnixTime, 0.001) : 0;
+            protected set => _autoDeleteAt = value > 0 ? _clientService.UnixTime + value : 0;
+        }
+
         public string SummaryLanguageCode { get; protected set; }
 
         /// <summary>
