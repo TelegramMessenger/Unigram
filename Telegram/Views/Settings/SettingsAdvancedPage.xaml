@@ -37,6 +37,13 @@
                               Style="{StaticResource SettingsCheckBoxStyle}" />
                 </controls:HeaderedControl>
 
+                <controls:HeaderedControl Header="{CustomResource Accessibility}"
+                                          Footer="{CustomResource AccessibilityReportChatEventsInfo}">
+                    <CheckBox IsChecked="{x:Bind services:AppSettings.ReportChatEvents, Mode=TwoWay}"
+                              Content="{CustomResource AccessibilityReportChatEvents}"
+                              Style="{StaticResource SettingsCheckBoxStyle}" />
+                </controls:HeaderedControl>
+
                 <controls:HeaderedControl Header="{CustomResource ExperimentalSettings}"
                                           Footer="{CustomResource ExperimentalSettingsHint}">
                     <CheckBox IsChecked="{x:Bind services:AppSettings.Diagnostics.ShowIds, Mode=TwoWay}"

@@ -13296,6 +13296,17 @@
     <string name="AccDescrQuizCorrectAnswer">Correct answer</string>
     <string name="AccDescrQuizIncorrectAnswer">Incorrect answer</string>
 
+    <string name="Accessibility">Accessibility</string>
+    <string name="AccessibilityReportChatEvents">Report Chat Events</string>
+    <string name="AccessibilityReportChatEventsInfo">Raise new messages and in-chat actions as UI Automation notification events.</string>
+    <string name="AccReportLatest">{0}. Latest: {1}</string>
+    <string name="AccReportMessageDeleted">Message deleted: {0}</string>
+    <string name="AccReportMessagesDeleted_one">{0} message deleted</string>
+    <string name="AccReportMessagesDeleted_other">{0} messages deleted</string>
+    <string name="AccReportMessageEdited">Message edited: {0}</string>
+    <string name="AccReportMessagesEdited_one">{0} message edited</string>
+    <string name="AccReportMessagesEdited_other">{0} messages edited</string>
+
     <string name="TerminateWebSessionsTitle">Disconnect websites</string>
     <string name="TerminateWebSessionTitle">Disconnect website</string>
     <string name="TerminateWebSessionText">Are you sure you want to disconnect {0}?</string>
