@@ -3960,10 +3960,12 @@ namespace Telegram.ViewModels
                 if (response is Message preview)
                 {
                     _contentOverrides[editing.CombinedId] = preview.Content;
+
+                    // Sent first, so that the preview already counts as the user's own change.
+                    ClientService.Send(new EditMessageMedia(editing.ChatId, editing.Id, input));
                     Aggregator.Publish(new UpdateMessageContent(editing.ChatId, editing.Id, preview.Content));
 
                     ComposerHeader = null;
-                    ClientService.Send(new EditMessageMedia(editing.ChatId, editing.Id, input));
                 }
             }
             else
