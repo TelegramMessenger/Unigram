@@ -117,6 +117,9 @@ namespace Telegram.Common.Chats
                     case ChatActionChoosingSticker choosingSticker:
                         commonAction = choosingSticker;
                         return string.Format(Strings.IsChoosingSticker.Replace("**", "").TrimEnd('.'), userName);
+                    case ChatActionWatchingAnimations watchingAnimations:
+                        commonAction = watchingAnimations;
+                        return userName + " " + string.Format(Strings.EnjoyngAnimations.Replace("**oo**", string.Empty).Trim(' '), watchingAnimations.Emoji);
                 }
 
                 commonAction = new ChatActionTyping();

@@ -175,8 +175,24 @@ namespace Telegram.ViewModels
         {
             if (update.ChatId == _chat?.Id && update.TopicId.AreTheSame(TopicId) && Type is DialogType.History or DialogType.Thread)
             {
-                BeginOnUIThread(() => Delegate?.UpdateChatActions(_chat, ClientService.GetChatActions(update.ChatId)));
+                BeginOnUIThread(UpdateChatActions);
             }
+        }
+
+        /// <summary>
+        /// Shows and reports who is typing. The view calls this too, once it is loaded and once it is
+        /// shown, as whoever was typing before that couldn't be reported yet.
+        /// </summary>
+        public void UpdateChatActions()
+        {
+            if (_chat is not Chat chat)
+            {
+                return;
+            }
+
+            IDictionary<MessageSender, ChatAction> actions = ClientService.GetChatActions(chat.Id, TopicId);
+            Delegate?.UpdateChatActions(chat, actions);
+            _chatEvents.ActionsChanged(actions);
         }
 
         public void Handle(UpdateChatBusinessBotManageBar update)

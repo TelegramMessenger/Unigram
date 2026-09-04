@@ -227,6 +227,8 @@ namespace Telegram.ViewModels
         protected readonly IStorageService _storageService;
         protected readonly ITranslateService _translateService;
 
+        private readonly ChatEventReporter _chatEvents;
+
         public IStorageService StorageService => _storageService;
 
         public ITranslateService TranslateService => _translateService;
@@ -263,6 +265,7 @@ namespace Telegram.ViewModels
             PinnedMessages = new DialogPinnedMessagesViewModel(this);
 
             Items = new MessageCollection(this);
+            _chatEvents = new ChatEventReporter(this);
 
             _count++;
             System.Diagnostics.Debug.WriteLine("Creating DialogViewModel {0}", _count);
@@ -2826,7 +2829,7 @@ namespace Telegram.ViewModels
             ClientService.AddRecentlyOpenedChat(chat.Id);
 
             Delegate?.UpdateChat(chat);
-            Delegate?.UpdateChatActions(chat, ClientService.GetChatActions(chat.Id));
+            UpdateChatActions();
 
             UpdateChatActionBar(chat);
 

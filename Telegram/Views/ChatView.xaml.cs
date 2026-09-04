@@ -837,6 +837,7 @@ namespace Telegram.Views
                 // After the reset, never before it: a shown view lays out nested inside the reset
                 // and prepares containers in the middle of it.
                 ShowParked();
+                viewModel.UpdateChatActions();
 
                 viewModel.Initialized -= OnInitialized;
 
@@ -1423,6 +1424,7 @@ namespace Telegram.Views
 
             UpdatePageTitle();
             ViewVisibleMessages();
+            ViewModel.UpdateChatActions();
 
             TrySetFocusState(FocusState.Programmatic, true);
 
@@ -6895,6 +6897,24 @@ namespace Telegram.Views
             }
 
             _forumTopicId = forumTopicId;
+        }
+
+        public bool CanReportChatEvents =>
+            AppSettings.ReportChatEvents
+            && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged)
+            && IsLoaded
+            && !_hidden
+            && !IsLeaving
+            && !FromPreview
+            && !LifetimeService.Current.Passcode.IsLocked
+            && ViewModel?.Type is DialogType.History or DialogType.Thread
+            && !ViewModel.IsSavedMessagesTab
+            && ViewModel.Window?.IsActive is true;
+
+        public void ReportChatEvent(AutomationNotificationKind kind, AutomationNotificationProcessing processing, string text, string activityId)
+        {
+            AutomationPeer peer = FrameworkElementAutomationPeer.CreatePeerForElement(Messages);
+            peer?.RaiseNotificationEvent(kind, processing, text, activityId);
         }
 
         public void UpdateChatActions(Chat chat, IDictionary<MessageSender, ChatAction> actions)

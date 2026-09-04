@@ -905,6 +905,7 @@
     <Compile Include="ViewModels\Delegates\ITopicListDelegate.cs" />
     <Compile Include="ViewModels\DialogWelcomeMessagesViewModel.cs" />
     <Compile Include="ViewModels\DialogBusinessRepliesViewModel.cs" />
+    <Compile Include="ViewModels\Dialogs\ChatEventReporter.cs" />
     <Compile Include="ViewModels\Dialogs\DialogPendingTextMessage.cs" />
     <Compile Include="ViewModels\Dialogs\DialogPinnedMessagesViewModel.cs" />
     <Compile Include="ViewModels\Dialogs\DialogUnreadMessagesViewModel.cs" />
