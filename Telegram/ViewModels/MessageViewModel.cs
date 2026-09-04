@@ -475,6 +475,14 @@ namespace Telegram.ViewModels
 
                 album.Caption = caption ?? new FormattedText();
                 album.ShowCaptionAboveMedia = showCaptionAboveMedia;
+
+                // TranslateService drops them for the message that was edited, not for its album.
+                if (text?.Text != Text?.Text)
+                {
+                    TranslatedText = null;
+                    SummarizedText = null;
+                }
+
                 Text = text;
                 EditDate = editDate;
             }
