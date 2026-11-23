@@ -14049,4 +14049,12 @@
     <!--NOT FINAL: deleting a community. Replace with the final string once it ships, and remove
         this block.-->
     <string name="CommunityDeleteAlert">Are you sure you want to delete the community **{0}**? This action cannot be undone.</string>
+
+    <string name="AccDescrFolderIcon">Folder icon</string>
+    <string name="AccDescrMuteVideo">Mute video</string>
+    <string name="AccDescrShowPassword">Show password</string>
+    <string name="AccDescrPauseRecording">Pause recording</string>
+    <string name="AccDescrResumeRecording">Resume recording</string>
+    <string name="AccDescrHideMessages">Hide messages</string>
+    <string name="AccDescrShowMessages">Show messages</string>
 </resources>
