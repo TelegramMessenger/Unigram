@@ -1,4 +1,4 @@
-﻿//
+//
 // Copyright (c) Fela Ameghino 2015-2026
 //
 // Distributed under the GNU General Public License v3.0. (See accompanying
@@ -115,7 +115,8 @@ namespace Telegram.Controls.Views
                     var user = result.User ?? ViewModel.ClientService.GetUser(result.Chat);
 
                     botOpen.Tag = user;
-                    botOpen.Visibility = badge.Visibility == Visibility.Collapsed
+                    botOpen.Visibility = IsBotOpenVisible
+                        && badge.Visibility == Visibility.Collapsed
                         && result.Type != SearchResultType.RecentWebApps
                         && user?.Type is UserTypeBot { HasMainWebApp: true }
                         ? Visibility.Visible
@@ -147,6 +148,12 @@ namespace Telegram.Controls.Views
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         }
+
+        /// <summary>
+        /// Shows the "Open" button on bots with a main mini app, as the chat list does.
+        /// Off by default, so pickers that host the search don't open mini apps.
+        /// </summary>
+        public bool IsBotOpenVisible { get; set; }
 
         #region Recycle
 
@@ -283,7 +290,8 @@ namespace Telegram.Controls.Views
                     var user = result.User ?? ViewModel.ClientService.GetUser(result.Chat);
 
                     botOpen.Tag = user;
-                    botOpen.Visibility = badge.Visibility == Visibility.Collapsed
+                    botOpen.Visibility = IsBotOpenVisible
+                        && badge.Visibility == Visibility.Collapsed
                         && result.Type != SearchResultType.RecentWebApps
                         && user?.Type is UserTypeBot { HasMainWebApp: true }
                         ? Visibility.Visible
@@ -413,7 +421,7 @@ namespace Telegram.Controls.Views
 
         private void BotOpen_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is Button { Tag: User user } && user.Type is UserTypeBot { HasMainWebApp: true })
+            if (IsBotOpenVisible && sender is Button { Tag: User user } && user.Type is UserTypeBot { HasMainWebApp: true })
             {
                 MessageHelper.NavigateToMainWebApp(ViewModel.ClientService, ViewModel.NavigationService, user, string.Empty, new WebAppOpenModeFullSize());
                 ItemClick?.Invoke(this, null);

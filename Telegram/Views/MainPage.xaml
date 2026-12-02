@@ -509,6 +509,7 @@
                                            DataContext="{x:Bind ViewModel.SearchChats}"
                                            ItemClick="ListView_ItemClick"
                                            ItemContextRequested="DialogsSearchPanel_ItemContextRequested"
+                                           IsBotOpenVisible="True"
                                            Margin="0,72,0,0"
                                            PaddingImpl="4,0,4,0" />
                     <Grid x:Name="DialogsPanel">
