@@ -888,7 +888,7 @@
 
                     <Grid x:Name="NavigationRoot"
                           HorizontalAlignment="Stretch"
-                          MaxWidth="200"
+                          MaxWidth="240"
                           Height="48"
                           Padding="0,0,8,0"
                           Visibility="Collapsed">
@@ -921,6 +921,7 @@
                                 </ItemsPanelTemplate>
                             </controls:TopNavView.ItemsPanel>
                             <controls:TopNavViewIconItem CornerRadius="24"
+                                                         Padding="12,1,12,6"
                                                          MinWidth="64">
                                 <controls:TopNavViewIconItem.Content>
                                     <local:MainNavigationItemChats />
@@ -931,6 +932,7 @@
                             </controls:TopNavViewIconItem>
                             <controls:TopNavViewIconItem ContextRequested="Settings_ContextRequested"
                                                          CornerRadius="24"
+                                                         Padding="12,1,12,6"
                                                          MinWidth="64">
                                 <controls:TopNavViewIconItem.Content>
                                     <local:MainNavigationItemSettings />
