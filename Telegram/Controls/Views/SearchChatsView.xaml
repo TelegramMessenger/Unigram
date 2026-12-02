@@ -51,7 +51,17 @@
 
         <DataTemplate x:Name="ProfileTemplate">
             <cells:ProfileCell>
-                <controls:BadgeControl />
+                <Grid>
+                    <controls:BadgeControl />
+                    <Button Click="BotOpen_Click"
+                            Content="{CustomResource BotOpen}"
+                            Style="{StaticResource BadgeControlButtonStyle}"
+                            VerticalAlignment="Center"
+                            Padding="8,5,8,7"
+                            CornerRadius="10"
+                            Height="20"
+                            Visibility="Collapsed" />
+                </Grid>
             </cells:ProfileCell>
         </DataTemplate>
 

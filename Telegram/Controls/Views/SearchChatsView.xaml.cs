@@ -1,4 +1,4 @@
-//
+﻿//
 // Copyright (c) Fela Ameghino 2015-2026
 //
 // Distributed under the GNU General Public License v3.0. (See accompanying
@@ -92,8 +92,9 @@ namespace Telegram.Controls.Views
 
             ItemsHost.ForEach<ProfileCell, SearchResult>((content, result) =>
             {
-                var badge = content.Content as BadgeControl;
-                if (badge != null)
+                if (content.Content is Grid panel
+                    && panel.Children[0] is BadgeControl badge
+                    && panel.Children[1] is Button botOpen)
                 {
                     if (result.Chat != null)
                     {
@@ -108,6 +109,17 @@ namespace Telegram.Controls.Views
                     {
                         badge.Visibility = Visibility.Collapsed;
                     }
+
+                    // Same as the chat list: bots with a main mini app get an "Open" button,
+                    // unless the unread badge is already shown. Recent apps open the app on click already.
+                    var user = result.User ?? ViewModel.ClientService.GetUser(result.Chat);
+
+                    botOpen.Tag = user;
+                    botOpen.Visibility = badge.Visibility == Visibility.Collapsed
+                        && result.Type != SearchResultType.RecentWebApps
+                        && user?.Type is UserTypeBot { HasMainWebApp: true }
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
                 }
             });
         }
@@ -248,8 +260,9 @@ namespace Telegram.Controls.Views
 
                 content.UpdateSearchResult(ViewModel.ClientService, args, OnContainerContentChanging);
 
-                var badge = content.Content as BadgeControl;
-                if (badge != null)
+                if (content.Content is Grid panel
+                    && panel.Children[0] is BadgeControl badge
+                    && panel.Children[1] is Button botOpen)
                 {
                     if (result.Chat != null)
                     {
@@ -264,6 +277,17 @@ namespace Telegram.Controls.Views
                     {
                         badge.Visibility = Visibility.Collapsed;
                     }
+
+                    // Same as the chat list: bots with a main mini app get an "Open" button,
+                    // unless the unread badge is already shown. Recent apps open the app on click already.
+                    var user = result.User ?? ViewModel.ClientService.GetUser(result.Chat);
+
+                    botOpen.Tag = user;
+                    botOpen.Visibility = badge.Visibility == Visibility.Collapsed
+                        && result.Type != SearchResultType.RecentWebApps
+                        && user?.Type is UserTypeBot { HasMainWebApp: true }
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
                 }
             }
             else if (args.Item is Message message)
@@ -385,6 +409,15 @@ namespace Telegram.Controls.Views
             }
 
             ItemClick?.Invoke(this, e);
+        }
+
+        private void BotOpen_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { Tag: User user } && user.Type is UserTypeBot { HasMainWebApp: true })
+            {
+                MessageHelper.NavigateToMainWebApp(ViewModel.ClientService, ViewModel.NavigationService, user, string.Empty, new WebAppOpenModeFullSize());
+                ItemClick?.Invoke(this, null);
+            }
         }
 
         #region Filters (not implemented yet)
