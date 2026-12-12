@@ -3107,6 +3107,11 @@ namespace Telegram.ViewModels
                     Settings.Chats[chat.Id, details.TopicId, ChatSetting.ReadInboxMaxId] = details.LastReadInboxMessageId;
                     Settings.Chats[chat.Id, details.TopicId, ChatSetting.Index] = scrolling.LastVisibleId;
 
+                    // A position resting on the last message, its bottom out of view, is only worth
+                    // restoring while nothing has arrived below it: the restore compares this with the
+                    // last message of the moment, and without it took any position over the unread ones.
+                    Settings.Chats[chat.Id, details.TopicId, ChatSetting.LastMessageId] = details.LastMessageId;
+
                     if (scrolling.Pixel is double pixel)
                     {
                         Settings.Chats[chat.Id, details.TopicId, ChatSetting.Pixel] = pixel;
