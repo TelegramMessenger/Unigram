@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - build/windows-x64-verification
+  pull_request:
+    branches:
+      - develop
   workflow_dispatch:
 
 permissions:
