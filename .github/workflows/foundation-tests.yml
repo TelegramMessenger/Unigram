@@ -1,0 +1,19 @@
+name: Foundation tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      VSTEST_ARTIFACTS_DIRECTORY: ${{ runner.temp }}/vstest-artifacts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - run: mkdir -p "$VSTEST_ARTIFACTS_DIRECTORY"
+      - run: dotnet test Telegram.Foundation.Tests/Telegram.Foundation.Tests.csproj --configuration Release

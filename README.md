@@ -59,7 +59,9 @@ Unigram is available in over 30 languages, and there's always room for improveme
 
 Found a bug, have an idea, or want to suggest an improvement? Head over to the [Bugs and Suggestions Platform](https://bugs.telegram.org/?tag_ids=47&type=issues&sort=time).
 
-If you'd like to contribute code, please take a moment to read the [contributing guidelines](/CONTRIBUTING.md) and [build instructions](Documentation/Build-instructions.md) before opening a pull request.
+If you'd like to contribute code, please read the [contributing guidelines](/CONTRIBUTING.md),
+[build instructions](Documentation/Build-instructions.md), the reproducible
+[Windows build guide](BUILD.md), and the [architecture overview](ARCHITECTURE.md) before opening a pull request.
 
 ## Windows 10 N
 

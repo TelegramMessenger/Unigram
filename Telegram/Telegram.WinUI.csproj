@@ -429,7 +429,7 @@
     <!-- GlobalPropertiesToRemove: a reference projection is not an app, and a library with PublishAot
          runs the interop generator, which fails on one (CSWINRTINTEROPGEN0055). -->
     <ProjectReference Include="..\Telegram.WinUI.Projection\Telegram.WinUI.Projection.csproj" GlobalPropertiesToRemove="RuntimeIdentifier;PublishAot;SelfContained" Condition="'$(TelegramCsWinRT)' == '3'" />
-    <PackageReference Include="SQLitePCLRaw.bundle_winsqlite3" Version="2.1.11" />
+    <PackageReference Include="SQLitePCLRaw.bundle_winsqlite3" Version="2.1.14" />
     <!-- Microsoft.UI.Xaml, the WinUI 2 package, is deliberately absent: its controls are the
          framework here, and merging XamlControlsResources a second time is what App.xaml already
          does through the muxc prefix, which resolves to the built-in types. -->
@@ -504,6 +504,7 @@
     <AdditionalFiles Include="..\Libraries\tdjson\td_api.tl" />
     <AdditionalFiles Include="Strings\en\Resources.xml" />
     <CompilerVisibleProperty Include="TdParsers" />
+    <ProjectReference Include="..\Telegram.Foundation\Telegram.Foundation.csproj" />
     <ProjectReference Include="..\Telegram.Native.Calls\Telegram.Native.Calls.vcxproj" />
     <ProjectReference Include="..\Telegram.Native\Telegram.Native.vcxproj" />
     <ProjectReference Include="..\Telegram.Native.Widgets\Telegram.Native.Widgets.vcxproj" />
