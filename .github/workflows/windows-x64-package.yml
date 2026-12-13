@@ -1,6 +1,9 @@
 name: Windows x64 UWP package
 
 on:
+  push:
+    branches:
+      - build/windows-x64-verification
   workflow_dispatch:
 
 permissions:
