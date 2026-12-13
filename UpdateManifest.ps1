@@ -4,11 +4,14 @@ param (
   [string]$mode = ""
 )
 
+$ErrorActionPreference = "Stop"
+Set-StrictMode -Version 3
+
 Write-Output "Config: $config"
 Write-Output "Path: $path"
 Write-Output "Mode: $mode"
 
-$path = Resolve-Path $path
+$path = (Resolve-Path -LiteralPath $path).Path
 $path_manifest = "${path}\Package.appxmanifest"
 
 $config = $config.ToUpper()
@@ -21,17 +24,31 @@ if ($config -eq "RELEASE") {
 
 Write-Output "Manifest: $config"
 
-try {
-    $out = Invoke-Command -ScriptBlock {git -C $path rev-list --count HEAD}
-} catch {
-    exit
+$supportedConfigs = @("DEBUG", "RELEASE", "DIRECT")
+if ($config -notin $supportedConfigs) {
+    throw "Unsupported config '$config'. Expected one of: $($supportedConfigs -join ', ')."
+}
+
+$out = & git -C $path rev-list --count HEAD
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not determine the build number from Git."
 }
 
 Write-Host "Git rev-list: $out"
 
 $rtn = 0
 if ([double]::TryParse($out, [ref]$rtn) -ne $true) {
-    exit
+    throw "Git returned an invalid build number: '$out'."
+}
+
+$secretPath = Join-Path $path "..\Telegram\Constants.Secret.cs"
+if (-not (Test-Path -LiteralPath $secretPath -PathType Leaf)) {
+    throw "Missing Telegram\Constants.Secret.cs."
+}
+
+$secretContent = Get-Content -LiteralPath $secretPath -Raw
+if ($secretContent -notmatch 'BuildNumber\s*=') {
+    throw "Constants.Secret.cs must assign BuildNumber so the package version and app diagnostics stay in sync."
 }
 
 #$out = "7447"
@@ -115,4 +132,5 @@ if (Compare-Object -ReferenceObject $(Get-Content "${path}\Package.StoreAssociat
     Write-Output "Package.StoreAssociation.xml updated"
 }
 
-(Get-Content -path "${path}\..\Telegram\Constants.Secret.cs") -Replace "BuildNumber = (.*?);", "BuildNumber = ${out};" | Out-File "${path}\..\Telegram\Constants.Secret.cs"
+($secretContent -replace 'BuildNumber\s*=\s*[^;]*;', "BuildNumber = ${out};") |
+    Out-File -LiteralPath $secretPath

@@ -295,6 +295,8 @@ _Pvt_Extensions
 # repository. Ignoring a file does not untrack it, so the public docs already in the repository
 # stay as they are.
 *.md
+!/ARCHITECTURE.md
+!/BUILD.md
 /notes/
 
 /Telegram.Native.Widgets/Generated Files
