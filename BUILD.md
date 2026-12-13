@@ -52,6 +52,20 @@ build number from Git and updates package identity/version metadata and the loca
 For store submission, use `.\Build.ps1 -Arch x64 -Mode StoreUpload`. Store signing and submission
 credentials are outside this local sideload procedure.
 
+## Windows GitHub Actions build
+
+The manual `Windows x64 UWP package` workflow uses a self-hosted Windows x64 runner labeled
+`unigram-vs2026`. Configure that runner with the Visual Studio 2026 components and all tools listed
+above, with `msbuild`, `cmake` 4.4+, `php`, `rustup`, and `cargo` available on `PATH`. The runner
+must be able to access the pinned submodule remotes and download vcpkg/NuGet dependencies.
+
+Configure repository secret `TELEGRAM_API_ID`, repository secret `TELEGRAM_API_HASH`, and repository
+variable `TELEGRAM_APP_CHANNEL` before dispatching the workflow. It runs the documented Bootstrap
+and packaging commands, uploads the complete transcript even on failure, and uploads the generated
+MSIX sideload package directory only after a successful package build. It deliberately does not run
+automatically on pull requests because it requires private API credentials and a provisioned
+Windows runner.
+
 ## Validation and platform limitations
 
 Run the platform-neutral regression suite with:
