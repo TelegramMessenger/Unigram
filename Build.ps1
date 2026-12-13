@@ -45,7 +45,59 @@ if ($LASTEXITCODE -ne 0) {
   throw "Could not inspect submodules. Ensure Git is installed and this is a Git checkout."
 }
 
-$uninitialized = @($submodules | Where-Object { $_ -match '^[-+U]' })
+function Test-SubmoduleUpdateDisabled([string]$path) {
+  $target = [System.IO.Path]::GetFullPath((Join-Path $root $path))
+  $directoryPath = Split-Path $path -Parent
+
+  while ($true) {
+    $directory = if ([string]::IsNullOrWhiteSpace($directoryPath)) {
+      $root
+    } else {
+      Join-Path $root $directoryPath
+    }
+    $gitmodules = Join-Path $directory ".gitmodules"
+
+    if (Test-Path -LiteralPath $gitmodules -PathType Leaf) {
+      $entries = & git -C $root config --file $gitmodules --get-regexp '^submodule\..*\.path$' 2>$null
+      foreach ($entry in $entries) {
+        if ($entry -match '^(submodule\..+)\.path\s+(.+)$') {
+          $section = $Matches[1]
+          $configuredPath = $Matches[2].Trim()
+          $configuredTarget = [System.IO.Path]::GetFullPath((Join-Path $directory $configuredPath))
+          if ([string]::Equals($target, $configuredTarget, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $update = & git -C $root config --file $gitmodules --get "$section.update" 2>$null
+            return $update -eq "none"
+          }
+        }
+      }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($directoryPath)) {
+      break
+    }
+    $directoryPath = Split-Path $directoryPath -Parent
+  }
+
+  return $false
+}
+
+$uninitialized = @()
+foreach ($submodule in $submodules) {
+  if ($submodule -notmatch '^[-+U]') {
+    continue
+  }
+
+  if ($submodule -match '^[-+U][0-9a-fA-F]{40}\s+(.+)$') {
+    $submodulePath = $Matches[1].Trim()
+    if (Test-SubmoduleUpdateDisabled $submodulePath) {
+      Write-Host "Skipping submodule explicitly disabled by its .gitmodules: $submodulePath"
+      continue
+    }
+  }
+
+  $uninitialized += $submodule
+}
+
 if ($uninitialized.Count -gt 0) {
   throw "Submodules are missing or differ from the recorded revisions: $($uninitialized -join '; '). Run: git submodule update --init --recursive"
 }

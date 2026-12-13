@@ -59,7 +59,9 @@ up .NET SDK 11, CMake 4.4, PHP 8.4 and Rust on the runner. The image must provid
 with the components listed above and `msbuild` on `PATH`. The runner must be able to access the
 pinned submodule remotes and download vcpkg/NuGet dependencies; the workflow locates Visual Studio
 with `vswhere` and puts its MSBuild binary on `PATH`. `Bootstrap.ps1` resolves/configures vcpkg and
-builds the native TDLib dependencies.
+builds the native TDLib dependencies. The recursive checkout intentionally skips the `test262`
+submodules marked `update = none` in their own `.gitmodules`; these optional test fixtures are not
+needed for the application package, and the build preflight honors that setting.
 
 Configure repository secret `TELEGRAM_API_ID`, repository secret `TELEGRAM_API_HASH`, and optionally
 repository variable `TELEGRAM_APP_CHANNEL` before manually dispatching the workflow from the
