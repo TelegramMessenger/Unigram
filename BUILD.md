@@ -62,8 +62,8 @@ with `vswhere` and puts its MSBuild binary on `PATH`. `Bootstrap.ps1` resolves/c
 builds the native TDLib dependencies.
 
 Configure repository secret `TELEGRAM_API_ID`, repository secret `TELEGRAM_API_HASH`, and optionally
-repository variable `TELEGRAM_APP_CHANNEL` before pushing to the verification branch or dispatching
-the workflow. It validates both required secrets before starting Bootstrap, runs the documented
+repository variable `TELEGRAM_APP_CHANNEL` before manually dispatching the workflow from the
+verification branch. It validates both required secrets before starting Bootstrap, runs the documented
 Bootstrap and packaging commands, uploads the complete transcript even on failure, and uploads the
 generated MSIX sideload package directory only after a successful package build. It does not run on
 pull requests, which may originate from forks without access to the repository secrets.
