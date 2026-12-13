@@ -80,6 +80,22 @@ jobs:
               throw "The hosted runner must be Windows x64; found $env:PROCESSOR_ARCHITECTURE."
             }
 
+            $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+            if (-not (Test-Path -LiteralPath $vswhere)) {
+              throw "Visual Studio Installer's vswhere.exe was not found."
+            }
+            $visualStudio = & $vswhere -latest -prerelease -products '*' -requires Microsoft.Component.MSBuild -property installationPath |
+              Select-Object -First 1
+            if ([string]::IsNullOrWhiteSpace($visualStudio)) {
+              throw "Visual Studio 2026 with MSBuild is not installed on the hosted runner."
+            }
+            $msbuildDirectory = Join-Path $visualStudio "MSBuild\Current\Bin\amd64"
+            if (-not (Test-Path -LiteralPath (Join-Path $msbuildDirectory "MSBuild.exe"))) {
+              throw "Visual Studio MSBuild.exe was not found under $msbuildDirectory."
+            }
+            $env:PATH = "$msbuildDirectory;$env:PATH"
+            Write-Host "Configured Visual Studio MSBuild from $msbuildDirectory."
+
             foreach ($tool in @("git", "msbuild", "cmake", "php", "rustup", "cargo", "dotnet")) {
               if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
                 throw "Required build tool '$tool' is not on PATH."
