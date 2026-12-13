@@ -54,17 +54,18 @@ credentials are outside this local sideload procedure.
 
 ## Windows GitHub Actions build
 
-The manual `Windows x64 UWP package` workflow uses a self-hosted Windows x64 runner labeled
-`unigram-vs2026`. Configure that runner with the Visual Studio 2026 components and all tools listed
-above, with `msbuild`, `cmake` 4.4+, `php`, `rustup`, and `cargo` available on `PATH`. The runner
-must be able to access the pinned submodule remotes and download vcpkg/NuGet dependencies.
+The manual `Windows x64 UWP package` workflow uses GitHub-hosted `windows-2025-vs2026` x64. It sets
+up .NET SDK 11, CMake 4.4, PHP 8.4 and Rust on the runner. The image must provide Visual Studio 2026
+with the components listed above and `msbuild` on `PATH`. The runner must be able to access the
+pinned submodule remotes and download vcpkg/NuGet dependencies; `Bootstrap.ps1` resolves/configures
+vcpkg and builds the native TDLib dependencies.
 
-Configure repository secret `TELEGRAM_API_ID`, repository secret `TELEGRAM_API_HASH`, and repository
-variable `TELEGRAM_APP_CHANNEL` before dispatching the workflow. It runs the documented Bootstrap
-and packaging commands, uploads the complete transcript even on failure, and uploads the generated
-MSIX sideload package directory only after a successful package build. It deliberately does not run
-automatically on pull requests because it requires private API credentials and a provisioned
-Windows runner.
+Configure repository secret `TELEGRAM_API_ID`, repository secret `TELEGRAM_API_HASH`, and optionally
+repository variable `TELEGRAM_APP_CHANNEL` before pushing to the verification branch or dispatching
+the workflow. It validates both required secrets before starting Bootstrap, runs the documented
+Bootstrap and packaging commands, uploads the complete transcript even on failure, and uploads the
+generated MSIX sideload package directory only after a successful package build. It does not run on
+pull requests, which may originate from forks without access to the repository secrets.
 
 ## Validation and platform limitations
 

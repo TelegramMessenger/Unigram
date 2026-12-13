@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - build/windows-x64-verification
-  pull_request:
-    branches:
-      - develop
   workflow_dispatch:
 
 permissions:
@@ -18,7 +15,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: [self-hosted, Windows, X64, unigram-vs2026]
+    # GitHub-hosted Windows Server 2025 with the VS 2026 image, x64 only.
+    runs-on: windows-2025-vs2026
     timeout-minutes: 360
     env:
       TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
@@ -31,6 +29,43 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Validate required Telegram API secrets
+        shell: powershell
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TELEGRAM_API_ID) -or
+              $env:TELEGRAM_API_ID -notmatch "^\d+$") {
+            throw "TELEGRAM_API_ID is unavailable or invalid."
+          }
+          if ([string]::IsNullOrWhiteSpace($env:TELEGRAM_API_HASH) -or
+              $env:TELEGRAM_API_HASH -notmatch "^[A-Fa-f0-9]{32}$") {
+            throw "TELEGRAM_API_HASH is unavailable or invalid."
+          }
+          Write-Host "Required Telegram API secrets are available."
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+          architecture: x64
+
+      - name: Set up CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: 4.4.0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
       - name: Bootstrap and build signed x64 UWP package
         shell: powershell
         run: |
@@ -41,10 +76,19 @@ jobs:
           Start-Transcript -Path $transcript
 
           try {
-            foreach ($tool in @("git", "msbuild", "cmake", "php", "rustup", "cargo")) {
+            if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") {
+              throw "The hosted runner must be Windows x64; found $env:PROCESSOR_ARCHITECTURE."
+            }
+
+            foreach ($tool in @("git", "msbuild", "cmake", "php", "rustup", "cargo", "dotnet")) {
               if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
                 throw "Required build tool '$tool' is not on PATH."
               }
+            }
+
+            $sdk = (& dotnet --list-sdks | Where-Object { $_ -match "^11\." } | Select-Object -First 1)
+            if (-not $sdk) {
+              throw ".NET SDK 11.x was not installed on the runner."
             }
 
             $cmakeVersionLine = (& cmake --version | Select-Object -First 1)
