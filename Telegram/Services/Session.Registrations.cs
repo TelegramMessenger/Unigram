@@ -38,6 +38,8 @@ namespace Telegram.Services
         {
             typeof(Telegram.Services.IDeviceInfoService), typeof(Telegram.Services.DeviceInfoService),
             typeof(Telegram.Services.ISettingsService), typeof(Telegram.Services.SettingsService),
+            typeof(Telegram.Foundation.Settings.IFeatureSettingsService), typeof(Telegram.Services.FeatureSettingsService),
+            typeof(Telegram.Services.IHistoryDatabaseService), typeof(Telegram.Services.HistoryDatabaseService),
             typeof(Telegram.Services.IEventAggregator), typeof(Telegram.Services.EventAggregator),
             typeof(Telegram.Services.IClientService), typeof(Telegram.Services.ClientService),
             typeof(Telegram.Services.IContactsService), typeof(Telegram.Services.ContactsService),

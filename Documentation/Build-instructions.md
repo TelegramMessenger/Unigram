@@ -26,7 +26,7 @@ namespace Telegram
         {
             ApiId = your_api_id;
             ApiHash = "your_api_hash";
-            
+            BuildNumber = 0;
             AppChannel = "Telegram channel username used for in-app updates";
         }
     }
@@ -36,15 +36,16 @@ namespace Telegram
 6. Run `Bootstrap.ps1` from the repository root. It needs [CMake and PHP](#tdlib) and
    [Rust](https://rustup.rs) on PATH, and does everything the sections below describe: it
    initializes the submodules, finds or clones vcpkg, applies `Libraries\tdjson\tdjson.patch` to
-   TDLib, builds TDLib for both the UWP and the desktop triplets, and builds
-   [the WinUI app's XAML](#winui-xaml).
+   TDLib, and builds TDLib for the requested triplets.
    ```shell
-   > powershell -ExecutionPolicy ByPass -File .\Bootstrap.ps1
+   > powershell -ExecutionPolicy Bypass -File .\Bootstrap.ps1 -Arch x64 -Target uwp
    ```
-   It builds for this machine's architecture; pass `-Arch x64,ARM64` for both, or `-Target uwp` to
-   build only what `Telegram.slnx` needs. The first run takes an hour or more, and a couple more
-   with the windows target, whose XAML is the longest build of all. Running it again
-   rebuilds only what changed, and `-WhatIf` shows what it would do.
+   This is the reproducible x64 setup for the primary `Telegram.slnx` UWP target. `-Target uwp`
+   avoids building the custom XAML needed only by the WinUI solution. The first run can take an
+   hour or more. Running it again rebuilds only what changed, and `-WhatIf` shows what it would do.
+7. From a Visual Studio 2026 Developer PowerShell, run
+   `.\Build.ps1 -Arch x64 -Mode SideloadOnly` to build and package the x64 UWP app. See
+   [BUILD.md](../BUILD.md) for prerequisites, outputs, and limitations.
 
 ## Dependencies
 

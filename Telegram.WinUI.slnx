@@ -5,6 +5,7 @@
   </Configurations>
   <Project Path="Telegram.Generators.Cli/Telegram.Generators.Cli.csproj" />
   <Project Path="Telegram.Generators/Telegram.Generators.csproj" />
+  <Project Path="Telegram.Foundation/Telegram.Foundation.csproj" />
   <Project Path="Telegram.Generators.WinRT/Telegram.Generators.WinRT.csproj" />
   <Project Path="Telegram.WinUI.Rewriter/Telegram.WinUI.Rewriter.csproj" />
   <Project Path="Telegram.Native.Projection/Telegram.Native.Projection.csproj">

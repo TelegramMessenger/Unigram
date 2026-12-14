@@ -4,6 +4,11 @@
     <Platform Name="x64" />
   </Configurations>
   <Project Path="Telegram.Generators/Telegram.Generators.csproj" />
+  <Project Path="Telegram.Foundation/Telegram.Foundation.csproj" />
+  <Project Path="Telegram.Foundation.Tests/Telegram.Foundation.Tests.csproj">
+    <Platform Solution="*|ARM64" Project="AnyCPU" />
+    <Platform Solution="*|x64" Project="AnyCPU" />
+  </Project>
   <Project Path="Telegram.Msix/Telegram.Msix.wapproj" Type="c7167f0d-bc9f-4e6e-afe1-012c56b48db5">
     <Deploy />
   </Project>

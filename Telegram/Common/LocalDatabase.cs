@@ -21,7 +21,7 @@ namespace Telegram.Common
         {
             try
             {
-                Batteries_V2.Init();
+                SqliteProviderInitializer.Initialize();
             }
             catch
             {
@@ -269,6 +269,20 @@ namespace Telegram.Common
         private static string BuildBindingMask(int amount)
         {
             return string.Join(",", Enumerable.Repeat("?", amount));
+        }
+    }
+
+    internal static class SqliteProviderInitializer
+    {
+        private static readonly Lazy<bool> Initialized = new Lazy<bool>(() =>
+        {
+            Batteries_V2.Init();
+            return true;
+        });
+
+        public static void Initialize()
+        {
+            _ = Initialized.Value;
         }
     }
 

@@ -2173,6 +2173,7 @@
     <Compile Include="Services\ClientService.cs" />
     <Compile Include="Services\Session.cs" />
     <Compile Include="Services\SettingsService.cs" />
+    <Compile Include="Services\FeatureInfrastructureServices.cs" />
     <Compile Include="Services\AppSettings.cs" />
     <Compile Include="Services\NightModeService.cs" />
     <Compile Include="Services\Settings\SettingsStore.cs" />
@@ -5498,13 +5499,13 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="SQLitePCLRaw.bundle_winsqlite3">
-      <Version>2.1.11</Version>
+      <Version>2.1.14</Version>
     </PackageReference>
     <PackageReference Include="System.Memory">
       <Version>4.6.3</Version>
     </PackageReference>
     <PackageReference Include="System.Text.Json">
-      <Version>10.0.10</Version>
+      <Version>10.0.16</Version>
     </PackageReference>
     <PackageReference Include="System.Threading.Channels">
       <Version>10.0.10</Version>
@@ -5520,6 +5521,9 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Telegram.Foundation\Telegram.Foundation.csproj">
+      <Name>Telegram.Foundation</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Telegram.Generators\Telegram.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false">
       <Project>{b273f18c-527e-44e0-9f1c-1d6c5f932824}</Project>
       <Name>Telegram.Generators</Name>
