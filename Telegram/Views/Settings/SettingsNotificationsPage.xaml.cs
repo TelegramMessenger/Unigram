@@ -7,7 +7,6 @@
 
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
-using Telegram.Td.Api;
 using Telegram.ViewModels.Settings;
 using Windows.UI.Xaml.Navigation;
 
@@ -26,32 +25,10 @@ namespace Telegram.Views.Settings
 
         protected override void OnNavigatedTo(NavigatedEventArgs e)
         {
-            BackgroundControl.Update(ViewModel.ClientService, ViewModel.Aggregator);
+            Preview.Update(ViewModel);
         }
 
         #region Binding
-
-        private string ConvertName(bool value, bool _)
-        {
-            if (value
-                && ViewModel.IsAllAccountsAvailable
-                && ViewModel.IsAllAccountsNotifications
-                && ViewModel.ClientService.TryGetUser(ViewModel.ClientService.Options.MyId, out User user))
-            {
-                return string.Format("{0} \u2b62 {1}", Strings.NotificationPreviewLine1, user.FullName());
-            }
-
-            return value
-                ? Strings.NotificationPreviewLine1
-                : Strings.AppName;
-        }
-
-        private string ConvertText(bool value)
-        {
-            return value
-                ? Strings.NotificationPreviewLine2
-                : Strings.YouHaveNewMessage;
-        }
 
         private string ConvertCountInfo(bool count)
         {
