@@ -1,6 +1,48 @@
-state presses = 0
+title "NotificationsAndSounds"
 
-VStack(spacing: 12) {
-    Text("This page is drawn by Loom").font(.body).color(.text)
-    Text("Pressed \(presses)").font(.body).color(.text).padding(h: 16, v: 8).background(.card).cornerRadius(4).onTap { emit("pressed") }
-}.padding(24)
+type Scope { title: string, glyph: string, exceptionsCount: string }
+
+state scopes: [Scope] = []
+state isAllAccountsAvailable = false
+state isAllAccountsNotifications = true
+state inAppSounds = true
+state inAppPreview = true
+state isContactEnabled = true
+state isPinnedEnabled = true
+state includeMutedChats = false
+state includeMutedChatsInFolderCounters = false
+state countUnreadMessages = true
+
+ScrollView {
+    VStack(spacing: 16) {
+        if isAllAccountsAvailable {
+            Section(header: "ShowNotificationsFor", footer: "ShowNotificationsForInfo") {
+                SettingsCheckBox(title: l10n("AllAccounts"), isOn: $isAllAccountsNotifications)
+            }
+        }
+        Section {
+            Media("preview").fillWidth().takesFocus(true).id("preview")
+        }
+        Section {
+            for scope, i in slice(scopes, 0, 3) key i {
+                SettingsButton(title: scope.title, icon: scope.glyph, description: scope.exceptionsCount).onTap { emit("openExceptions", i) }
+            }
+        }
+        Section(header: "InAppNotifications", footer: "InAppPreviewInfo") {
+            SettingsCheckBox(title: l10n("InAppSounds"), isOn: $inAppSounds)
+            SettingsCheckBox(title: l10n("InAppPreview"), isOn: $inAppPreview)
+        }
+        Section(header: "Events") {
+            SettingsCheckBox(title: l10n("ContactJoined"), isOn: $isContactEnabled)
+            SettingsCheckBox(title: l10n("PinnedMessages"), isOn: $isPinnedEnabled)
+        }
+        Section(header: "BadgeNumber") {
+            SettingsCheckBox(title: l10n("BadgeNumberMutedChats"), isOn: $includeMutedChats)
+            SettingsCheckBox(title: l10n("BadgeNumberMutedChatsFolders"), isOn: $includeMutedChatsInFolderCounters)
+            SettingsCheckBox(title: l10n("BadgeNumberUnread"), isOn: $countUnreadMessages)
+        }
+        Section(footer: "UndoAllCustom") {
+            SettingsButton(title: l10n("ResetAllNotifications"), icon: "", tint: .danger, chevron: false).onTap { emit("reset") }
+        }
+    }.padding(top: 64, bottom: 32, h: 24).maxWidth(1048)
+}

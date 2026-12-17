@@ -11,6 +11,11 @@ using System.Numerics;
 using Telegram.Common;
 using Telegram.Composition;
 using Telegram.Navigation.Services;
+#if LOOM
+using Telegram.Services;
+using Telegram.Views;
+using Telegram.Views.Settings;
+#endif
 using Windows.Foundation;
 using Windows.UI.Composition;
 using Windows.UI.Xaml;
@@ -527,8 +532,26 @@ namespace Telegram.Navigation
             }
         }
 
+        /// <summary>
+        /// The type of the page made for <paramref name="type"/>. Only the page is another: the
+        /// history, the search and the settings list keep the type they asked for.
+        /// </summary>
+        public static Type GetPageType(Type type)
+        {
+#if LOOM
+            if (type == typeof(SettingsNotificationsPage) && AppSettings.Diagnostics.LoomPages)
+            {
+                return typeof(SettingsNotificationsLoomPage);
+            }
+#endif
+
+            return type;
+        }
+
         private static NavigationPage Create(Type type)
         {
+            type = GetPageType(type);
+
             // What Frame does: the XAML type information has an activator for every page, and it
             // needs no reflection metadata on .NET Native or NativeAOT.
             if (Application.Current is IXamlMetadataProvider provider && provider.GetXamlType(type) is IXamlType xamlType)

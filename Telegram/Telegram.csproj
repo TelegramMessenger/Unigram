@@ -5614,6 +5614,7 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(UseLoom)' == 'true'">
     <LoomLegacy>true</LoomLegacy>
+    <LoomPrelude>Views\Loom\Prelude.loom</LoomPrelude>
     <DefineConstants>$(DefineConstants);LOOM</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(UseLoom)' == 'true'">
@@ -5633,7 +5634,7 @@
   <ItemGroup>
     <CompilerVisibleProperty Include="TdParsers" />
     <AdditionalFiles Include="$(ProjectDir)\..\Libraries\tdjson\td_api.tl" />
-    <AdditionalFiles Include="$(ProjectDir)\Strings\en\Resources.xml" />
+    <AdditionalFiles Include="$(ProjectDir)\Strings\en\Resources.xml" LoomStrings="true" />
     <ReferenceCopyLocalPaths Include="$(ProjectDir)\..\Libraries\tdjson\$(TelegramVcpkgTriplet)\tdjson.dll" />
     <!-- tdjson comes in as a copy-local path rather than a Reference, so RAR never runs its
          related-file discovery and the .pdb has to be named explicitly. Without it the appxsym

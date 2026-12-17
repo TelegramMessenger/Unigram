@@ -72,7 +72,7 @@ namespace Telegram.Controls
         private string _windowTitleState;
 
         private ListViewBase _scrollingHostList;
-        private ScrollViewer _scrollingHostViewer;
+        private bool _scrollingHostAttached;
 
         private bool _templateApplied;
 
@@ -897,6 +897,10 @@ namespace Telegram.Controls
             {
                 SetScrollingHost(scroll);
             }
+            else if (hosted?.GetScrollingProperties() is CompositionPropertySet properties)
+            {
+                SetScrollingProperties(properties);
+            }
         }
 
         private void OnScrollingHostLoaded(object sender, RoutedEventArgs e)
@@ -921,9 +925,13 @@ namespace Telegram.Controls
                 return;
             }
 
-            _scrollingHostViewer = scroller;
+            SetScrollingProperties(ElementCompositionPreview.GetScrollViewerManipulationPropertySet(scroller));
+        }
 
-            var properties = ElementCompositionPreview.GetScrollViewerManipulationPropertySet(scroller);
+        private void SetScrollingProperties(CompositionPropertySet properties)
+        {
+            _scrollingHostAttached = true;
+
             var animation = _properties.Compositor.CreateExpressionAnimation("scrollViewer.Translation");
             animation.SetReferenceParameter("scrollViewer", properties);
 
@@ -938,12 +946,12 @@ namespace Telegram.Controls
                 _scrollingHostList = null;
             }
 
-            if (_scrollingHostViewer != null)
+            if (_scrollingHostAttached)
             {
                 // Stopping holds Translation at its current value, which is what tracking a
                 // scroller that is no longer on screen used to leave behind anyway.
                 _properties?.StopAnimation("Translation");
-                _scrollingHostViewer = null;
+                _scrollingHostAttached = false;
             }
         }
 

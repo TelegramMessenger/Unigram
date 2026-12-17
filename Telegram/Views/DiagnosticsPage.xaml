@@ -132,18 +132,17 @@
                     <CheckBox IsChecked="{x:Bind services:AppSettings.Diagnostics.DirectTextDebug, Mode=TwoWay}"
                               Content="Direct Text Debug (restart)"
                               Style="{StaticResource SettingsCheckBoxStyle}" />
+
+                    <CheckBox IsChecked="{x:Bind services:AppSettings.Diagnostics.LoomPages, Mode=TwoWay}"
+                              Visibility="{x:Bind HasLoom}"
+                              Content="Loom Pages"
+                              Style="{StaticResource SettingsCheckBoxStyle}" />
                 </controls:HeaderedControl>
 
                 <controls:HeaderedControl>
                     <controls:SettingsButton Click="{x:Bind services:AppSettings.ToolTip.Reset}"
                                              Content="Reset Tool Tips"
                                              Foreground="{ThemeResource DangerButtonForeground}" />
-                </controls:HeaderedControl>
-
-                <controls:HeaderedControl Header="Loom"
-                                          Visibility="{x:Bind HasLoom}">
-                    <controls:SettingsButton Content="Open a Page"
-                                             Click="Loom_Click" />
                 </controls:HeaderedControl>
 
                 <controls:HeaderedControl Header="Calls Logs">

@@ -13,6 +13,7 @@ using Telegram.Controls;
 using Telegram.Navigation;
 using Telegram.ViewModels.Delegates;
 using Windows.Foundation;
+using Windows.UI.Composition;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 #if CSWINRT3_0
@@ -147,6 +148,15 @@ namespace Telegram.Views
         public HostedNavigationMode NavigationMode { get; set; }
 
         #endregion
+
+        /// <summary>
+        /// A property set whose Translation follows the page's scrolling, for a page that scrolls
+        /// without a ScrollViewer named ScrollingHost.
+        /// </summary>
+        public virtual CompositionPropertySet GetScrollingProperties()
+        {
+            return null;
+        }
 
         public virtual HostedPagePositionBase GetPosition()
         {
