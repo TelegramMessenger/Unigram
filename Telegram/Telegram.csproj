@@ -5561,6 +5561,28 @@
   <PropertyGroup Condition="'$(TdParsers)' != 'Reader'">
     <DefineConstants>$(DefineConstants);TD_POINTER_PARSER</DefineConstants>
   </PropertyGroup>
+  <!-- The folder is built elsewhere and is not in git: without it the app builds as if none of this were here. -->
+  <PropertyGroup Condition="'$(UseLoom)' == '' And Exists('..\Libraries\loom\Loom.targets')">
+    <UseLoom>true</UseLoom>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(UseLoom)' == 'true'">
+    <LoomLegacy>true</LoomLegacy>
+    <DefineConstants>$(DefineConstants);LOOM</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseLoom)' == 'true'">
+    <LoomPage Include="Views\Loom\SettingsNotifications.loom" />
+    <Compile Include="Views\Loom\SettingsNotifications.loom.cs" />
+    <Compile Include="Views\Loom\SettingsNotificationsLoomPage.xaml.cs">
+      <DependentUpon>SettingsNotificationsLoomPage.xaml</DependentUpon>
+    </Compile>
+    <Page Include="Views\Loom\SettingsNotificationsLoomPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <ReferenceCopyLocalPaths Include="$(ProjectDir)\..\Libraries\loom\$(TelegramVcpkgTriplet)\loom_presenter.dll" />
+    <ReferenceCopyLocalPaths Include="$(ProjectDir)\..\Libraries\loom\$(TelegramVcpkgTriplet)\loom_presenter.pdb" />
+  </ItemGroup>
+  <Import Project="..\Libraries\loom\Loom.targets" Condition="'$(UseLoom)' == 'true'" />
   <ItemGroup>
     <CompilerVisibleProperty Include="TdParsers" />
     <AdditionalFiles Include="$(ProjectDir)\..\Libraries\tdjson\td_api.tl" />

@@ -140,6 +140,12 @@
                                              Foreground="{ThemeResource DangerButtonForeground}" />
                 </controls:HeaderedControl>
 
+                <controls:HeaderedControl Header="Loom"
+                                          Visibility="{x:Bind HasLoom}">
+                    <controls:SettingsButton Content="Open a Page"
+                                             Click="Loom_Click" />
+                </controls:HeaderedControl>
+
                 <controls:HeaderedControl Header="Calls Logs">
                     <controls:SettingsButton Content="tgcalls.txt"
                                              Click="{x:Bind ViewModel.SendCalls}"

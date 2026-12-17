@@ -284,6 +284,7 @@ _Pvt_Extensions
 /Libraries/tdjson/build-*/
 /Libraries/tdjson/*-uwp/
 /Libraries/tdjson/*-windows/
+/Libraries/loom/
 /.claude/settings.local.json.bak
 
 # vcpkg manifest mode installs here

@@ -30,6 +30,19 @@ namespace Telegram.Views
             Title = "Diagnostics";
         }
 
+#if LOOM
+        private bool HasLoom => true;
+#else
+        private bool HasLoom => false;
+#endif
+
+        private void Loom_Click(object sender, RoutedEventArgs e)
+        {
+#if LOOM
+            Frame.NavigationService.Navigate(typeof(SettingsNotificationsLoomPage));
+#endif
+        }
+
         #region Binding
 
         private string ConvertVerbosity(VerbosityLevel level)
