@@ -684,7 +684,7 @@ namespace Telegram.Navigation.Services
                     _ => 0
                 };
 
-                if (entry.Position != null && e.Content is HostedPage page && entry.SourcePageType == page.GetType())
+                if (entry.Position != null && e.Content is HostedPage page && NavigationFrame.GetPageType(entry.SourcePageType) == page.GetType())
                 {
                     page.SetPosition(entry.Position);
                 }

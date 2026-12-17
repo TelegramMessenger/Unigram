@@ -491,6 +491,9 @@ namespace Telegram
                 SettingsThemesPage => session.Resolve<SettingsThemesViewModel>(),
                 SettingsWebSessionsPage => session.Resolve<SettingsWebSessionsViewModel>(),
                 SettingsNotificationsPage => session.Resolve<SettingsNotificationsViewModel>(),
+#if LOOM
+                SettingsNotificationsLoomPage => session.Resolve<SettingsNotificationsViewModel>(),
+#endif
                 SettingsSessionsPage => session.Resolve<SettingsSessionsViewModel>(),
                 SettingsStoragePage => session.Resolve<SettingsStorageViewModel>(),
                 SettingsProfilePage settingsProfilePage => session.Resolve<SettingsProfileViewModel, IUserDelegate>(settingsProfilePage),

@@ -200,11 +200,19 @@ namespace Telegram.Common
             public Color Light1 { get; set; } = Colors.Red;
         }
 
+        /// <summary>
+        /// The brushes have new colors. Elements that use them repaint by themselves: this is for
+        /// whoever copies the colors instead.
+        /// </summary>
+        public event EventHandler Updated;
+
         public void Update(ElementTheme requested)
         {
             Update(requested == ElementTheme.Light
                 ? ApplicationTheme.Light
                 : ApplicationTheme.Dark);
+
+            Updated?.Invoke(this, EventArgs.Empty);
         }
 
         private readonly Dictionary<ElementTheme, ThemeParameters> _parameters = new();
