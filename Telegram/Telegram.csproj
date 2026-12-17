@@ -2775,6 +2775,9 @@
     <Compile Include="Views\Settings\SettingsNotificationsPage.xaml.cs">
       <DependentUpon>SettingsNotificationsPage.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\Settings\SettingsNotificationsPreview.xaml.cs">
+      <DependentUpon>SettingsNotificationsPreview.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\Settings\SettingsPrivacyAndSecurityPage.xaml.cs">
       <DependentUpon>SettingsPrivacyAndSecurityPage.xaml</DependentUpon>
     </Compile>
@@ -5393,6 +5396,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\Settings\SettingsNotificationsPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Settings\SettingsNotificationsPreview.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
