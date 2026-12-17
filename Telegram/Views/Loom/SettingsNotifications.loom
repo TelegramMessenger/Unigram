@@ -1,0 +1,6 @@
+state presses = 0
+
+VStack(spacing: 12) {
+    Text("This page is drawn by Loom").font(.body).color(.text)
+    Text("Pressed \(presses)").font(.body).color(.text).padding(h: 16, v: 8).background(.card).cornerRadius(4).onTap { emit("pressed") }
+}.padding(24)
