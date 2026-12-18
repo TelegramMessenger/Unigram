@@ -5574,37 +5574,37 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(UseLoom)' == 'true'">
     <LoomLegacy>true</LoomLegacy>
-    <LoomPrelude>Views\Loom\Prelude.loom</LoomPrelude>
+    <LoomPrelude>Loom\Prelude.loom</LoomPrelude>
     <DefineConstants>$(DefineConstants);LOOM</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(UseLoom)' == 'true'">
-    <LoomPage Include="Views\Loom\SettingsNotifications.loom" />
-    <LoomPage Include="Views\Loom\SettingsNotificationsExceptions.loom" />
-    <Compile Include="Views\Loom\LoomChats.cs" />
-    <Compile Include="Views\Loom\LoomHostedPage.cs" />
-    <Compile Include="Views\Loom\LoomPageRoot.xaml.cs">
+    <LoomPage Include="Views\Settings\SettingsNotifications.loom" />
+    <LoomPage Include="Views\Settings\SettingsNotificationsExceptions.loom" />
+    <Compile Include="Loom\LoomChats.cs" />
+    <Compile Include="Loom\LoomHostedPage.cs" />
+    <Compile Include="Loom\LoomPageRoot.xaml.cs">
       <DependentUpon>LoomPageRoot.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Loom\LoomPictureHost.cs" />
-    <Compile Include="Views\Loom\LoomPictures.cs" />
-    <Compile Include="Views\Loom\LoomViewBase.cs" />
-    <Compile Include="Views\Loom\SettingsNotifications.loom.cs" />
-    <Compile Include="Views\Loom\SettingsNotificationsExceptions.loom.cs" />
-    <Compile Include="Views\Loom\SettingsNotificationsExceptionsLoomPage.xaml.cs">
+    <Compile Include="Loom\LoomPictureHost.cs" />
+    <Compile Include="Loom\LoomPictures.cs" />
+    <Compile Include="Loom\LoomViewBase.cs" />
+    <Compile Include="Views\Settings\SettingsNotifications.loom.cs" />
+    <Compile Include="Views\Settings\SettingsNotificationsExceptions.loom.cs" />
+    <Compile Include="Views\Settings\SettingsNotificationsExceptionsLoomPage.xaml.cs">
       <DependentUpon>SettingsNotificationsExceptionsLoomPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Loom\SettingsNotificationsLoomPage.xaml.cs">
+    <Compile Include="Views\Settings\SettingsNotificationsLoomPage.xaml.cs">
       <DependentUpon>SettingsNotificationsLoomPage.xaml</DependentUpon>
     </Compile>
-    <Page Include="Views\Loom\LoomPageRoot.xaml">
+    <Page Include="Loom\LoomPageRoot.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Loom\SettingsNotificationsExceptionsLoomPage.xaml">
+    <Page Include="Views\Settings\SettingsNotificationsExceptionsLoomPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Loom\SettingsNotificationsLoomPage.xaml">
+    <Page Include="Views\Settings\SettingsNotificationsLoomPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

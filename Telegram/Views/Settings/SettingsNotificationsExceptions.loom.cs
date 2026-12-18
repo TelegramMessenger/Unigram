@@ -17,7 +17,7 @@ using Telegram.Views.Popups;
 using Windows.Foundation;
 using Windows.UI.Xaml.Controls;
 
-namespace Telegram.Views
+namespace Telegram.Views.Settings
 {
     [LoomPage("SettingsNotificationsExceptions.loom")]
     public sealed unsafe partial class SettingsNotificationsExceptionsLoom : LoomViewBase<SettingsNotificationsExceptionsViewModel>
