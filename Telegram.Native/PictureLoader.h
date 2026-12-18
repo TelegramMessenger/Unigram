@@ -2,6 +2,7 @@
 
 #include "PictureLoader.g.h"
 
+#include "CachedVideoAnimation.h"
 #include "FrameSurface.h"
 #include "LottieAnimation.h"
 
@@ -44,7 +45,9 @@ namespace winrt::Telegram::Native::implementation
         void SetPhoto(uint64_t id, hstring const& filePath, Telegram::Native::PictureShape shape, double cornerRadius, int32_t size);
         void SetThumbnail(uint64_t id, int64_t key, array_view<uint8_t const> data, Telegram::Native::PictureShape shape, double cornerRadius, int32_t size);
         void SetText(uint64_t id, hstring const& text, double fontSize, int32_t fontWeight, double marginTop, double marginBottom, Windows::UI::Color topColor, Windows::UI::Color bottomColor, Telegram::Native::PictureShape shape, double cornerRadius, int32_t size);
-        void SetAnimation(uint64_t id, hstring const& filePath, int32_t size);
+        void SetOutline(uint64_t id, int64_t key, hstring const& svgPath, int32_t width, int32_t height, int32_t size);
+        void SetSticker(uint64_t id, hstring const& filePath, Telegram::Native::PictureFormat format, int32_t size, int32_t plays);
+        void SetColor(uint64_t id, Windows::UI::Color color);
 
         void Clear(uint64_t id);
         void Remove(uint64_t id);
@@ -65,15 +68,31 @@ namespace winrt::Telegram::Native::implementation
             Drawing
         };
 
+        // What the clock does with an animation on a tick.
+        enum class Step
+        {
+            Wait,
+            Decode,
+            Show
+        };
+
         struct Animation
         {
             std::wstring key;
             hstring path;
+            Telegram::Native::PictureFormat format{};
             int32_t side = 0;
             int32_t users = 0;
+            int32_t plays = 0;
+            int32_t loops = 0;
 
             Telegram::Native::LottieAnimation source{ nullptr };
+            Telegram::Native::CachedVideoAnimation video{ nullptr };
             winrt::Windows::Storage::Streams::IBuffer frame{ nullptr };
+            // What a video decodes into when its frames are not the surface's square.
+            winrt::Windows::Storage::Streams::IBuffer decoded{ nullptr };
+            int32_t width = 0;
+            int32_t height = 0;
             winrt::com_ptr<FrameSurface> surface;
             winrt::UIComposition::CompositionSurfaceBrush brush{ nullptr };
 
@@ -85,15 +104,33 @@ namespace winrt::Telegram::Native::implementation
             int64_t last = 0;
             int64_t ready = 0;
 
+            // A video's frame is timed by the file, which says when only once it is decoded, so the
+            // frame waits here for its time.
+            bool pending = false;
+            bool pendingCompleted = false;
+            bool pendingWrapped = false;
+            bool loopEnded = false;
+            double pendingDue = 0;
+            double pendingSeconds = 0;
+            double lastPosition = 0;
+            double frameDuration = 0;
+            int32_t index = 0;
+
+            // The UI thread's: whether a frame is on its surface, before which a visual keeps what it showed.
+            bool drawn = false;
+
             std::atomic<Turn> turn{ Turn::Clock };
             std::atomic<bool> closed{ false };
+            // Never due again: a still, one that failed, or the end of its last play.
+            std::atomic<bool> done{ false };
         };
 
         enum class Kind
         {
             Photo,
             Thumbnail,
-            Text
+            Text,
+            Outline
         };
 
         // Shared by every visual that shows the same thing at the same size. The UI thread's, but
@@ -116,6 +153,9 @@ namespace winrt::Telegram::Native::implementation
             double radius = 0;
             int32_t size = 0;
             double scale = 1;
+            // The box an outline's path is in.
+            int32_t width = 0;
+            int32_t height = 0;
             // The surface's pixels, which for a thumbnail are its own and known once it is decoded.
             int32_t side = 0;
             int32_t users = 0;
@@ -146,6 +186,9 @@ namespace winrt::Telegram::Native::implementation
             std::shared_ptr<Picture> shown;
             std::shared_ptr<Picture> next;
             std::shared_ptr<Animation> animation;
+            Windows::UI::Color color{};
+            winrt::UIComposition::CompositionColorBrush tint{ nullptr };
+            winrt::UIComposition::CompositionMaskBrush tinted{ nullptr };
         };
 
         std::shared_ptr<Picture> Describe(Kind kind, Telegram::Native::PictureShape shape, double cornerRadius, int32_t size);
@@ -158,12 +201,22 @@ namespace winrt::Telegram::Native::implementation
         winrt::UIComposition::CompositionDrawingSurface CreateSurface(int32_t side);
         winrt::UIComposition::CompositionSurfaceBrush CreateBrush(winrt::UIComposition::CompositionDrawingSurface const& surface);
 
+        void Paint(User& user);
+        void ShowAnimation(User& user);
+        HRESULT DrawOutline(ID2D1DeviceContext* context, Picture const& picture);
+
         void Run();
-        bool Advance(Animation& animation, int64_t time);
+        Step Advance(Animation& animation, int64_t time);
+        Step AdvanceVideo(Animation& animation);
+        Step Present(Animation& animation);
 
         static void CALLBACK OnWork(PTP_CALLBACK_INSTANCE, void* context, PTP_WORK);
         void Work();
         void Decode(Animation& animation);
+        void DecodeLottie(Animation& animation);
+        void DecodeVideo(Animation& animation);
+        void DecodeWebP(Animation& animation);
+        static void Fail(Animation& animation);
         void Load(Picture& picture);
 
         void Post();
@@ -198,6 +251,8 @@ namespace winrt::Telegram::Native::implementation
         // The UI thread's, as are the lists below, which the next frame empties.
         std::unordered_map<uint64_t, User> m_users;
         std::vector<uint64_t> m_waiting;
+        // Visuals whose animation has drawn no frame yet.
+        std::vector<uint64_t> m_starting;
         std::unordered_map<std::wstring, std::shared_ptr<Picture>> m_pictures;
         std::map<std::tuple<int32_t, int32_t, int32_t>, std::shared_ptr<Mask>> m_masks;
         std::vector<std::shared_ptr<Mask>> m_newMasks;

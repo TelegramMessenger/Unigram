@@ -26,6 +26,8 @@ namespace Telegram.Views
         // TDLib's priorities: an on-screen picture goes ahead of the ones built in advance.
         private const int Priority = 1;
         private const int OnScreenPriority = 2;
+        private const int StickerPriority = 15;
+        private const int OnScreenStickerPriority = 16;
 
         private readonly IClientService _clientService;
         private readonly ILoomPictures _service;
@@ -73,8 +75,16 @@ namespace Telegram.Views
 
         public static bool TryParse(ReadOnlySpan<byte> name, out LoomPictureKey key)
         {
+            return TryParse(name, out key, out _);
+        }
+
+        // An emoji's name may end in how many times it plays, as in emoji:5:3. Without it, always.
+        public static bool TryParse(ReadOnlySpan<byte> name, out LoomPictureKey key, out int plays)
+        {
             LoomPictureOwner owner;
             int length;
+
+            plays = 0;
 
             if (name.StartsWith("chat:"u8))
             {
@@ -95,6 +105,24 @@ namespace Telegram.Views
             {
                 owner = LoomPictureOwner.Given;
                 length = 6;
+            }
+            else if (name.StartsWith("emoji:"u8))
+            {
+                owner = LoomPictureOwner.Emoji;
+                length = 6;
+
+                var options = name.Slice(length).IndexOf((byte)':');
+                if (options >= 0)
+                {
+                    var count = name.Slice(length + options + 1);
+                    if (!Utf8Parser.TryParse(count, out plays, out int read) || read != count.Length || plays < 0)
+                    {
+                        key = default;
+                        return false;
+                    }
+
+                    name = name.Slice(0, length + options);
+                }
             }
             else
             {
@@ -132,6 +160,12 @@ namespace Telegram.Views
             var picture = new Picture(this, item->Id, SizeOf(item));
             _pictures[item->Id] = picture;
 
+            if (item->Content != null && TryParse(item->Content->Name.Span, out _, out int plays))
+            {
+                picture.Plays = plays;
+                picture.Tint = item->Content->Tint;
+            }
+
             var follows = FollowsOf(key);
 
             lock (_lock)
@@ -154,14 +188,20 @@ namespace Telegram.Views
             }
 
             var content = item->Content;
-            if (content == null || !TryParse(content->Name.Span, out var key))
+            if (content == null || !TryParse(content->Name.Span, out var key, out int plays))
             {
                 return false;
             }
 
             var size = SizeOf(item);
-            if (key == picture.Key && size == picture.Size)
+            if (key == picture.Key && size == picture.Size && plays == picture.Plays)
             {
+                if (content->Tint != picture.Tint)
+                {
+                    picture.Tint = content->Tint;
+                    Apply(picture, false);
+                }
+
                 return true;
             }
 
@@ -179,6 +219,8 @@ namespace Telegram.Views
             }
 
             picture.Size = size;
+            picture.Plays = plays;
+            picture.Tint = content->Tint;
             Apply(picture, true);
             return true;
         }
@@ -216,9 +258,18 @@ namespace Telegram.Views
 
             picture.Playable = playable;
 
-            if (!_closed && !picture.Completed && picture.Source is ProfilePictureSourcePhoto photo && photo.Photo.Local.CanBeDownloaded)
+            if (_closed || picture.Completed)
+            {
+                return true;
+            }
+
+            if (picture.Source is ProfilePictureSourcePhoto photo && photo.Photo.Local.CanBeDownloaded)
             {
                 photo.ClientService.DownloadFile(photo.Photo.Id, playable ? OnScreenPriority : Priority);
+            }
+            else if (picture.Emoji?.Sticker.StickerValue is { Local.CanBeDownloaded: true } file)
+            {
+                _clientService.DownloadFile(file.Id, playable ? OnScreenStickerPriority : StickerPriority);
             }
 
             return true;
@@ -358,6 +409,12 @@ namespace Telegram.Views
         // a comparison.
         private void Apply(Picture picture, bool force)
         {
+            if (picture.Key.Owner == LoomPictureOwner.Emoji)
+            {
+                ApplyEmoji(picture, force);
+                return;
+            }
+
             var source = Resolve(picture.Key);
             var photo = source as ProfilePictureSourcePhoto;
             var completed = photo != null && photo.Photo.Local.IsDownloadingCompleted;
@@ -418,6 +475,74 @@ namespace Telegram.Views
             {
                 _loader.Clear(picture.Item);
             }
+        }
+
+        // Nothing while it is looked up, its outline while it downloads, and then the sticker, in the
+        // text's color if it is drawn in one.
+        private void ApplyEmoji(Picture picture, bool force)
+        {
+            var emoji = _service?.GetEmoji(picture.Key.Id, _dispatcherQueue);
+            var file = emoji?.Sticker.StickerValue;
+            var completed = file != null && file.Local.IsDownloadingCompleted;
+            var tint = emoji?.Sticker.FullType is StickerFullTypeCustomEmoji { NeedsRepainting: true } ? picture.Tint : 0;
+
+            if (!force && emoji == picture.Emoji && completed == picture.Completed && tint == picture.AppliedTint)
+            {
+                return;
+            }
+
+            picture.Emoji = emoji;
+            picture.Completed = completed;
+            picture.AppliedTint = tint;
+
+            if (emoji == null)
+            {
+                UpdateManager.Unsubscribe(picture, ref picture.FileToken);
+                _loader.Clear(picture.Item);
+                return;
+            }
+
+            var sticker = emoji.Sticker;
+
+            if (completed)
+            {
+                UpdateManager.Unsubscribe(picture, ref picture.FileToken);
+                _loader.SetSticker(picture.Item, file.Local.Path, FormatOf(sticker.Format), picture.Size, picture.Plays);
+                _loader.SetColor(picture.Item, ColorOf(tint));
+                return;
+            }
+
+            if (file.Local.CanBeDownloaded && !file.Local.IsDownloadingActive)
+            {
+                _clientService.DownloadFile(file.Id, picture.Playable ? OnScreenStickerPriority : StickerPriority);
+            }
+
+            UpdateManager.Subscribe(picture, _clientService, file, ref picture.FileToken, picture.Handler, true);
+
+            if (emoji.Outline != null)
+            {
+                _loader.SetOutline(picture.Item, file.Id, emoji.Outline, sticker.Width, sticker.Height, picture.Size);
+            }
+            else
+            {
+                _loader.Clear(picture.Item);
+                _service.RequestOutline(picture.Key.Id);
+            }
+        }
+
+        private static PictureFormat FormatOf(StickerFormat format)
+        {
+            return format switch
+            {
+                StickerFormatWebm => PictureFormat.Video,
+                StickerFormatWebp => PictureFormat.WebP,
+                _ => PictureFormat.Lottie
+            };
+        }
+
+        private static Windows.UI.Color ColorOf(uint argb)
+        {
+            return Windows.UI.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
         }
 
         private ProfilePictureSource Resolve(LoomPictureKey key)
@@ -518,6 +643,15 @@ namespace Telegram.Views
             public bool Playable;
 
             public long FileToken;
+
+            public LoomEmoji Emoji;
+
+            public int Plays;
+
+            // The page's, and what was given to the loader, which is none for an emoji in its own colors.
+            public uint Tint;
+
+            public uint AppliedTint;
 
             private void UpdateFile(File file) => Host.Changed(this);
         }

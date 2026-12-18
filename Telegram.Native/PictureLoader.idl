@@ -7,6 +7,14 @@ namespace Telegram.Native
         Tail
     };
 
+    // How a sticker's file is stored.
+    enum PictureFormat
+    {
+        Lottie,
+        Video,
+        WebP
+    };
+
     struct PictureLoaderStats
     {
         Int32 Playing;
@@ -45,7 +53,14 @@ namespace Telegram.Native
         // A tiny image of the photo, blurred as a placeholder. The key is the same for the same image.
         void SetThumbnail(UInt64 id, Int64 key, byte[] data, PictureShape shape, Double cornerRadius, Int32 size);
         void SetText(UInt64 id, String text, Double fontSize, Int32 fontWeight, Double marginTop, Double marginBottom, Windows.UI.Color topColor, Windows.UI.Color bottomColor, PictureShape shape, Double cornerRadius, Int32 size);
-        void SetAnimation(UInt64 id, String filePath, Int32 size);
+        // A sticker's outline while its file downloads: an SVG path in a width by height box, drawn
+        // into the size's square as the sticker would be.
+        void SetOutline(UInt64 id, Int64 key, String svgPath, Int32 width, Int32 height, Int32 size);
+        // Plays is how many times it plays before it stays on its last frame, or 0 for always.
+        void SetSticker(UInt64 id, String filePath, PictureFormat format, Int32 size, Int32 plays);
+        // Replaces the colors of an emoji drawn in the text's color, keeping its alpha. A transparent
+        // one shows it as it is.
+        void SetColor(UInt64 id, Windows.UI.Color color);
 
         void Clear(UInt64 id);
         void Remove(UInt64 id);
