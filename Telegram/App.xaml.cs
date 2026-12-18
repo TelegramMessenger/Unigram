@@ -493,6 +493,7 @@ namespace Telegram
                 SettingsNotificationsPage => session.Resolve<SettingsNotificationsViewModel>(),
 #if LOOM
                 SettingsNotificationsLoomPage => session.Resolve<SettingsNotificationsViewModel>(),
+                SettingsNotificationsExceptionsLoomPage => session.Resolve<SettingsNotificationsExceptionsViewModel>(),
 #endif
                 SettingsSessionsPage => session.Resolve<SettingsSessionsViewModel>(),
                 SettingsStoragePage => session.Resolve<SettingsStorageViewModel>(),

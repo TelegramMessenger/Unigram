@@ -17,6 +17,7 @@ using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.ViewModels;
 using Telegram.ViewModels.Folders;
+using Telegram.ViewModels.Settings;
 using Telegram.ViewModels.Stories;
 using Telegram.Views;
 using Windows.UI;
@@ -1042,39 +1043,7 @@ namespace Telegram.Controls.Cells
             }
             else if (args.Phase == 1)
             {
-                var value = clientService.Notifications.GetMuteFor(chat);
-                if (value == 0)
-                {
-                    var builder = new StringBuilder(Strings.NotificationExceptionsAlwaysOn);
-
-                    if (!chat.NotificationSettings.UseDefaultShowPreview)
-                    {
-                        if (builder.Length > 0)
-                        {
-                            builder.Append(", ");
-                        }
-
-                        builder.Append(chat.NotificationSettings.ShowPreview
-                            ? Strings.NotificationExceptionsPreviewShow
-                            : Strings.NotificationExceptionsPreviewHide);
-                    }
-
-                    if (!chat.NotificationSettings.UseDefaultSound)
-                    {
-                        if (builder.Length > 0)
-                        {
-                            builder.Append(", ");
-                        }
-
-                        builder.Append(Strings.NotificationExceptionsSoundCustom);
-                    }
-
-                    SubtitleLabel.Text = builder.ToString();
-                }
-                else
-                {
-                    SubtitleLabel.Text = Strings.NotificationExceptionsAlwaysOff;
-                }
+                SubtitleLabel.Text = SettingsNotificationsExceptionsViewModel.GetDescription(clientService, chat);
             }
             else if (args.Phase == 2)
             {

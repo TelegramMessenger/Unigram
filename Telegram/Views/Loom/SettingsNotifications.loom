@@ -42,7 +42,7 @@ ScrollView {
             SettingsCheckBox(title: l10n("BadgeNumberUnread"), isOn: $countUnreadMessages)
         }
         Section(footer: "UndoAllCustom") {
-            SettingsButton(title: l10n("ResetAllNotifications"), icon: "", tint: .danger, chevron: false).onTap { emit("reset") }
+            SettingsButton(title: l10n("ResetAllNotifications"), icon: icon("ArrowReset"), tint: .danger, chevron: false).onTap { emit("reset") }
         }
     }.padding(top: 64, bottom: 32, h: 24).maxWidth(1048)
 }

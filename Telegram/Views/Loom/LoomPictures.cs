@@ -17,7 +17,10 @@ namespace Telegram.Services
         Chat,
         User,
         Community,
-        Given
+        Given,
+
+        // Not a picture: what a supergroup's chat looks like follows the supergroup, which its updates name.
+        Supergroup
     }
 
     public readonly record struct LoomPictureKey(LoomPictureOwner Owner, long Id);
@@ -33,9 +36,6 @@ namespace Telegram.Services
     // changed. Called on TDLib's thread.
     public sealed partial class LoomPictures : ILoomPictures
     {
-        // The id of the chat of a supergroup or a channel, from the supergroup's.
-        private const long ZeroChannelId = -1000000000000L;
-
         private readonly object _lock = new();
         private LoomPictureHost[] _hosts = Array.Empty<LoomPictureHost>();
 
@@ -83,15 +83,11 @@ namespace Telegram.Services
 
         private void Handle(UpdateChatAccentColors update) => Changed(new LoomPictureKey(LoomPictureOwner.Chat, update.ChatId));
 
-        // A user's private chat has the user's id.
-        private void Handle(UpdateUser update)
-        {
-            Changed(new LoomPictureKey(LoomPictureOwner.User, update.User.Id));
-            Changed(new LoomPictureKey(LoomPictureOwner.Chat, update.User.Id));
-        }
+        // A private chat's picture changes with UpdateChatTitle and UpdateChatAccentColors, which a change to its user brings.
+        private void Handle(UpdateUser update) => Changed(new LoomPictureKey(LoomPictureOwner.User, update.User.Id));
 
         // Whether it is a forum, or a group of direct messages, is its picture's shape.
-        private void Handle(UpdateSupergroup update) => Changed(new LoomPictureKey(LoomPictureOwner.Chat, ZeroChannelId - update.Supergroup.Id));
+        private void Handle(UpdateSupergroup update) => Changed(new LoomPictureKey(LoomPictureOwner.Supergroup, update.Supergroup.Id));
 
         private void Handle(UpdateCommunity update) => Changed(new LoomPictureKey(LoomPictureOwner.Community, update.Community.Id));
 

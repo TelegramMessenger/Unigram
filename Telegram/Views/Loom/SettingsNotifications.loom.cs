@@ -44,7 +44,10 @@ namespace Telegram.Views
 
         protected override void DropContent(ulong item)
         {
-            _previewItem = 0;
+            if (item == _previewItem)
+            {
+                _previewItem = 0;
+            }
         }
 
         // Asked for the page's check boxes too, which have a size of their own unless one is given here.
