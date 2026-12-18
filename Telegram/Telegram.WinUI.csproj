@@ -530,6 +530,7 @@
   <!-- A page lives beside the XAML page it replaces, so these go by name. -->
   <ItemGroup Condition="'$(UseLoom)' != 'true'">
     <Compile Remove="Loom\**;**\*.loom.cs;**\*LoomPage.xaml.cs" />
+    <Compile Include="Views\Settings\SettingsBlockedChatsView.loom.cs;Views\Settings\SettingsNotificationsExceptionsView.loom.cs;Views\Settings\SettingsNotificationsView.loom.cs;Views\Settings\SettingsPrivacyAndSecurityView.loom.cs" />
     <Page Remove="Loom\**;**\*LoomPage.xaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseLoom)' == 'true'">
