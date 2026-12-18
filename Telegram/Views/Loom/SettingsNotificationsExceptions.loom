@@ -1,4 +1,5 @@
 title "NotificationsExceptions"
+meta structuralAnimation = 0.167
 
 type Chat { id: int, name: string, description: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
 
