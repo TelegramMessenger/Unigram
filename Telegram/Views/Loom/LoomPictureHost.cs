@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using Telegram.Common;
 using Telegram.Controls;
 using Telegram.Native;
+using Telegram.Navigation;
 using Telegram.Services;
 using Telegram.Td.Api;
 using Windows.UI.Xaml;
@@ -47,6 +48,8 @@ namespace Telegram.Views
         private bool _closed;
 
         private XamlRoot _xamlRoot;
+        private WindowContext _window;
+        private bool _inPopup;
 
         // Without a session, only the given pictures are shown.
         public LoomPictureHost(IClientService clientService, FrameworkElement element, Func<long, ProfilePictureSource> given)
@@ -105,6 +108,11 @@ namespace Telegram.Views
             {
                 owner = LoomPictureOwner.Given;
                 length = 6;
+            }
+            else if (name.StartsWith("particles:"u8))
+            {
+                owner = LoomPictureOwner.Particles;
+                length = 10;
             }
             else if (name.StartsWith("emoji:"u8))
             {
@@ -258,6 +266,11 @@ namespace Telegram.Views
 
             picture.Playable = playable;
 
+            if (!_closed)
+            {
+                _loader.SetPlayable(item, playable);
+            }
+
             if (_closed || picture.Completed)
             {
                 return true;
@@ -295,6 +308,13 @@ namespace Telegram.Views
             {
                 _xamlRoot.Changed -= OnXamlRootChanged;
                 _xamlRoot = null;
+            }
+
+            if (_window != null)
+            {
+                _window.Activated -= OnWindowActivated;
+                _window.PopupActivated -= OnPopupActivated;
+                _window = null;
             }
 
             _loader?.Dispose();
@@ -412,6 +432,15 @@ namespace Telegram.Views
             if (picture.Key.Owner == LoomPictureOwner.Emoji)
             {
                 ApplyEmoji(picture, force);
+                return;
+            }
+            else if (picture.Key.Owner == LoomPictureOwner.Particles)
+            {
+                if (force)
+                {
+                    _loader.SetParticles(picture.Item, ColorOf((uint)picture.Key.Id), picture.Size);
+                }
+
                 return;
             }
 
@@ -580,6 +609,31 @@ namespace Telegram.Views
             _xamlRoot = _element.XamlRoot;
             _xamlRoot.Changed += OnXamlRootChanged;
             OnXamlRootChanged(_xamlRoot, null);
+
+            _window = WindowContext.ForXamlRoot(_xamlRoot);
+            _inPopup = VisualUtilities.IsInPopupTree(_element);
+
+            if (_window != null)
+            {
+                _window.Activated += OnWindowActivated;
+                _window.PopupActivated += OnPopupActivated;
+                UpdatePaused();
+            }
+        }
+
+        private void OnWindowActivated(object sender, WindowActivatedEventArgs args) => UpdatePaused();
+
+        private void OnPopupActivated(object sender, PopupActivatedEventArgs args) => UpdatePaused();
+
+        // A page in a popup pauses only with its window, and any other page also while a popup is above it.
+        private void UpdatePaused()
+        {
+            if (_closed || _window == null)
+            {
+                return;
+            }
+
+            _loader.IsPaused = !_window.IsActive || (!_inPopup && _window.IsPopupOpened);
         }
 
         private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)

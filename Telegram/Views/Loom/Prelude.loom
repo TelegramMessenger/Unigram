@@ -63,18 +63,32 @@ component CustomEmoji(id, size = 20, plays = 0) {
     Media("emoji:\(id):\(plays)").frame(width: size, height: size)
 }
 
-component ProfileCell(title, subtitle = "", chat = 0, user = 0, community = 0, fake = false, scam = false, verified = false, premium = false, emojiStatus = 0, botVerification = 0) {
+component ProfileCell(title, subtitle = "", chat = 0, user = 0, community = 0, fake = false, scam = false, verified = false, premium = false, emojiStatus = 0, emojiStatusColor = 0, botVerification = 0) {
     HStack(spacing: 0) {
         HStack { ProfilePicture(chat: chat, user: user, community: community) }.padding(trailing: 10, v: 6)
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer()
                 HStack(spacing: 0) {
+                    if !fake && !scam && botVerification != 0 {
+                        HStack { CustomEmoji(id: botVerification, plays: 3).color(.accent) }.padding(trailing: 4)
+                    }
                     Text(title).lineLimit(1)
                     if fake || scam {
                         Badge(name: fake ? "Fake16" : "Scam16")
                     } else {
-                        if premium && emojiStatus == 0 { Badge(name: "Premium16") }
+                        if emojiStatus != 0 {
+                            HStack {
+                                ZStack {
+                                    if emojiStatusColor != 0 {
+                                        Media("particles:\(emojiStatusColor)").frame(width: 24, height: 24).offset(x: -2, y: -2)
+                                    }
+                                    CustomEmoji(id: emojiStatus, plays: 3).color(.accent)
+                                }.frame(width: 20, height: 20)
+                            }.padding(leading: 4)
+                        } else {
+                            if premium { Badge(name: "Premium16") }
+                        }
                         if verified { Badge(name: "Verified16") }
                     }
                 }

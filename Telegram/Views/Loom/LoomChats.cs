@@ -60,6 +60,9 @@ namespace Telegram.Views
 
         public long EmojiStatus { get; private set; }
 
+        // The symbol's color of an emoji status that is a gift, 0xFFRRGGBB, and 0 for any other.
+        public long EmojiStatusColor { get; private set; }
+
         public long BotVerification { get; private set; }
 
         internal void Read(IClientService clientService)
@@ -95,6 +98,9 @@ namespace Telegram.Views
             var available = clientService.IsPremiumAvailable;
             Premium = available && premium;
             EmojiStatus = available ? CustomEmojiOf(emojiStatus) : 0;
+            EmojiStatusColor = available && emojiStatus?.Type is EmojiStatusTypeUpgradedGift upgraded
+                ? 0xFF000000 | (upgraded.BackdropColors.SymbolColor & 0xFFFFFF)
+                : 0;
         }
 
         private static long CustomEmojiOf(EmojiStatus status) => status?.Type switch

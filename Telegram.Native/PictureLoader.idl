@@ -61,6 +61,14 @@ namespace Telegram.Native
         // Replaces the colors of an emoji drawn in the text's color, keeping its alpha. A transparent
         // one shows it as it is.
         void SetColor(UInt64 id, Windows.UI.Color color);
+        // The particles behind an emoji status that is a gift, in its symbol's color, always playing.
+        void SetParticles(UInt64 id, Windows.UI.Color color, Int32 size);
+        // Whether the visual is on screen. An animation plays while one of its visuals is, and
+        // otherwise shows its first frame.
+        void SetPlayable(UInt64 id, Boolean playable);
+
+        // For an inactive window or a popup above the page. What plays once goes on to its end.
+        Boolean IsPaused;
 
         void Clear(UInt64 id);
         void Remove(UInt64 id);

@@ -5,6 +5,7 @@
 #include "CachedVideoAnimation.h"
 #include "FrameSurface.h"
 #include "LottieAnimation.h"
+#include "ParticlesAnimation.h"
 
 #include <atomic>
 #include <deque>
@@ -48,6 +49,11 @@ namespace winrt::Telegram::Native::implementation
         void SetOutline(uint64_t id, int64_t key, hstring const& svgPath, int32_t width, int32_t height, int32_t size);
         void SetSticker(uint64_t id, hstring const& filePath, Telegram::Native::PictureFormat format, int32_t size, int32_t plays);
         void SetColor(uint64_t id, Windows::UI::Color color);
+        void SetParticles(uint64_t id, Windows::UI::Color color, int32_t size);
+        void SetPlayable(uint64_t id, bool playable);
+
+        bool IsPaused() const noexcept { return m_paused; }
+        void IsPaused(bool value);
 
         void Clear(uint64_t id);
         void Remove(uint64_t id);
@@ -88,6 +94,9 @@ namespace winrt::Telegram::Native::implementation
 
             Telegram::Native::LottieAnimation source{ nullptr };
             Telegram::Native::CachedVideoAnimation video{ nullptr };
+            Telegram::Native::ParticlesAnimation particles{ nullptr };
+            // Particles have no file, only this.
+            Windows::UI::Color color{};
             winrt::Windows::Storage::Streams::IBuffer frame{ nullptr };
             // What a video decodes into when its frames are not the surface's square.
             winrt::Windows::Storage::Streams::IBuffer decoded{ nullptr };
@@ -123,6 +132,12 @@ namespace winrt::Telegram::Native::implementation
             std::atomic<bool> closed{ false };
             // Never due again: a still, one that failed, or the end of its last play.
             std::atomic<bool> done{ false };
+            // Its first frame is decoded, which is the only one decoded while it does not play.
+            std::atomic<bool> framed{ false };
+            // The visuals that show it on screen.
+            std::atomic<int32_t> playing{ 0 };
+            // What plays once has started, and goes on to its end.
+            std::atomic<bool> running{ false };
         };
 
         enum class Kind
@@ -187,6 +202,7 @@ namespace winrt::Telegram::Native::implementation
             std::shared_ptr<Picture> next;
             std::shared_ptr<Animation> animation;
             Windows::UI::Color color{};
+            bool playable = false;
             winrt::UIComposition::CompositionColorBrush tint{ nullptr };
             winrt::UIComposition::CompositionMaskBrush tinted{ nullptr };
         };
@@ -201,7 +217,11 @@ namespace winrt::Telegram::Native::implementation
         winrt::UIComposition::CompositionDrawingSurface CreateSurface(int32_t side);
         winrt::UIComposition::CompositionSurfaceBrush CreateBrush(winrt::UIComposition::CompositionDrawingSurface const& surface);
 
+        template<typename T>
+        void Play(uint64_t id, std::wstring const& key, int32_t side, T&& describe);
         void Paint(User& user);
+        void Stop(User& user);
+        bool Due(Animation const& animation) const noexcept;
         void ShowAnimation(User& user);
         HRESULT DrawOutline(ID2D1DeviceContext* context, Picture const& picture);
 
@@ -216,6 +236,7 @@ namespace winrt::Telegram::Native::implementation
         void DecodeLottie(Animation& animation);
         void DecodeVideo(Animation& animation);
         void DecodeWebP(Animation& animation);
+        void DecodeParticles(Animation& animation);
         static void Fail(Animation& animation);
         void Load(Picture& picture);
 
@@ -274,6 +295,7 @@ namespace winrt::Telegram::Native::implementation
         std::atomic<bool> m_posted{ false };
         std::atomic<bool> m_rendering{ false };
         std::atomic<bool> m_closed{ false };
+        std::atomic<bool> m_paused{ false };
         winrt::handle m_signal;
         std::thread m_thread;
         PTP_WORK m_work = nullptr;
