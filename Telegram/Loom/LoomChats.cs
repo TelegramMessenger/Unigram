@@ -21,9 +21,47 @@ namespace Telegram.Views
     {
         public LoomChat(IClientService clientService, Chat chat)
         {
+            Id = chat.Id;
+            Find(chat);
+            Read(clientService);
+        }
+
+        // A user with no chat of their own, as a message sender can be.
+        private LoomChat(IClientService clientService, long chatId, long userId)
+        {
+            Id = chatId;
+            UserId = userId;
+            Read(clientService);
+        }
+
+        // A chat, or a message sender.
+        public static LoomChat Of(IClientService clientService, object item) => item switch
+        {
+            Chat chat => new LoomChat(clientService, chat),
+            MessageSenderChat sender => new LoomChat(clientService, sender.ChatId, 0),
+            MessageSenderUser sender => new LoomChat(clientService, 0, sender.UserId),
+            _ => throw new ArgumentException("Not a chat or a message sender", nameof(item))
+        };
+
+        // Null while TDLib hasn't given it, and for a user alone.
+        public Chat Chat { get; private set; }
+
+        // The chat's id, and 0 for a user alone.
+        public long Id { get; }
+
+        // Unique in a list of chats or of message senders: a user's id is their private chat's.
+        public long Key => Id != 0 ? Id : UserId;
+
+        // The user its badges follow, and the user alone.
+        public long UserId { get; private set; }
+
+        internal long SupergroupId { get; private set; }
+
+        // A chat's type never changes, so the user or supergroup its badges follow is found once.
+        private void Find(Chat chat)
+        {
             Chat = chat;
 
-            // A chat's type never changes, so the user or supergroup its badges follow is found once.
             if (chat.Type is ChatTypePrivate privateChat)
             {
                 UserId = privateChat.UserId;
@@ -36,17 +74,7 @@ namespace Telegram.Views
             {
                 SupergroupId = supergroup.SupergroupId;
             }
-
-            Read(clientService);
         }
-
-        public Chat Chat { get; }
-
-        public long Id => Chat.Id;
-
-        internal long UserId { get; }
-
-        internal long SupergroupId { get; }
 
         public string Name { get; private set; }
 
@@ -67,18 +95,27 @@ namespace Telegram.Views
 
         internal void Read(IClientService clientService)
         {
-            Name = clientService.GetTitle(Chat);
+            if (Chat == null && Id != 0 && clientService.TryGetChat(Id, out Chat chat))
+            {
+                Find(chat);
+            }
+
+            var known = clientService.TryGetUser(UserId, out User user);
+
+            Name = Chat != null
+                ? clientService.GetTitle(Chat)
+                : known ? user.FullName() : string.Empty;
 
             VerificationStatus status = null;
             EmojiStatus emojiStatus = null;
             var premium = false;
 
-            if (clientService.TryGetUser(UserId, out User user))
+            if (known)
             {
                 status = user.VerificationStatus;
 
                 // Named by GetTitle, your own chat is Saved Messages, not you, so it has no premium or emoji status.
-                if (!clientService.IsSavedMessages(Chat))
+                if (Chat == null || !clientService.IsSavedMessages(Chat))
                 {
                     emojiStatus = user.EmojiStatus;
                     premium = user.IsPremium;
@@ -111,14 +148,14 @@ namespace Telegram.Views
         };
     }
 
-    // The chats of a list a view model keeps, as a Loom page's rows: it follows the list, and when
+    // The chats or message senders of a list a view model keeps, as a Loom page's rows: it follows the list, and when
     // what a row shows changes, it replaces that row and no other. Their pictures follow their own
     // updates through LoomPictures.
     public sealed partial class LoomChats : RangeObservableCollection<LoomChat>, IDisposable
     {
         private readonly IClientService _clientService;
         private readonly IEventAggregator _aggregator;
-        private readonly IList<Chat> _source;
+        private readonly IList _source;
         private readonly DispatcherQueue _dispatcherQueue;
 
         // Read on TDLib's thread, so the ids are kept apart from the rows, which change on the UI one.
@@ -134,7 +171,7 @@ namespace Telegram.Views
         private bool _posted;
         private bool _disposed;
 
-        public LoomChats(IClientService clientService, IEventAggregator aggregator, IList<Chat> source)
+        public LoomChats(IClientService clientService, IEventAggregator aggregator, IList source)
         {
             _clientService = clientService;
             _aggregator = aggregator;
@@ -211,7 +248,7 @@ namespace Telegram.Views
                 case NotifyCollectionChangedAction.Replace when e.NewStartingIndex >= 0:
                     for (int i = 0; i < e.NewItems.Count; i++)
                     {
-                        this[e.NewStartingIndex + i] = new LoomChat(_clientService, (Chat)e.NewItems[i]);
+                        this[e.NewStartingIndex + i] = LoomChat.Of(_clientService, e.NewItems[i]);
                     }
                     break;
                 default:
@@ -222,25 +259,13 @@ namespace Telegram.Views
             Collect();
         }
 
-        private List<LoomChat> Make(IList chats)
+        private List<LoomChat> Make(IList items)
         {
-            var rows = new List<LoomChat>(chats.Count);
+            var rows = new List<LoomChat>(items.Count);
 
-            for (int i = 0; i < chats.Count; i++)
+            for (int i = 0; i < items.Count; i++)
             {
-                rows.Add(new LoomChat(_clientService, (Chat)chats[i]));
-            }
-
-            return rows;
-        }
-
-        private List<LoomChat> Make(IList<Chat> chats)
-        {
-            var rows = new List<LoomChat>(chats.Count);
-
-            for (int i = 0; i < chats.Count; i++)
-            {
-                rows.Add(new LoomChat(_clientService, chats[i]));
+                rows.Add(LoomChat.Of(_clientService, items[i]));
             }
 
             return rows;
@@ -255,7 +280,10 @@ namespace Telegram.Views
                 for (int i = 0; i < Count; i++)
                 {
                     var row = this[i];
-                    _ids.Add((ChatKey, row.Id));
+                    if (row.Id != 0)
+                    {
+                        _ids.Add((ChatKey, row.Id));
+                    }
 
                     if (row.UserId != 0)
                     {

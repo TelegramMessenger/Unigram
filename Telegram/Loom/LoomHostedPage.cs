@@ -9,6 +9,7 @@ using Loom;
 using System;
 using System.Linq;
 using Telegram.Common;
+using Telegram.Controls;
 using Telegram.Controls.Media;
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
@@ -41,6 +42,27 @@ namespace Telegram.Views
         }
 
         protected abstract LoomView CreateView();
+
+        private StickyHeader _header;
+
+        // The back button and an action over a page that draws its own collapsing title, with
+        // ShowHeader off. They follow the header's Progress, which the page sets through Collapse:
+        // the header itself is never in the tree, since the title is the page's.
+        protected void UseStickyChrome(object action = null)
+        {
+            _header = new StickyHeader();
+            _root.Children.Add(new StickyHeaderChrome
+            {
+                Header = _header,
+                Content = action
+            });
+        }
+
+        // From 0 at rest to 1 collapsed, as StickyHeader's Progress.
+        protected void Collapse(double progress)
+        {
+            _header?.Properties.InsertScalar("Progress", (float)progress);
+        }
 
         protected override void OnNavigatedTo(NavigatedEventArgs e)
         {
@@ -150,6 +172,7 @@ namespace Telegram.Views
                 new("body", family, 14),
                 new("subtitle", family, 14, 600),
                 new("caption", family, 12),
+                new("title", family, 24, 600),
                 new("icon", "Telegram", 25),
                 new("iconSmall", "Telegram", 16)
             ]);

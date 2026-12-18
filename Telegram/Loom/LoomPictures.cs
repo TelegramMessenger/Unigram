@@ -24,6 +24,9 @@ namespace Telegram.Services
         // The id is the color, 0xAARRGGBB, which is all there is to them.
         Particles,
 
+        // An animation in the package, by LoomPictureHost.AssetOf.
+        Asset,
+
         // Not a picture: what a supergroup's chat looks like follows the supergroup, which its updates name.
         Supergroup
     }

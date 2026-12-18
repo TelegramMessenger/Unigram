@@ -7,6 +7,7 @@
 
 using Loom;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
 
 namespace Telegram.Views
 {
@@ -25,7 +26,17 @@ namespace Telegram.Views
             for (int i = 0; i < colors.Length; i++)
             {
                 var element = (Border)ThemeBrushes.Children[i];
-                colors[i] = LoomThemeColor.From((string)element.Tag, element.Background);
+
+                // An acrylic brush is drawn as its fallback color, as XAML draws it with transparency off: Loom has no materials yet.
+                if (element.Background is XamlCompositionBrushBase composition)
+                {
+                    var color = composition.FallbackColor;
+                    colors[i] = ((string)element.Tag, ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B);
+                }
+                else
+                {
+                    colors[i] = LoomThemeColor.From((string)element.Tag, element.Background);
+                }
             }
 
             return colors;

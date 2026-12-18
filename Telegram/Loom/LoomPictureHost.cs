@@ -39,6 +39,11 @@ namespace Telegram.Views
 
         private readonly Dictionary<ulong, Picture> _pictures = new();
 
+        // A key holds a number, so an asset's path is numbered once for the whole app.
+        private static readonly object _assetsLock = new();
+        private static readonly Dictionary<string, long> _assetIds = new();
+        private static readonly List<string> _assets = new();
+
         // From here to _posted is under the lock, and read on TDLib's thread.
         private readonly object _lock = new();
         private readonly Dictionary<LoomPictureKey, int> _shown = new();
@@ -114,6 +119,32 @@ namespace Telegram.Views
                 owner = LoomPictureOwner.Particles;
                 length = 10;
             }
+            else if (name.StartsWith("asset:"u8))
+            {
+                // A path has no colon, so one ends it and says how many times it plays.
+                var path = name.Slice(6);
+                var options = path.IndexOf((byte)':');
+                if (options >= 0)
+                {
+                    var count = path.Slice(options + 1);
+                    if (!Utf8Parser.TryParse(count, out plays, out int read) || read != count.Length || plays < 0)
+                    {
+                        key = default;
+                        return false;
+                    }
+
+                    path = path.Slice(0, options);
+                }
+
+                if (path.IsEmpty)
+                {
+                    key = default;
+                    return false;
+                }
+
+                key = new LoomPictureKey(LoomPictureOwner.Asset, AssetOf(System.Text.Encoding.UTF8.GetString(path)));
+                return true;
+            }
             else if (name.StartsWith("emoji:"u8))
             {
                 owner = LoomPictureOwner.Emoji;
@@ -146,6 +177,29 @@ namespace Telegram.Views
 
             key = default;
             return false;
+        }
+
+        private static long AssetOf(string path)
+        {
+            lock (_assetsLock)
+            {
+                if (!_assetIds.TryGetValue(path, out long id))
+                {
+                    id = _assets.Count;
+                    _assets.Add(path);
+                    _assetIds.Add(path, id);
+                }
+
+                return id;
+            }
+        }
+
+        private static string AssetPath(long id)
+        {
+            lock (_assetsLock)
+            {
+                return _assets[(int)id];
+            }
         }
 
         public bool Has(ulong item) => _pictures.ContainsKey(item);
@@ -443,6 +497,17 @@ namespace Telegram.Views
 
                 return;
             }
+            else if (picture.Key.Owner == LoomPictureOwner.Asset)
+            {
+                if (force)
+                {
+                    var path = AssetPath(picture.Key.Id);
+                    _loader.SetSticker(picture.Item, System.IO.Path.Combine(AppPaths.InstalledPath, path), FormatOf(path), picture.Size, picture.Plays);
+                    _loader.SetColor(picture.Item, ColorOf(picture.Tint));
+                }
+
+                return;
+            }
 
             var source = Resolve(picture.Key);
             var photo = source as ProfilePictureSourcePhoto;
@@ -567,6 +632,20 @@ namespace Telegram.Views
                 StickerFormatWebp => PictureFormat.WebP,
                 _ => PictureFormat.Lottie
             };
+        }
+
+        private static PictureFormat FormatOf(string path)
+        {
+            if (path.EndsWith(".webm", StringComparison.OrdinalIgnoreCase))
+            {
+                return PictureFormat.Video;
+            }
+            else if (path.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+            {
+                return PictureFormat.WebP;
+            }
+
+            return PictureFormat.Lottie;
         }
 
         private static Windows.UI.Color ColorOf(uint argb)

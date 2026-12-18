@@ -28,5 +28,9 @@
                 Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
         <Border Tag="accent"
                 Background="{ThemeResource CheckBoxCheckBackgroundFillChecked}" />
+        <Border Tag="header"
+                Background="{ThemeResource PageSubHeaderBackgroundBrush2}" />
+        <Border Tag="headerLine"
+                Background="{ThemeResource NavigationViewContentGridBorderBrush}" />
     </Grid>
 </Grid>
