@@ -84,34 +84,7 @@ namespace Telegram.Views.Settings
 
         private void Alert_Click(object sender, RoutedEventArgs e)
         {
-            var muted = !ViewModel.Scope.Alert;
-            if (muted)
-            {
-                ViewModel.Scope.Alert = true;
-                ViewModel.Scope.Save();
-            }
-            else
-            {
-                var flyout = new MenuFlyout();
-
-                //if (muted is false)
-                //{
-                //    var silent = chat.DefaultDisableNotification;
-                //    flyout.CreateFlyoutItem(true, () => { },
-                //        silent ? Strings.SoundOn : Strings.SoundOff,
-                //        silent ? Icons.MusicNote2 : Icons.MusicNoteOff2);
-                //}
-
-                flyout.CreateFlyoutItem<int?>(ViewModel.MuteFor, 60 * 60, Strings.MuteFor1h, Icons.ClockAlarmHour);
-                flyout.CreateFlyoutItem<int?>(ViewModel.MuteFor, null, Strings.MuteForPopup, Icons.AlertSnooze);
-
-                var toggle = flyout.CreateFlyoutItem(
-                    muted ? ViewModel.Unmute : ViewModel.Mute,
-                    muted ? Strings.UnmuteNotifications : Strings.MuteNotifications,
-                    muted ? Icons.Speaker3 : Icons.SpeakerOff, destructive: !muted);
-
-                flyout.ShowAt(sender as UIElement, FlyoutPlacementMode.BottomEdgeAlignedLeft);
-            }
+            ViewModel.CreateAlertMenu()?.ShowAt(sender as UIElement, FlyoutPlacementMode.BottomEdgeAlignedLeft);
         }
     }
 }

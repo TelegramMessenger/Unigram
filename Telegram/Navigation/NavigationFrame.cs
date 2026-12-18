@@ -543,6 +543,11 @@ namespace Telegram.Navigation
             {
                 return typeof(SettingsNotificationsLoomPage);
             }
+
+            if (type == typeof(SettingsNotificationsExceptionsPage) && AppSettings.Diagnostics.LoomPages)
+            {
+                return typeof(SettingsNotificationsExceptionsLoomPage);
+            }
 #endif
 
             return type;

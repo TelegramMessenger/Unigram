@@ -132,10 +132,13 @@ namespace Telegram.Views
             var picture = new Picture(this, item->Id, SizeOf(item));
             _pictures[item->Id] = picture;
 
+            var follows = FollowsOf(key);
+
             lock (_lock)
             {
-                Show(key);
+                Show(key, follows);
                 picture.Key = key;
+                picture.Follows = follows;
             }
 
             Apply(picture, true);
@@ -164,11 +167,14 @@ namespace Telegram.Views
 
             if (key != picture.Key)
             {
+                var follows = FollowsOf(key);
+
                 lock (_lock)
                 {
-                    Hide(picture.Key);
-                    Show(key);
+                    Hide(picture.Key, picture.Follows);
+                    Show(key, follows);
                     picture.Key = key;
+                    picture.Follows = follows;
                 }
             }
 
@@ -188,7 +194,7 @@ namespace Telegram.Views
 
             lock (_lock)
             {
-                Hide(picture.Key);
+                Hide(picture.Key, picture.Follows);
             }
 
             if (!_closed)
@@ -287,7 +293,7 @@ namespace Telegram.Views
             {
                 foreach (var picture in _pictures.Values)
                 {
-                    if (changed.Contains(picture.Key))
+                    if (changed.Contains(picture.Key) || picture.Follows is { } follows && changed.Contains(follows))
                     {
                         Apply(picture, false);
                     }
@@ -295,6 +301,37 @@ namespace Telegram.Views
             }
 
             changed.Clear();
+        }
+
+        // A chat's type never changes, so what it follows is found once.
+        private LoomPictureKey? FollowsOf(LoomPictureKey key)
+        {
+            if (key.Owner == LoomPictureOwner.Chat && _clientService != null && _clientService.TryGetChat(key.Id, out Chat chat) && chat.Type is ChatTypeSupergroup supergroup)
+            {
+                return new LoomPictureKey(LoomPictureOwner.Supergroup, supergroup.SupergroupId);
+            }
+
+            return null;
+        }
+
+        private void Show(LoomPictureKey key, LoomPictureKey? follows)
+        {
+            Show(key);
+
+            if (follows is { } other)
+            {
+                Show(other);
+            }
+        }
+
+        private void Hide(LoomPictureKey key, LoomPictureKey? follows)
+        {
+            Hide(key);
+
+            if (follows is { } other)
+            {
+                Hide(other);
+            }
         }
 
         private void Show(LoomPictureKey key)
@@ -469,6 +506,8 @@ namespace Telegram.Views
 
             // Written under the host's lock, which is how TDLib's thread reads it.
             public LoomPictureKey Key;
+
+            public LoomPictureKey? Follows;
 
             public int Size;
 

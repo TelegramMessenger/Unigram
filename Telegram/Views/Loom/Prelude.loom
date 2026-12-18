@@ -17,7 +17,7 @@ component SettingsText(title, description = "", tint = .text, enabled = true) {
     }.padding(top: 11, bottom: 12, trailing: 12)
 }
 
-component SettingsButton(title, icon = "", description = "", tint = .text, chevron = true, enabled = true) {
+component SettingsButton(title, icon = "", description = "", badge = "", tint = .text, chevron = true, enabled = true) {
     SettingsRow(enabled: enabled) {
         if icon != "" {
             HStack { Text(icon).font(.icon).color(enabled ? tint : .disabled).frame(width: 24, height: 24) }.padding(leading: 16, trailing: 18)
@@ -26,7 +26,8 @@ component SettingsButton(title, icon = "", description = "", tint = .text, chevr
         }
         SettingsText(title: title, description: description, tint: tint, enabled: enabled)
         Spacer()
-        if chevron { Text("").font(.iconSmall).color(enabled ? .text : .disabled).padding(trailing: 16) }
+        if badge != "" { Text(badge).color(.secondary).lineLimit(1).padding(leading: 8, top: 1, trailing: chevron ? 12 : 16, bottom: 2) }
+        if chevron { Text(icon("ChevronRight16")).font(.iconSmall).color(enabled ? .text : .disabled).padding(trailing: 16) }
     }
 }
 
@@ -50,6 +51,32 @@ component SettingsRadioButton(title, selected, description = "", enabled = true)
     }
 }
 
+component Badge(name) {
+    Text(icon(name)).font(.iconSmall).color(.accent).padding(leading: 4)
+}
+
 component ProfilePicture(chat = 0, user = 0, community = 0, size = 36) {
     Media(chat != 0 ? "chat:\(chat)" : user != 0 ? "user:\(user)" : "community:\(community)").frame(width: size, height: size)
+}
+
+component ProfileCell(title, subtitle = "", chat = 0, user = 0, community = 0, fake = false, scam = false, verified = false, premium = false, emojiStatus = 0, botVerification = 0) {
+    HStack(spacing: 0) {
+        HStack { ProfilePicture(chat: chat, user: user, community: community) }.padding(trailing: 10, v: 6)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer()
+                HStack(spacing: 0) {
+                    Text(title).lineLimit(1)
+                    if fake || scam {
+                        Badge(name: fake ? "Fake16" : "Scam16")
+                    } else {
+                        if premium && emojiStatus == 0 { Badge(name: "Premium16") }
+                        if verified { Badge(name: "Verified16") }
+                    }
+                }
+            }.frame(height: 24)
+            VStack(alignment: .leading, spacing: 0) { Text(subtitle).font(.caption).color(.secondary).lineLimit(1); Spacer() }.frame(height: 24)
+        }.fillWidth()
+        content
+    }.padding(h: 12).fillWidth()
 }

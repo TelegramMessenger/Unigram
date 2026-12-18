@@ -6,6 +6,7 @@
 //
 
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using Telegram.Collections;
 using Telegram.Common;
@@ -106,6 +107,67 @@ namespace Telegram.ViewModels.Settings
 
                 return new IncrementalLoadResult(totalCount, false);
             }
+        }
+
+        // What an exception changes, as its row says it.
+        public static string GetDescription(IClientService clientService, Chat chat)
+        {
+            if (clientService.Notifications.GetMuteFor(chat) != 0)
+            {
+                return Strings.NotificationExceptionsAlwaysOff;
+            }
+
+            var builder = new StringBuilder(Strings.NotificationExceptionsAlwaysOn);
+
+            if (!chat.NotificationSettings.UseDefaultShowPreview)
+            {
+                if (builder.Length > 0)
+                {
+                    builder.Append(", ");
+                }
+
+                builder.Append(chat.NotificationSettings.ShowPreview
+                    ? Strings.NotificationExceptionsPreviewShow
+                    : Strings.NotificationExceptionsPreviewHide);
+            }
+
+            if (!chat.NotificationSettings.UseDefaultSound)
+            {
+                if (builder.Length > 0)
+                {
+                    builder.Append(", ");
+                }
+
+                builder.Append(Strings.NotificationExceptionsSoundCustom);
+            }
+
+            return builder.ToString();
+        }
+
+        // Null when the scope was muted, which turning it on takes no choice for.
+        public MenuFlyout CreateAlertMenu()
+        {
+            if (!Scope.Alert)
+            {
+                Scope.Alert = true;
+                Scope.Save();
+                return null;
+            }
+
+            var flyout = new MenuFlyout();
+
+            //if (muted is false)
+            //{
+            //    var silent = chat.DefaultDisableNotification;
+            //    flyout.CreateFlyoutItem(true, () => { },
+            //        silent ? Strings.SoundOn : Strings.SoundOff,
+            //        silent ? Icons.MusicNote2 : Icons.MusicNoteOff2);
+            //}
+
+            flyout.CreateFlyoutItem<int?>(MuteFor, 60 * 60, Strings.MuteFor1h, Icons.ClockAlarmHour);
+            flyout.CreateFlyoutItem<int?>(MuteFor, null, Strings.MuteForPopup, Icons.AlertSnooze);
+            flyout.CreateFlyoutItem(Mute, Strings.MuteNotifications, Icons.SpeakerOff, destructive: true);
+            return flyout;
         }
 
         public async void ChooseSound()

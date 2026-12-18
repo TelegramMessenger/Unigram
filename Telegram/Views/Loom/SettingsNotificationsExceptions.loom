@@ -1,0 +1,32 @@
+title "NotificationsExceptions"
+
+type Chat { id: int, name: string, description: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, botVerification: int }
+
+state alert = true
+state preview = true
+state soundTitle = ""
+state chats: [Chat] = []
+
+ScrollView {
+    VStack(spacing: 16) {
+        Section {
+            SettingsCheckBoxItem(title: l10n("Alert"), selected: alert).onTap { emit("toggleAlert", rootX, rootY) }
+        }
+        Section(header: "Settings") {
+            SettingsCheckBox(title: l10n("MessagePreview"), isOn: $preview)
+            SettingsButton(title: l10n("Sound"), icon: icon("MusicNote2"), badge: soundTitle).onTap { emit("chooseSound") }
+        }
+        if count(chats) > 0 {
+            Section(header: "NotificationsExceptions") {
+                List(spacing: 4) {
+                    for chat in chats key chat.id {
+                        SettingsRow {
+                            ProfileCell(title: chat.name, subtitle: chat.description, chat: chat.id, fake: chat.fake, scam: chat.scam, verified: chat.verified, premium: chat.premium, emojiStatus: chat.emojiStatus, botVerification: chat.botVerification)
+                        }.onTap { emit("open", chat.id) }.onMenu { emit("menu", chat.id, rootX, rootY) }
+                    }
+                }
+            }
+            SettingsButton(title: l10n("NotificationsDeleteAllException"), icon: icon("ArrowReset"), tint: .danger, chevron: false).padding(top: 2).onTap { emit("removeAll") }
+        }
+    }.padding(top: 64, bottom: 32, h: 24).maxWidth(1048)
+}
