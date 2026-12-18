@@ -524,15 +524,16 @@
   <PropertyGroup Condition="'$(UseLoom)' == 'true'">
     <LoomBin>$(TelegramRoot)Libraries\loom\$(TelegramVcpkgTriplet)\</LoomBin>
     <LoomBin Condition="'$(Configuration)' == 'Debug'">$(LoomBin)debug\</LoomBin>
-    <LoomPrelude>Views\Loom\Prelude.loom</LoomPrelude>
+    <LoomPrelude>Loom\Prelude.loom</LoomPrelude>
     <DefineConstants>$(DefineConstants);LOOM</DefineConstants>
   </PropertyGroup>
+  <!-- A page lives beside the XAML page it replaces, so these go by name. -->
   <ItemGroup Condition="'$(UseLoom)' != 'true'">
-    <Compile Remove="Views\Loom\**" />
-    <Page Remove="Views\Loom\**" />
+    <Compile Remove="Loom\**;**\*.loom.cs;**\*LoomPage.xaml.cs" />
+    <Page Remove="Loom\**;**\*LoomPage.xaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseLoom)' == 'true'">
-    <LoomPage Include="Views\Loom\*.loom" Exclude="$(LoomPrelude)" />
+    <LoomPage Include="**\*.loom" Exclude="$(LoomPrelude);$(DefaultItemExcludes)" />
     <ReferenceCopyLocalPaths Include="$(LoomBin)loom_presenter.dll" />
     <ReferenceCopyLocalPaths Include="$(LoomBin)loom_presenter.pdb" />
   </ItemGroup>

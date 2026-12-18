@@ -10,7 +10,7 @@ using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.ViewModels.Settings;
 
-namespace Telegram.Views
+namespace Telegram.Views.Settings
 {
     public sealed partial class SettingsNotificationsExceptionsLoomPage : LoomHostedPage
     {

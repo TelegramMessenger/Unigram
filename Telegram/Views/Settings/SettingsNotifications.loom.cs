@@ -9,12 +9,11 @@ using Loom;
 using System.Collections.Generic;
 using System.ComponentModel;
 using Telegram.ViewModels.Settings;
-using Telegram.Views.Settings;
 using Windows.Foundation;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
-namespace Telegram.Views
+namespace Telegram.Views.Settings
 {
     [LoomPage("SettingsNotifications.loom")]
     public sealed unsafe partial class SettingsNotificationsLoom : LoomViewBase<SettingsNotificationsViewModel>
