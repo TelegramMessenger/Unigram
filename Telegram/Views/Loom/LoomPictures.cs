@@ -21,6 +21,9 @@ namespace Telegram.Services
         Given,
         Emoji,
 
+        // The id is the color, 0xAARRGGBB, which is all there is to them.
+        Particles,
+
         // Not a picture: what a supergroup's chat looks like follows the supergroup, which its updates name.
         Supergroup
     }

@@ -408,7 +408,7 @@ namespace winrt::Telegram::Native::implementation
     void PictureLoader::Show(User& user, std::shared_ptr<Picture> const& picture)
     {
         Forget(user.shown);
-        Forget(user.animation);
+        Stop(user);
 
         user.shown = picture;
         user.visual.Brush(picture->background);
@@ -434,18 +434,37 @@ namespace winrt::Telegram::Native::implementation
 
     void PictureLoader::SetSticker(uint64_t id, hstring const& filePath, Telegram::Native::PictureFormat format, int32_t size, int32_t plays)
     {
-        auto found = m_users.find(id);
-        auto const pixelSize = static_cast<int32_t>(std::lround(size * m_scale));
+        auto const side = static_cast<int32_t>(std::lround(size * m_scale));
+        plays = std::max(plays, 0);
 
-        if (found == m_users.end() || m_closed || pixelSize <= 0)
+        Play(id, std::wstring(filePath) + L"|" + std::to_wstring(side) + L"|" + std::to_wstring(plays), side, [&](Animation& animation)
+        {
+            animation.path = filePath;
+            animation.format = format;
+            animation.plays = plays;
+        });
+    }
+
+    void PictureLoader::SetParticles(uint64_t id, Windows::UI::Color color, int32_t size)
+    {
+        auto const side = static_cast<int32_t>(std::lround(size * m_scale));
+
+        Play(id, L"particles|" + std::to_wstring(ToKey(color)) + L"|" + std::to_wstring(side), side, [&](Animation& animation)
+        {
+            animation.color = color;
+        });
+    }
+
+    template<typename T>
+    void PictureLoader::Play(uint64_t id, std::wstring const& key, int32_t side, T&& describe)
+    {
+        auto found = m_users.find(id);
+        if (found == m_users.end() || m_closed || side <= 0)
         {
             return;
         }
 
-        plays = std::max(plays, 0);
-
         auto& user = found->second;
-        auto key = std::wstring(filePath) + L"|" + std::to_wstring(pixelSize) + L"|" + std::to_wstring(plays);
 
         if (user.animation && user.animation->key == key)
         {
@@ -464,7 +483,7 @@ namespace winrt::Telegram::Native::implementation
 
         if (animation == nullptr)
         {
-            auto surface = m_owner->CreateFrameSurface(m_device, pixelSize, pixelSize, 0);
+            auto surface = m_owner->CreateFrameSurface(m_device, side, side, 0);
             if (surface == nullptr)
             {
                 return;
@@ -472,10 +491,8 @@ namespace winrt::Telegram::Native::implementation
 
             animation = std::make_shared<Animation>();
             animation->key = key;
-            animation->path = filePath;
-            animation->format = format;
-            animation->plays = plays;
-            animation->side = pixelSize;
+            animation->side = side;
+            describe(*animation);
             animation->surface.copy_from(winrt::get_self<FrameSurface>(surface));
             animation->brush = CreateBrush(surface.Surface());
 
@@ -495,8 +512,13 @@ namespace winrt::Telegram::Native::implementation
         animation->users++;
 
         Forget(user.next);
-        Forget(user.animation);
+        Stop(user);
         user.animation = animation;
+
+        if (user.playable && animation->playing++ == 0)
+        {
+            SetEvent(m_signal.get());
+        }
 
         if (animation->drawn)
         {
@@ -529,6 +551,65 @@ namespace winrt::Telegram::Native::implementation
             found->second.color = color;
             Paint(found->second);
         }
+    }
+
+    void PictureLoader::SetPlayable(uint64_t id, bool playable)
+    {
+        auto found = m_users.find(id);
+        if (found == m_users.end() || found->second.playable == playable)
+        {
+            return;
+        }
+
+        auto& user = found->second;
+        user.playable = playable;
+
+        if (user.animation == nullptr)
+        {
+            return;
+        }
+
+        if (!playable)
+        {
+            user.animation->playing--;
+        }
+        else if (user.animation->playing++ == 0)
+        {
+            SetEvent(m_signal.get());
+        }
+    }
+
+    void PictureLoader::IsPaused(bool value)
+    {
+        if (m_paused.exchange(value) && !value)
+        {
+            SetEvent(m_signal.get());
+        }
+    }
+
+    void PictureLoader::Stop(User& user)
+    {
+        if (user.playable && user.animation)
+        {
+            user.animation->playing--;
+        }
+
+        Forget(user.animation);
+    }
+
+    // The clock thread's, and its idle check's, which reads it on any turn.
+    bool PictureLoader::Due(Animation const& animation) const noexcept
+    {
+        if (animation.done)
+        {
+            return false;
+        }
+        else if (!animation.framed || (animation.plays == 1 && animation.running))
+        {
+            return true;
+        }
+
+        return animation.playing > 0 && (animation.plays == 1 || !m_paused);
     }
 
     // A color is a brush over the surface the animation shares, so a new one draws nothing again.
@@ -579,7 +660,7 @@ namespace winrt::Telegram::Native::implementation
     {
         Forget(user.shown);
         Forget(user.next);
-        Forget(user.animation);
+        Stop(user);
 
         if (user.text)
         {
@@ -676,7 +757,7 @@ namespace winrt::Telegram::Native::implementation
 
                 for (auto const& [key, animation] : m_animations)
                 {
-                    if (!animation->done)
+                    if (Due(*animation))
                     {
                         idle = false;
                         break;
@@ -715,9 +796,14 @@ namespace winrt::Telegram::Native::implementation
 
                 for (auto const& [key, animation] : m_animations)
                 {
-                    if (animation->turn != Turn::Clock || animation->done)
+                    if (animation->turn != Turn::Clock || !Due(*animation))
                     {
                         continue;
+                    }
+
+                    if (animation->plays == 1 && animation->framed)
+                    {
+                        animation->running = true;
                     }
 
                     switch (Advance(*animation, time))
@@ -855,6 +941,7 @@ namespace winrt::Telegram::Native::implementation
         animation.pending = false;
         animation.lastPosition = animation.pendingSeconds;
         animation.index++;
+        animation.framed = true;
 
         // The file says when a play ends, on its last frame. A video whose first frame is its last
         // is a still.
@@ -957,6 +1044,12 @@ namespace winrt::Telegram::Native::implementation
 
     void PictureLoader::Decode(Animation& animation)
     {
+        if (animation.color.A != 0)
+        {
+            DecodeParticles(animation);
+            return;
+        }
+
         switch (animation.format)
         {
         case Telegram::Native::PictureFormat::Video:
@@ -994,6 +1087,7 @@ namespace winrt::Telegram::Native::implementation
 
         winrt::get_self<LottieAnimation>(animation.source)->RenderSync(animation.frame, animation.target);
 
+        animation.framed = true;
         animation.ready = Now();
         animation.turn = Turn::Drawing;
     }
@@ -1118,6 +1212,25 @@ namespace winrt::Telegram::Native::implementation
         animation.turn = AdvanceVideo(animation) == Step::Show ? Turn::Drawing : Turn::Clock;
     }
 
+    // Each frame moves the particles on by a 30th of a second, so they are drawn at that rate.
+    void PictureLoader::DecodeParticles(Animation& animation)
+    {
+        if (animation.particles == nullptr)
+        {
+            animation.particles = winrt::make<ParticlesAnimation>(animation.side, animation.side, m_scale, Telegram::Native::ParticlesType::Status, animation.color, Windows::UI::Color{});
+            animation.frame = BufferSurface::Create(static_cast<uint32_t>(animation.side * animation.side * 4));
+            animation.rate = 30;
+            animation.total = std::numeric_limits<int32_t>::max();
+            animation.next = 1;
+        }
+
+        animation.particles.RenderSync(animation.frame);
+
+        animation.framed = true;
+        animation.ready = Now();
+        animation.turn = Turn::Drawing;
+    }
+
     void PictureLoader::DecodeWebP(Animation& animation)
     {
         int32_t width = 0;
@@ -1135,6 +1248,7 @@ namespace winrt::Telegram::Native::implementation
 
         animation.total = 1;
         animation.done = true;
+        animation.framed = true;
         animation.ready = Now();
         animation.turn = Turn::Drawing;
     }

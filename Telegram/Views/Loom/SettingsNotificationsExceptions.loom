@@ -1,6 +1,6 @@
 title "NotificationsExceptions"
 
-type Chat { id: int, name: string, description: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, botVerification: int }
+type Chat { id: int, name: string, description: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
 
 state alert = true
 state preview = true
@@ -21,7 +21,7 @@ ScrollView {
                 List(spacing: 4) {
                     for chat in chats key chat.id {
                         SettingsRow {
-                            ProfileCell(title: chat.name, subtitle: chat.description, chat: chat.id, fake: chat.fake, scam: chat.scam, verified: chat.verified, premium: chat.premium, emojiStatus: chat.emojiStatus, botVerification: chat.botVerification)
+                            ProfileCell(title: chat.name, subtitle: chat.description, chat: chat.id, fake: chat.fake, scam: chat.scam, verified: chat.verified, premium: chat.premium, emojiStatus: chat.emojiStatus, emojiStatusColor: chat.emojiStatusColor, botVerification: chat.botVerification)
                         }.onTap { emit("open", chat.id) }.onMenu { emit("menu", chat.id, rootX, rootY) }
                     }
                 }
