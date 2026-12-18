@@ -548,6 +548,11 @@ namespace Telegram.Navigation
             {
                 return typeof(SettingsNotificationsExceptionsLoomPage);
             }
+
+            if (type == typeof(SettingsBlockedChatsPage) && AppSettings.Diagnostics.LoomPages)
+            {
+                return typeof(SettingsBlockedChatsLoomPage);
+            }
 #endif
 
             return type;

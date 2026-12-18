@@ -494,6 +494,7 @@ namespace Telegram
 #if LOOM
                 SettingsNotificationsLoomPage => session.Resolve<SettingsNotificationsViewModel>(),
                 SettingsNotificationsExceptionsLoomPage => session.Resolve<SettingsNotificationsExceptionsViewModel>(),
+                SettingsBlockedChatsLoomPage => session.Resolve<SettingsBlockedChatsViewModel>(),
 #endif
                 SettingsSessionsPage => session.Resolve<SettingsSessionsViewModel>(),
                 SettingsStoragePage => session.Resolve<SettingsStorageViewModel>(),

@@ -13,7 +13,8 @@ using Telegram.Services;
 namespace Telegram.Views
 {
     // A Loom page of the app's, which gets the shared components by their names: chat:<id>, user:<id>,
-    // community:<id>, and given:<key> for a picture the page has at hand. The page makes anything
+    // community:<id>, asset:<path> for an animation in the package, and given:<key> for a picture the
+    // page has at hand. The page makes anything
     // else itself, and is asked first.
     //
     // Pages override the methods below and never implement ILoomContents themselves: an interface
