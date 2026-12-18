@@ -357,6 +357,20 @@ namespace Telegram.Common
         /// </summary>
         partial void OnCreated();
 
+        private const uint SPI_GETHIGHCONTRAST = 0x0042;
+        private const uint HCF_HIGHCONTRASTON = 0x00000001;
+        private const uint RRF_RT_REG_DWORD = 0x00000010;
+        private const uint LOAD_LIBRARY_SEARCH_SYSTEM32 = 0x00000800;
+        private static readonly IntPtr HKEY_CURRENT_USER = new IntPtr(unchecked((int)0x80000001));
+
+        private enum PreferredAppMode : int
+        {
+            Default = 0,
+            AllowDark = 1,
+            ForceDark = 2,
+            ForceLight = 3
+        }
+
         private void ShowContextMenu()
         {
             POINT pt;
@@ -364,9 +378,21 @@ namespace Telegram.Common
 
             NativeMethods.SetForegroundWindow(_hwnd);
 
-            // TPM_RETURNCMD (0x0100) returns the selected menu item ID
-            // TPM_RIGHTBUTTON (0x0002) allows right-click to select
-            int cmd = NativeMethods.TrackPopupMenu(_menu, 0x0100 | 0x0002, pt.X, pt.Y, 0, _hwnd, IntPtr.Zero);
+            var restoreTheme = TryBeginContextMenuTheme(out var previousTheme);
+            int cmd;
+            try
+            {
+                // TPM_RETURNCMD (0x0100) returns the selected menu item ID
+                // TPM_RIGHTBUTTON (0x0002) allows right-click to select
+                cmd = NativeMethods.TrackPopupMenu(_menu, 0x0100 | 0x0002, pt.X, pt.Y, 0, _hwnd, IntPtr.Zero);
+            }
+            finally
+            {
+                if (restoreTheme)
+                {
+                    EndContextMenuTheme(previousTheme);
+                }
+            }
 
             // If TPM_RETURNCMD is used, handle the command directly
             if (cmd > 0)
@@ -375,6 +401,107 @@ namespace Telegram.Common
             }
 
             NativeMethods.PostMessage(_hwnd, 0, IntPtr.Zero, IntPtr.Zero); // Dismiss menu properly
+        }
+
+        // Classic Win32 popup menus stay light unless uxtheme's preferred app mode allows or
+        // forces dark and the cached menu themes are flushed. Applied around TrackPopupMenu and
+        // restored afterward: NotifyIcon runs in process on the WinUI flavour, so leaving a
+        // forced mode active would leak onto the rest of the app's Win32 surfaces.
+        private bool TryBeginContextMenuTheme(out PreferredAppMode previous)
+        {
+            previous = PreferredAppMode.Default;
+
+            if (!MenuTheme.IsAvailable)
+            {
+                return false;
+            }
+
+            var mode = GetContextMenuThemeMode();
+            if (MenuTheme.AllowDarkModeForWindow != null)
+            {
+                MenuTheme.AllowDarkModeForWindow(_hwnd, mode is PreferredAppMode.ForceDark or PreferredAppMode.AllowDark ? 1 : 0);
+            }
+
+            previous = MenuTheme.SetPreferredAppMode(mode);
+            MenuTheme.FlushMenuThemes();
+            return previous != mode;
+        }
+
+        private static void EndContextMenuTheme(PreferredAppMode previous)
+        {
+            MenuTheme.SetPreferredAppMode(previous);
+            MenuTheme.FlushMenuThemes();
+        }
+
+        private static PreferredAppMode GetContextMenuThemeMode()
+        {
+            // High contrast owns all system colors; forcing light or dark would fight it.
+            var hc = new HIGHCONTRAST
+            {
+                cbSize = (uint)sizeof(HIGHCONTRAST)
+            };
+
+            if (NativeMethods.SystemParametersInfo(SPI_GETHIGHCONTRAST, hc.cbSize, ref hc, 0)
+                && (hc.dwFlags & HCF_HIGHCONTRASTON) != 0)
+            {
+                return PreferredAppMode.Default;
+            }
+
+            // Match the taskbar (Windows mode) first, falling back to app mode if absent.
+            if (TryReadPersonalizeDword("SystemUsesLightTheme", out int systemLight))
+            {
+                return systemLight == 0 ? PreferredAppMode.ForceDark : PreferredAppMode.ForceLight;
+            }
+
+            if (TryReadPersonalizeDword("AppsUseLightTheme", out int appsLight))
+            {
+                return appsLight == 0 ? PreferredAppMode.ForceDark : PreferredAppMode.ForceLight;
+            }
+
+            return PreferredAppMode.AllowDark;
+        }
+
+        private static bool TryReadPersonalizeDword(string valueName, out int value)
+        {
+            uint size = sizeof(int);
+            return NativeMethods.RegGetValue(
+                HKEY_CURRENT_USER,
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                valueName,
+                RRF_RT_REG_DWORD,
+                out _,
+                out value,
+                ref size) == 0;
+        }
+
+        private static unsafe class MenuTheme
+        {
+            public static readonly delegate* unmanaged[Stdcall]<IntPtr, int, byte> AllowDarkModeForWindow;
+            public static readonly delegate* unmanaged[Stdcall]<PreferredAppMode, PreferredAppMode> SetPreferredAppMode;
+            public static readonly delegate* unmanaged[Stdcall]<void> FlushMenuThemes;
+
+            public static bool IsAvailable => SetPreferredAppMode != null && FlushMenuThemes != null;
+
+            static MenuTheme()
+            {
+                // Ordinal 135 was AllowDarkModeForApp(BOOL) on 1809 (17763) and became
+                // SetPreferredAppMode(PreferredAppMode) in 1903 (18362).
+                if (Environment.OSVersion.Version.Build < 18362)
+                {
+                    return;
+                }
+
+                // Pinned for the lifetime of the process so the resolved pointers remain valid.
+                var uxtheme = NativeMethods.LoadLibraryEx("uxtheme.dll", IntPtr.Zero, LOAD_LIBRARY_SEARCH_SYSTEM32);
+                if (uxtheme == IntPtr.Zero)
+                {
+                    return;
+                }
+
+                AllowDarkModeForWindow = (delegate* unmanaged[Stdcall]<IntPtr, int, byte>)NativeMethods.GetProcAddress(uxtheme, new IntPtr(133));
+                SetPreferredAppMode = (delegate* unmanaged[Stdcall]<PreferredAppMode, PreferredAppMode>)NativeMethods.GetProcAddress(uxtheme, new IntPtr(135));
+                FlushMenuThemes = (delegate* unmanaged[Stdcall]<void>)NativeMethods.GetProcAddress(uxtheme, new IntPtr(136));
+            }
         }
 
         private void HandleMenuCommand(int menuId)
@@ -511,6 +638,34 @@ namespace Telegram.Common
 
             [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", SetLastError = true)]
             public static partial IntPtr GetModuleHandle(IntPtr lpModuleName);
+
+            [LibraryImport("kernel32.dll", EntryPoint = "LoadLibraryExW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+            public static partial IntPtr LoadLibraryEx(string lpLibFileName, IntPtr hFile, uint dwFlags);
+
+            [LibraryImport("kernel32.dll", SetLastError = true)]
+            public static partial IntPtr GetProcAddress(IntPtr hModule, IntPtr lpProcName);
+
+            [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            public static partial bool SystemParametersInfo(uint uiAction, uint uiParam, ref HIGHCONTRAST pvParam, uint fWinIni);
+
+            [LibraryImport("advapi32.dll", EntryPoint = "RegGetValueW", StringMarshalling = StringMarshalling.Utf16)]
+            public static partial int RegGetValue(
+                IntPtr hkey,
+                string lpSubKey,
+                string lpValue,
+                uint dwFlags,
+                out uint pdwType,
+                out int pvData,
+                ref uint pcbData);
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct HIGHCONTRAST
+        {
+            public uint cbSize;
+            public uint dwFlags;
+            public IntPtr lpszDefaultScheme;
         }
 
         [StructLayout(LayoutKind.Sequential)]
