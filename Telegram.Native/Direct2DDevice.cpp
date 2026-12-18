@@ -10,6 +10,7 @@
 #include "Helpers\COMHelper.h"
 #include "RichMathSurface.h"
 #include "FrameSurface.h"
+#include "PictureLoader.h"
 #include "Helpers\BlurHelper.h"
 
 #include <zlib.h>
@@ -427,6 +428,78 @@ namespace winrt::Telegram::Native::implementation
             // Throws while the rendering device is lost.
             return nullptr;
         }
+    }
+
+    winrt::Telegram::Native::PictureLoader Direct2DDevice::CreatePictureLoader(UIElement const& element)
+    {
+        if (m_compositor == nullptr || m_d2dDevice == nullptr)
+        {
+            return nullptr;
+        }
+
+        return winrt::make<PictureLoader>(get_strong(), element);
+    }
+
+    winrt::com_ptr<ID2D1Geometry> Direct2DDevice::CreatePictureShape(winrt::Telegram::Native::PictureShape shape, float radius, float side)
+    {
+        if (shape != winrt::Telegram::Native::PictureShape::Tail)
+        {
+            winrt::com_ptr<ID2D1RoundedRectangleGeometry> rectangle;
+            m_d2dFactory->CreateRoundedRectangleGeometry(D2D1::RoundedRect(D2D1::RectF(0, 0, side, side), radius, radius), rectangle.put());
+            return rectangle;
+        }
+
+        winrt::com_ptr<ID2D1PathGeometry1> path;
+        winrt::com_ptr<ID2D1GeometrySink> sink;
+
+        if (FAILED(m_d2dFactory->CreatePathGeometry(path.put())) || FAILED(path->Open(sink.put())))
+        {
+            return nullptr;
+        }
+
+        // A circle whose bottom left quarter runs out into a tail, in units of an 81 radius.
+        auto const r = side / 2;
+        auto const b = side;
+        auto const x = r / 81;
+
+        auto curve = [&](float x1, float y1, float x2, float y2, float x3, float y3)
+        {
+            sink->AddBezier(D2D1::BezierSegment(
+                D2D1::Point2F(r - x1 * x, b - y1 * x),
+                D2D1::Point2F(r - x2 * x, b - y2 * x),
+                D2D1::Point2F(r - x3 * x, b - y3 * x)));
+        };
+
+        sink->BeginFigure(D2D1::Point2F(0, r), D2D1_FIGURE_BEGIN_FILLED);
+        sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(r, b), D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_LARGE));
+        curve(13, 0, 25, 3, 36, 8.42f);
+        curve(52, 1, 56.5f, 1, 78.02f, 1);
+        curve(80, 1, 81, 3, 79.52f, 4.5f);
+        curve(78, 6, 63.73f, 15, 63.73f, 31);
+        sink->AddBezier(D2D1::BezierSegment(
+            D2D1::Point2F(r - 74.5f * x, b - 44.75f * x),
+            D2D1::Point2F(0, r + 18.87f * x),
+            D2D1::Point2F(0, r)));
+        sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+
+        if (FAILED(sink->Close()))
+        {
+            return nullptr;
+        }
+
+        return path;
+    }
+
+    CompositionPath Direct2DDevice::GetTailClip(float size)
+    {
+        auto const geometry = CreatePictureShape(winrt::Telegram::Native::PictureShape::Tail, 0, size);
+        if (geometry == nullptr)
+        {
+            return nullptr;
+        }
+
+        auto source = winrt::make_self<CompositionPathSource>(geometry);
+        return CompositionPath(source.as<winrt::Windows::Graphics::IGeometrySource2D>());
     }
 
     CompositionGraphicsDevice Direct2DDevice::CreateGraphicsDevice()
