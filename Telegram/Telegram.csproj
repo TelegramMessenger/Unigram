@@ -5579,6 +5579,9 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(UseLoom)' == 'true'">
     <LoomPage Include="Views\Loom\SettingsNotifications.loom" />
+    <Compile Include="Views\Loom\LoomPictureHost.cs" />
+    <Compile Include="Views\Loom\LoomPictures.cs" />
+    <Compile Include="Views\Loom\LoomViewBase.cs" />
     <Compile Include="Views\Loom\SettingsNotifications.loom.cs" />
     <Compile Include="Views\Loom\SettingsNotificationsLoomPage.xaml.cs">
       <DependentUpon>SettingsNotificationsLoomPage.xaml</DependentUpon>

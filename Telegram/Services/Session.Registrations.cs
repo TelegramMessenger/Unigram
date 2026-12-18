@@ -59,6 +59,9 @@ namespace Telegram.Services
             typeof(Telegram.Services.IProfilePhotoService), typeof(Telegram.Services.ProfilePhotoService),
             typeof(Telegram.Services.ITextRecognitionService), typeof(Telegram.Services.TextRecognitionService),
             typeof(Telegram.Services.Wallet.IWalletService), typeof(Telegram.Services.Wallet.WalletService),
+#if LOOM
+            typeof(Telegram.Services.ILoomPictures), typeof(Telegram.Services.LoomPictures),
+#endif
         },
         Instances = new Type[]
         {

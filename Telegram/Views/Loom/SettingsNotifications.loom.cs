@@ -17,39 +17,38 @@ using Windows.UI.Xaml.Controls;
 namespace Telegram.Views
 {
     [LoomPage("SettingsNotifications.loom")]
-    public sealed unsafe partial class SettingsNotificationsLoom : LoomView<SettingsNotificationsViewModel>, ILoomContents
+    public sealed unsafe partial class SettingsNotificationsLoom : LoomViewBase<SettingsNotificationsViewModel>
     {
         private SettingsNotificationsPreview _preview;
         private StackPanel _previewHost;
         private double _previewHeight;
         private ulong _previewItem;
 
-        protected override ILoomContents Contents => this;
-
         // An observable collection would be a long list, read a row at a time while scrolling.
         private IReadOnlyList<SettingsNotificationsScope> Scopes => ViewModel.Scopes;
 
         private void OpenExceptions(int index) => ViewModel.Scopes[index].Exceptions();
 
-        object ILoomContents.Make(LoomView view, LoomItem* item)
+        protected override nint MakeContent(LoomItem* item)
         {
+            if (!item->Content->Name.Is("preview"u8))
+            {
+                return 0;
+            }
+
             EnsurePreview();
             _previewItem = item->Id;
 
-            return _previewHost;
+            return ToNative(_previewHost);
         }
 
-        void ILoomContents.Change(LoomView view, LoomItem* item)
-        {
-        }
-
-        void ILoomContents.Drop(LoomView view, ulong item)
+        protected override void DropContent(ulong item)
         {
             _previewItem = 0;
         }
 
         // Asked for the page's check boxes too, which have a size of their own unless one is given here.
-        bool ILoomContents.Measure(LoomMeasure* what, out LoomPoint size)
+        protected override bool MeasureContent(LoomMeasure* what, out LoomPoint size)
         {
             if (what->Kind != LoomItemKind.Content)
             {
