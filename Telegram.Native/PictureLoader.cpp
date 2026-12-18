@@ -5,6 +5,7 @@
 #endif
 
 #include "BufferSurface.h"
+#include "CachedVideoAnimation.h"
 #include "Direct2DDevice.h"
 #include "RichMathSurface.h"
 #include "DirectTextLayout.h"
@@ -54,6 +55,62 @@ namespace winrt::Telegram::Native::implementation
         {
             return (color.A << 24) | (color.R << 16) | (color.G << 8) | color.B;
         }
+
+        // A frame at the middle of the surface's square, cut to it if it is larger.
+        void Place(winrt::Windows::Storage::Streams::IBuffer const& source, int32_t width, int32_t height, winrt::Windows::Storage::Streams::IBuffer const& target, int32_t side)
+        {
+            auto const from = source.data();
+            auto const to = target.data();
+
+            memset(to, 0, static_cast<size_t>(side) * side * 4);
+
+            auto const columns = std::min(width, side);
+            auto const rows = std::min(height, side);
+            auto const fromX = (width - columns) / 2;
+            auto const fromY = (height - rows) / 2;
+            auto const toX = (side - columns) / 2;
+            auto const toY = (side - rows) / 2;
+
+            for (int32_t row = 0; row < rows; row++)
+            {
+                memcpy(to + (static_cast<size_t>(toY + row) * side + toX) * 4, from + (static_cast<size_t>(fromY + row) * width + fromX) * 4, static_cast<size_t>(columns) * 4);
+            }
+        }
+
+        // A file that is all there. The decoder reads it itself, from FilePath: these calls only
+        // say where it is and how much it may read, as LocalFileSource does.
+        struct FileVideoSource : winrt::implements<FileVideoSource, winrt::Telegram::Native::IVideoAnimationSource>
+        {
+            explicit FileVideoSource(winrt::hstring const& path)
+                : m_path(path)
+            {
+                WIN32_FILE_ATTRIBUTE_DATA data{};
+                if (GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data))
+                {
+                    m_size = (static_cast<int64_t>(data.nFileSizeHigh) << 32) | data.nFileSizeLow;
+                }
+            }
+
+            void SeekCallback(int64_t offset) noexcept
+            {
+                m_offset = offset;
+            }
+
+            void ReadCallback(int64_t count, int64_t, int64_t& bytesRead) noexcept
+            {
+                bytesRead = count;
+            }
+
+            winrt::hstring FilePath() const { return m_path; }
+            int64_t FileSize() const noexcept { return m_size; }
+            int64_t Offset() const noexcept { return m_offset; }
+            int64_t Id() const noexcept { return 0; }
+
+        private:
+            winrt::hstring m_path;
+            int64_t m_size = 0;
+            int64_t m_offset = 0;
+        };
     }
 
     PictureLoader::PictureLoader(winrt::com_ptr<Direct2DDevice> const& device, winrt::UIXaml::UIElement const& element)
@@ -128,6 +185,7 @@ namespace winrt::Telegram::Native::implementation
         m_loaded.clear();
         m_newMasks.clear();
         m_newPictures.clear();
+        m_starting.clear();
         m_masks.clear();
 
         if (m_device)
@@ -239,6 +297,25 @@ namespace winrt::Telegram::Native::implementation
         Set(id, picture);
     }
 
+    void PictureLoader::SetOutline(uint64_t id, int64_t key, hstring const& svgPath, int32_t width, int32_t height, int32_t size)
+    {
+        if (size <= 0 || width <= 0 || height <= 0 || svgPath.empty())
+        {
+            return Clear(id);
+        }
+
+        auto picture = Describe(Kind::Outline, Telegram::Native::PictureShape::Rounded, 0, size);
+        picture->text = svgPath;
+        picture->width = width;
+        picture->height = height;
+        picture->key = L"o|" + std::to_wstring(key)
+            + L"|" + std::to_wstring(width)
+            + L"|" + std::to_wstring(height)
+            + L"|" + std::to_wstring(picture->side);
+
+        Set(id, picture);
+    }
+
     void PictureLoader::Set(uint64_t id, std::shared_ptr<Picture> const& wanted)
     {
         auto found = m_users.find(id);
@@ -264,34 +341,45 @@ namespace winrt::Telegram::Native::implementation
             picture->brush = m_compositor.CreateSurfaceBrush();
             picture->brush.Stretch(CompositionStretch::Fill);
 
-            auto mask = m_compositor.CreateMaskBrush();
-            mask.Mask(GetMask(*picture)->brush);
-
-            if (picture->kind == Kind::Text)
+            if (picture->kind == Kind::Outline)
             {
-                auto gradient = m_compositor.CreateLinearGradientBrush();
-                gradient.StartPoint({ 0, 0 });
-                gradient.EndPoint({ 0, 1 });
-                gradient.ColorStops().Append(m_compositor.CreateColorGradientStop(0, picture->top));
-                gradient.ColorStops().Append(m_compositor.CreateColorGradientStop(1, picture->bottom));
-                mask.Source(gradient);
+                picture->background = picture->brush;
 
                 m_newPictures.push_back(picture);
                 Invalidate();
             }
             else
             {
-                mask.Source(picture->brush);
+                auto mask = m_compositor.CreateMaskBrush();
+                mask.Mask(GetMask(*picture)->brush);
 
+                if (picture->kind == Kind::Text)
                 {
-                    std::lock_guard const guard(m_lock);
-                    m_loading.push_back(picture);
+                    auto gradient = m_compositor.CreateLinearGradientBrush();
+                    gradient.StartPoint({ 0, 0 });
+                    gradient.EndPoint({ 0, 1 });
+                    gradient.ColorStops().Append(m_compositor.CreateColorGradientStop(0, picture->top));
+                    gradient.ColorStops().Append(m_compositor.CreateColorGradientStop(1, picture->bottom));
+                    mask.Source(gradient);
+
+                    m_newPictures.push_back(picture);
+                    Invalidate();
+                }
+                else
+                {
+                    mask.Source(picture->brush);
+
+                    {
+                        std::lock_guard const guard(m_lock);
+                        m_loading.push_back(picture);
+                    }
+
+                    SubmitThreadpoolWork(m_work);
                 }
 
-                SubmitThreadpoolWork(m_work);
+                picture->background = mask;
             }
 
-            picture->background = mask;
             m_pictures.emplace(picture->key, picture);
         }
 
@@ -344,7 +432,7 @@ namespace winrt::Telegram::Native::implementation
         }
     }
 
-    void PictureLoader::SetAnimation(uint64_t id, hstring const& filePath, int32_t size)
+    void PictureLoader::SetSticker(uint64_t id, hstring const& filePath, Telegram::Native::PictureFormat format, int32_t size, int32_t plays)
     {
         auto found = m_users.find(id);
         auto const pixelSize = static_cast<int32_t>(std::lround(size * m_scale));
@@ -354,8 +442,10 @@ namespace winrt::Telegram::Native::implementation
             return;
         }
 
+        plays = std::max(plays, 0);
+
         auto& user = found->second;
-        auto key = std::wstring(filePath) + L"|" + std::to_wstring(pixelSize);
+        auto key = std::wstring(filePath) + L"|" + std::to_wstring(pixelSize) + L"|" + std::to_wstring(plays);
 
         if (user.animation && user.animation->key == key)
         {
@@ -383,6 +473,8 @@ namespace winrt::Telegram::Native::implementation
             animation = std::make_shared<Animation>();
             animation->key = key;
             animation->path = filePath;
+            animation->format = format;
+            animation->plays = plays;
             animation->side = pixelSize;
             animation->surface.copy_from(winrt::get_self<FrameSurface>(surface));
             animation->brush = CreateBrush(surface.Surface());
@@ -402,9 +494,67 @@ namespace winrt::Telegram::Native::implementation
 
         animation->users++;
 
-        Forget(user);
+        Forget(user.next);
+        Forget(user.animation);
         user.animation = animation;
-        user.visual.Brush(animation->brush);
+
+        if (animation->drawn)
+        {
+            ShowAnimation(user);
+        }
+        else if (std::find(m_starting.begin(), m_starting.end(), id) == m_starting.end())
+        {
+            m_starting.push_back(id);
+        }
+    }
+
+    // What the visual showed stays until the animation has a frame, as an outline does until the first one.
+    void PictureLoader::ShowAnimation(User& user)
+    {
+        Forget(user.shown);
+
+        if (user.text)
+        {
+            user.text.IsVisible(false);
+            user.text.Brush(nullptr);
+        }
+
+        Paint(user);
+    }
+
+    void PictureLoader::SetColor(uint64_t id, Windows::UI::Color color)
+    {
+        if (auto found = m_users.find(id); found != m_users.end())
+        {
+            found->second.color = color;
+            Paint(found->second);
+        }
+    }
+
+    // A color is a brush over the surface the animation shares, so a new one draws nothing again.
+    void PictureLoader::Paint(User& user)
+    {
+        if (user.animation == nullptr || !user.animation->drawn)
+        {
+            return;
+        }
+
+        if (user.color.A == 0)
+        {
+            user.visual.Brush(user.animation->brush);
+            return;
+        }
+
+        if (user.tinted == nullptr)
+        {
+            user.tint = m_compositor.CreateColorBrush();
+            user.tinted = m_compositor.CreateMaskBrush();
+            user.tinted.Source(user.tint);
+        }
+
+        user.tint.Color(user.color);
+        user.tinted.Mask(user.animation->brush);
+        user.visual.Brush(user.tinted);
     }
 
     void PictureLoader::Clear(uint64_t id)
@@ -519,11 +669,19 @@ namespace winrt::Telegram::Native::implementation
 
         while (!m_closed)
         {
-            bool idle;
+            bool idle = true;
 
             {
                 std::lock_guard const guard(m_lock);
-                idle = m_animations.empty();
+
+                for (auto const& [key, animation] : m_animations)
+                {
+                    if (!animation->done)
+                    {
+                        idle = false;
+                        break;
+                    }
+                }
             }
 
             if (idle)
@@ -548,47 +706,79 @@ namespace winrt::Telegram::Native::implementation
                 : next + interval;
 
             size_t items = 0;
+            bool post = false;
 
             {
                 std::lock_guard const guard(m_lock);
                 size_t due = 0;
+                size_t shown = 0;
 
                 for (auto const& [key, animation] : m_animations)
                 {
-                    if (animation->turn == Turn::Clock && Advance(*animation, time))
+                    if (animation->turn != Turn::Clock || animation->done)
                     {
+                        continue;
+                    }
+
+                    switch (Advance(*animation, time))
+                    {
+                    case Step::Decode:
                         animation->turn = Turn::Pool;
                         m_due.push_back(animation);
                         due++;
+                        break;
+                    case Step::Show:
+                        animation->turn = Turn::Drawing;
+                        m_decoded.push_back(animation);
+                        shown++;
+                        break;
+                    default:
+                        break;
                     }
                 }
 
                 items = (due + c_batch - 1) / c_batch;
                 m_decoding += due;
                 m_passes += due > 0 ? 1 : 0;
+
+                // While anything decodes, the last decode posts, and these are drawn in its frame.
+                post = shown > 0 && m_decoding == 0;
             }
 
             for (size_t i = 0; i < items; i++)
             {
                 SubmitThreadpoolWork(m_work);
             }
+
+            if (post)
+            {
+                Post();
+            }
         }
     }
 
-    // Whether a frame is due, which it then leaves in target.
-    bool PictureLoader::Advance(Animation& animation, int64_t time)
+    // Whether a frame is due, which for a Lottie it leaves in target.
+    PictureLoader::Step PictureLoader::Advance(Animation& animation, int64_t time)
     {
-        if (animation.source == nullptr)
+        // Total is 0 until it has been loaded, and negative once it could not be.
+        if (animation.total == 0)
         {
-            // Total is negative once it has been tried and could not be loaded.
-            return animation.total == 0;
+            return Step::Decode;
+        }
+        else if (animation.total < 0)
+        {
+            return Step::Wait;
         }
 
         // Held while its cache is being built: rendering a cold screenful live is the cost the
-        // cache exists to avoid.
-        if (winrt::get_self<LottieAnimation>(animation.source)->IsCaching())
+        // cache exists to avoid, and a video's build walks the decoder a frame would come from.
+        if (animation.source && winrt::get_self<LottieAnimation>(animation.source)->IsCaching())
         {
-            return false;
+            return Step::Wait;
+        }
+        else if (animation.video && animation.video.IsCaching())
+        {
+            return Step::Wait;
         }
 
         if (animation.last != 0)
@@ -597,31 +787,93 @@ namespace winrt::Telegram::Native::implementation
 
             // After a gap of more than four ticks it goes on from the frame that was next, so a
             // stall plays as a pause and not as a jump.
-            animation.clock = elapsed > 4.0 / 60
-                ? animation.next / animation.rate
-                : animation.clock + elapsed;
+            if (elapsed > 4.0 / 60)
+            {
+                animation.clock = animation.video
+                    ? animation.pending ? animation.pendingDue : animation.lastPosition + animation.frameDuration
+                    : animation.next / animation.rate;
+            }
+            else
+            {
+                animation.clock += elapsed;
+            }
         }
 
         animation.last = time;
+
+        if (animation.video)
+        {
+            return AdvanceVideo(animation);
+        }
 
         // The nearest frame, not the last one to have started, which would repeat one and skip the
         // next with every millisecond of jitter when both run at the display's rate.
         auto const due = static_cast<int32_t>(std::floor(animation.clock * animation.rate + 0.5));
         if (due < animation.next)
         {
-            return false;
+            return Step::Wait;
         }
 
+        // Behind, the frames in between are passed over, but never the last one, which ends a play.
         animation.target = std::clamp(due, 0, animation.total - 1);
         animation.next = animation.target + 1;
 
         if (animation.next >= animation.total)
         {
+            if (animation.plays > 0 && ++animation.loops >= animation.plays)
+            {
+                animation.done = true;
+                return Step::Decode;
+            }
+
             animation.next = 0;
             animation.clock -= animation.total / animation.rate;
         }
 
-        return true;
+        return Step::Decode;
+    }
+
+    // A decoded frame waits for its own time, and the next one is decoded once it has been shown.
+    PictureLoader::Step PictureLoader::AdvanceVideo(Animation& animation)
+    {
+        if (!animation.pending)
+        {
+            return Step::Decode;
+        }
+
+        // Half a frame early counts: a time that falls on a vblank is otherwise met or missed by jitter.
+        if (animation.clock + 0.5 / animation.rate < animation.pendingDue)
+        {
+            return Step::Wait;
+        }
+
+        return Present(animation);
+    }
+
+    PictureLoader::Step PictureLoader::Present(Animation& animation)
+    {
+        animation.pending = false;
+        animation.lastPosition = animation.pendingSeconds;
+        animation.index++;
+
+        // The file says when a play ends, on its last frame. A video whose first frame is its last
+        // is a still.
+        if (animation.pendingCompleted && animation.index == 1)
+        {
+            animation.done = true;
+        }
+        else if (animation.pendingCompleted)
+        {
+            animation.index = 0;
+            animation.loopEnded = !animation.pendingWrapped;
+
+            if (animation.plays > 0 && ++animation.loops >= animation.plays)
+            {
+                animation.done = true;
+            }
+        }
+
+        return Step::Show;
     }
 
 #pragma endregion
@@ -705,14 +957,29 @@ namespace winrt::Telegram::Native::implementation
 
     void PictureLoader::Decode(Animation& animation)
     {
+        switch (animation.format)
+        {
+        case Telegram::Native::PictureFormat::Video:
+            DecodeVideo(animation);
+            break;
+        case Telegram::Native::PictureFormat::WebP:
+            DecodeWebP(animation);
+            break;
+        default:
+            DecodeLottie(animation);
+            break;
+        }
+    }
+
+    void PictureLoader::DecodeLottie(Animation& animation)
+    {
         if (animation.source == nullptr)
         {
             animation.source = LottieAnimation::LoadFromFile(animation.path, animation.side, animation.side, true, nullptr);
 
             if (animation.source == nullptr)
             {
-                animation.total = -1;
-                animation.turn = Turn::Clock;
+                Fail(animation);
                 return;
             }
 
@@ -721,6 +988,7 @@ namespace winrt::Telegram::Native::implementation
             animation.total = std::max(source->TotalFrame(), 1);
             animation.target = 0;
             animation.next = animation.total > 1 ? 1 : 0;
+            animation.done = animation.total == 1;
             animation.frame = BufferSurface::Create(static_cast<uint32_t>(animation.side * animation.side * 4));
         }
 
@@ -728,6 +996,155 @@ namespace winrt::Telegram::Native::implementation
 
         animation.ready = Now();
         animation.turn = Turn::Drawing;
+    }
+
+    void PictureLoader::DecodeVideo(Animation& animation)
+    {
+        auto const side = animation.side;
+
+        if (animation.video == nullptr)
+        {
+            animation.video = CachedVideoAnimation::LoadFromFile(winrt::make<FileVideoSource>(animation.path), side, side, true, true, false);
+
+            if (animation.video == nullptr)
+            {
+                Fail(animation);
+                return;
+            }
+
+            animation.width = animation.video.PixelWidth();
+            animation.height = animation.video.PixelHeight();
+
+            if (animation.width <= 0 || animation.height <= 0)
+            {
+                Fail(animation);
+                return;
+            }
+
+            animation.rate = std::clamp(animation.video.FrameRate(), 1.0, 60.0);
+            animation.total = 1;
+            animation.frame = BufferSurface::Create(static_cast<uint32_t>(side * side * 4));
+            animation.decoded = animation.width == side && animation.height == side
+                ? animation.frame
+                : BufferSurface::Create(static_cast<uint32_t>(animation.width * animation.height * 4));
+
+            // One frame behind zero, so the first decode is not taken for one that fell behind.
+            animation.frameDuration = 1 / animation.rate;
+            animation.lastPosition = -animation.frameDuration;
+            animation.clock = 0;
+
+            if (animation.video.IsCaching())
+            {
+                animation.turn = Turn::Clock;
+                return;
+            }
+        }
+
+        // As though the play's last frame had been held for its length, with what the clock ran
+        // past that carried into the next one.
+        auto previous = animation.lastPosition;
+        auto const nextLoop = [&]
+        {
+            animation.clock -= previous + animation.frameDuration;
+            previous = -animation.frameDuration;
+        };
+
+        if (animation.loopEnded)
+        {
+            animation.loopEnded = false;
+            nextLoop();
+        }
+
+        // Within a frame and a half of the clock the next frame is on time. Further behind, the
+        // frames before the clock are passed over rather than every one of them shown late.
+        auto const behind = animation.clock - (previous + animation.frameDuration) > animation.frameDuration * 1.5;
+
+        double seconds = 0;
+        bool completed = false;
+
+        if (!animation.video.RenderSync(animation.decoded, behind ? animation.clock - animation.frameDuration : 0, seconds, completed))
+        {
+            // Without completed the decoder is still in a trimmed file's lead-in, and the clock
+            // waits on the frame that is next.
+            if (completed)
+            {
+                animation.done = true;
+            }
+            else
+            {
+                animation.lastPosition = previous;
+                animation.clock = previous + animation.frameDuration;
+            }
+
+            animation.turn = Turn::Clock;
+            return;
+        }
+
+        // Decoding live seeks back and goes on in the same call, so it reports the end of a play on
+        // the next one's first frame: the time going back tells it apart from the cache's report
+        // on the last frame.
+        auto const wrapped = completed && seconds < previous;
+        if (wrapped)
+        {
+            nextLoop();
+        }
+
+        // A gap that spans frames passed over is not a frame's length, so it is only measured on
+        // time. A time that did not move forward is a frame shown at once.
+        if (seconds > previous)
+        {
+            if (!behind)
+            {
+                animation.frameDuration = seconds - previous;
+            }
+
+            animation.pendingDue = seconds;
+        }
+        else
+        {
+            animation.pendingDue = animation.clock;
+        }
+
+        if (animation.decoded != animation.frame)
+        {
+            Place(animation.decoded, animation.width, animation.height, animation.frame, side);
+        }
+
+        animation.pending = true;
+        animation.pendingSeconds = seconds;
+        animation.pendingCompleted = completed;
+        animation.pendingWrapped = wrapped;
+        animation.ready = Now();
+        animation.turn = AdvanceVideo(animation) == Step::Show ? Turn::Drawing : Turn::Clock;
+    }
+
+    void PictureLoader::DecodeWebP(Animation& animation)
+    {
+        int32_t width = 0;
+        int32_t height = 0;
+
+        auto pixels = Direct2DDevice::DrawWebP(animation.path, animation.side, width, height);
+        if (pixels == nullptr || width <= 0 || height <= 0 || pixels.Length() < static_cast<uint32_t>(width * height * 4))
+        {
+            Fail(animation);
+            return;
+        }
+
+        animation.frame = BufferSurface::Create(static_cast<uint32_t>(animation.side * animation.side * 4));
+        Place(pixels, width, height, animation.frame, animation.side);
+
+        animation.total = 1;
+        animation.done = true;
+        animation.ready = Now();
+        animation.turn = Turn::Drawing;
+    }
+
+    // Shown as nothing, and not tried again while it is in use.
+    void PictureLoader::Fail(Animation& animation)
+    {
+        animation.total = -1;
+        animation.done = true;
+        animation.turn = Turn::Clock;
     }
 
     void PictureLoader::Load(Picture& picture)
@@ -982,6 +1399,7 @@ namespace winrt::Telegram::Native::implementation
 
             if (animation->surface->Draw(animation->frame))
             {
+                animation->drawn = true;
                 m_stats.Frames++;
                 m_stats.Late += started - animation->ready > Frequency() / 60 ? 1 : 0;
             }
@@ -1019,6 +1437,31 @@ namespace winrt::Telegram::Native::implementation
             }
 
             m_waiting.resize(kept);
+        }
+
+        if (!m_starting.empty() && !m_drawing.empty())
+        {
+            size_t kept = 0;
+
+            for (auto const id : m_starting)
+            {
+                auto found = m_users.find(id);
+                if (found == m_users.end() || found->second.animation == nullptr)
+                {
+                    continue;
+                }
+
+                if (found->second.animation->drawn)
+                {
+                    ShowAnimation(found->second);
+                }
+                else
+                {
+                    m_starting[kept++] = id;
+                }
+            }
+
+            m_starting.resize(kept);
         }
 
         m_newMasks.clear();
@@ -1093,7 +1536,8 @@ namespace winrt::Telegram::Native::implementation
     bool PictureLoader::Draw(Picture& picture)
     {
         auto const text = picture.kind == Kind::Text;
-        if ((!text && picture.pixels.empty()) || picture.side <= 0)
+        auto const outline = picture.kind == Kind::Outline;
+        if ((!text && !outline && picture.pixels.empty()) || picture.side <= 0)
         {
             return false;
         }
@@ -1121,6 +1565,10 @@ namespace winrt::Telegram::Native::implementation
 
                 return DrawInitials(context, picture);
             }
+            else if (outline)
+            {
+                return DrawOutline(context, picture);
+            }
 
             winrt::com_ptr<ID2D1Bitmap1> bitmap;
             D2D1_BITMAP_PROPERTIES1 const properties{ { DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED }, 96, 96, D2D1_BITMAP_OPTIONS_NONE, nullptr };
@@ -1137,6 +1585,44 @@ namespace winrt::Telegram::Native::implementation
         picture.pixels = {};
         picture.drawn = picture.drawn || drawn;
         return drawn;
+    }
+
+    // The sticker's box fitted to the square and centred, filled in the placeholder's grey.
+    HRESULT PictureLoader::DrawOutline(ID2D1DeviceContext* context, Picture const& picture)
+    {
+        winrt::com_ptr<ID2D1DeviceContext5> svg;
+        if (FAILED(context->QueryInterface(IID_PPV_ARGS(svg.put()))))
+        {
+            return E_NOINTERFACE;
+        }
+
+        auto const document = L"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + std::to_wstring(picture.width) + L" " + std::to_wstring(picture.height)
+            + L"\"><path fill=\"#7A8A96\" fill-opacity=\"0.2\" d=\"" + std::wstring(picture.text) + L"\"/></svg>";
+
+        winrt::com_ptr<IStream> stream;
+        HRESULT result = CreateStreamOnHGlobal(nullptr, TRUE, stream.put());
+        if (FAILED(result))
+        {
+            return result;
+        }
+
+        auto const bytes = winrt::to_string(document);
+        if (FAILED(result = stream->Write(bytes.data(), static_cast<ULONG>(bytes.size()), nullptr))
+            || FAILED(result = stream->Seek({}, STREAM_SEEK_SET, nullptr)))
+        {
+            return result;
+        }
+
+        winrt::com_ptr<ID2D1SvgDocument> parsed;
+        auto const side = static_cast<float>(picture.side);
+
+        if (FAILED(result = svg->CreateSvgDocument(stream.get(), D2D1::SizeF(side, side), parsed.put())))
+        {
+            return result;
+        }
+
+        svg->DrawSvgDocument(parsed.get());
+        return S_OK;
     }
 
     // As the control's TextBlock: centred in what its margin leaves, on whole pixels.

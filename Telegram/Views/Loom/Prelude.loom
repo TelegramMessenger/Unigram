@@ -59,6 +59,10 @@ component ProfilePicture(chat = 0, user = 0, community = 0, size = 36) {
     Media(chat != 0 ? "chat:\(chat)" : user != 0 ? "user:\(user)" : "community:\(community)").frame(width: size, height: size)
 }
 
+component CustomEmoji(id, size = 20, plays = 0) {
+    Media("emoji:\(id):\(plays)").frame(width: size, height: size)
+}
+
 component ProfileCell(title, subtitle = "", chat = 0, user = 0, community = 0, fake = false, scam = false, verified = false, premium = false, emojiStatus = 0, botVerification = 0) {
     HStack(spacing: 0) {
         HStack { ProfilePicture(chat: chat, user: user, community: community) }.padding(trailing: 10, v: 6)
