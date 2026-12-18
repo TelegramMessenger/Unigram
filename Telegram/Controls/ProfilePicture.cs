@@ -5,11 +5,9 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
-using Microsoft.Graphics.Canvas.Geometry;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Numerics;
 using System.Runtime.CompilerServices;
 using Telegram.Common;
 using Telegram.Controls.Media;
@@ -275,8 +273,8 @@ namespace Telegram.Controls
                 if (_glyph != text.IsGlyph)
                 {
                     _glyph = text.IsGlyph;
-                    Initials.Margin = new Thickness(0, _glyph ? 0 : 1, 0, _glyph ? 0 : 2);
-                    Initials.FontWeight = _glyph ? FontWeights.Normal : FontWeights.Bold;
+                    Initials.Margin = new Thickness(0, text.MarginTop, 0, text.MarginBottom);
+                    Initials.FontWeight = new FontWeight { Weight = text.FontWeight };
                 }
 
                 InvalidateFontSize(text.IsGlyph);
@@ -323,44 +321,10 @@ namespace Telegram.Controls
             {
                 _tail = true;
 
-                static CompositionPath GetTail(float radius)
-                {
-                    CanvasGeometry result;
-                    using (var builder = new CanvasPathBuilder(null))
-                    {
-                        var cy = radius;
-                        var cx = radius;
-                        var r = radius;
-
-                        float b = cy + r;
-                        float x = r / 81.0f;
-
-                        float startAngle = -180 * (MathF.PI / 180);
-                        float sweepAngle = 270 * (MathF.PI / 180);
-
-                        float x1 = cx + MathF.Cos(startAngle) * r;
-                        float y1 = cy + MathF.Sin(startAngle) * r;
-
-                        float x2 = cx + MathF.Cos(startAngle + sweepAngle) * r;
-                        float y2 = cy + MathF.Sin(startAngle + sweepAngle) * r;
-
-                        builder.BeginFigure(new Vector2(x1, y1));
-                        builder.AddArc(new Vector2(x2, y2), r, r, 0, CanvasSweepDirection.Clockwise, CanvasArcSize.Large);
-                        builder.AddCubicBezier(new Vector2(cx - 13 * x, b), new Vector2(cx - 25 * x, b - 3 * x), new Vector2(cx - 36f * x, b - 8.42f * x));
-                        builder.AddCubicBezier(new Vector2(cx - 52 * x, b - x), new Vector2(cx - 56.5f * x, b - x), new Vector2(cx - 78.02f * x, b - x));
-                        builder.AddCubicBezier(new Vector2(cx - 80 * x, b - x), new Vector2(cx - 81 * x, b - 3 * x), new Vector2(cx - 79.52f * x, b - 4.5f * x));
-                        builder.AddCubicBezier(new Vector2(cx - 78 * x, b - 6 * x), new Vector2(cx - 63.73f * x, b - 15 * x), new Vector2(cx - 63.73f * x, b - 31 * x));
-                        builder.AddCubicBezier(new Vector2(cx - 74.5f * x, b - 44.75f * x), new Vector2(cx - r, cy + 18.87f * x), new Vector2(cx - r, cy));
-                        builder.EndFigure(CanvasFigureLoop.Closed);
-                        result = CanvasGeometry.CreatePath(builder);
-                    }
-                    return new CompositionPath(result);
-                }
-
                 var compositor = BootStrapper.Current.Compositor;
 
                 var polygon = compositor.CreatePathGeometry();
-                polygon.Path = GetTail(Size / 2f);
+                polygon.Path = Direct2D.Current.GetTailClip(size);
 
                 var visual = ElementComposition.GetElementVisual(this);
                 visual.Clip = compositor.CreateGeometricClip(polygon);
@@ -373,12 +337,7 @@ namespace Telegram.Controls
                 visual.Clip = null;
             }
 
-            LayoutRoot.CornerRadius = new CornerRadius(shape switch
-            {
-                ProfilePictureShape.Superellipse => size / 4d,
-                ProfilePictureShape.Ellipse => size / 2d,
-                _ => 0
-            });
+            LayoutRoot.CornerRadius = new CornerRadius(ProfilePictureSource.GetCornerRadius(shape, size));
         }
 
         private void InvalidateFontSize(bool glyph)
@@ -388,17 +347,7 @@ namespace Telegram.Controls
                 return;
             }
 
-            var fontSize = Size switch
-            {
-                < 20 => 10,
-                < 30 => 12,
-                < 36 => 14,
-                < 48 => glyph ? 20 : 16,
-                < 64 => 20,
-                < 96 => 24,
-                < 120 => 32,
-                _ => 64
-            };
+            var fontSize = ProfilePictureSourceText.GetFontSize(Size, glyph);
 
             if (_fontSize != fontSize)
             {
@@ -640,6 +589,17 @@ namespace Telegram.Controls
 
     public abstract record ProfilePictureSource(ProfilePictureShape Shape)
     {
+        // A tail is a path rather than a radius, which Direct2DDevice.GetTailClip draws.
+        public static double GetCornerRadius(ProfilePictureShape shape, int size)
+        {
+            return shape switch
+            {
+                ProfilePictureShape.Superellipse => size / 4d,
+                ProfilePictureShape.Ellipse => size / 2d,
+                _ => 0
+            };
+        }
+
         public static ProfilePictureSource Message(MessageViewModel message)
         {
             if (message.IsSaved || message.IsVerificationCode)
@@ -905,6 +865,28 @@ namespace Telegram.Controls
             Color.FromArgb(0xFF, 0x51, 0x9D, 0xEA), // blue
             Color.FromArgb(0xFF, 0xF2, 0x74, 0x9A), // rose
         };
+
+        public static int GetFontSize(int size, bool glyph)
+        {
+            return size switch
+            {
+                < 20 => 10,
+                < 30 => 12,
+                < 36 => 14,
+                < 48 => glyph ? 20 : 16,
+                < 64 => 20,
+                < 96 => 24,
+                < 120 => 32,
+                _ => 64
+            };
+        }
+
+        // Initials are bold and sit a little above the middle; an icon is neither.
+        public ushort FontWeight => IsGlyph ? (ushort)400 : (ushort)700;
+
+        public double MarginTop => IsGlyph ? 0 : 1;
+
+        public double MarginBottom => IsGlyph ? 0 : 2;
 
         private static readonly Color _disabledTop = Color.FromArgb(0xFF, 0xA6, 0xAB, 0xB7);
         private static readonly Color _disabled = Color.FromArgb(0xFF, 0x86, 0x89, 0x92);

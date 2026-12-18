@@ -1,5 +1,6 @@
 import "SurfaceImage.idl";
 import "FrameSurface.idl";
+import "PictureLoader.idl";
 import "TextFormat.idl";
 import "DirectTextLayout.idl";
 import "RichMathSurface.idl";
@@ -44,6 +45,8 @@ namespace Telegram.Native
         UIComposition.CompositionNineGridBrush GetTailMask(UIXaml.XamlRoot xamlRoot, Single topLeftRadius, Single topRightRadius, Single bottomRightRadius, Single bottomLeftRadius);
         //UIComposition.CompositionPath GetOutline(Windows.Foundation.Collections.IVector<Telegram.Td.Api.ClosedVectorPath> contours);
         UIComposition.CompositionPath GetEllipticalClip(Single width, Single height, Single radius, Single x, Single y);
+        // The shape of a profile picture with a tail, the size of the picture.
+        UIComposition.CompositionPath GetTailClip(Single size);
         UIComposition.CompositionPath GetReplyMarkupClip(Windows.Foundation.Collections.IVector<Windows.Foundation.Collections.IVector<Windows.Foundation.Rect> > buttons, Single bottomRightRadius, Single bottomLeftRadius);
         UIComposition.CompositionPath GetVoiceNoteClip(byte[] waveform, Double waveformWidth);
         UIComposition.CompositionPath GetRoundedPolygon(Windows.Foundation.Rect[] rects, Int32[] shapes);
@@ -60,6 +63,9 @@ namespace Telegram.Native
 
         // Rotation is clockwise, in degrees: 0, 90, 180 or 270.
         FrameSurface CreateFrameSurface(UIComposition.CompositionGraphicsDevice device, Int32 pixelWidth, Int32 pixelHeight, Int32 rotation);
+
+        // Null without a device. The element is the one whose frames the pictures are drawn in.
+        PictureLoader CreatePictureLoader(UIXaml.UIElement element);
 
         // Until the compositor's next frame, or a 60th of a second before Windows 11.
         void WaitForCompositorClock();

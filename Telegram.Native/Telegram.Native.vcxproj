@@ -375,6 +375,10 @@
       <DependentUpon>Controls\DirectTextBlockBase.idl</DependentUpon>
       <SubType>Code</SubType>
     </ClInclude>
+    <ClInclude Include="PictureLoader.h">
+      <DependentUpon>PictureLoader.idl</DependentUpon>
+      <SubType>Code</SubType>
+    </ClInclude>
     <ClInclude Include="FrameSurface.h">
       <DependentUpon>FrameSurface.idl</DependentUpon>
       <SubType>Code</SubType>
@@ -1105,6 +1109,10 @@
       <DependentUpon>Controls\DirectTextBlockBase.idl</DependentUpon>
       <SubType>Code</SubType>
     </ClCompile>
+    <ClCompile Include="PictureLoader.cpp">
+      <DependentUpon>PictureLoader.idl</DependentUpon>
+      <SubType>Code</SubType>
+    </ClCompile>
     <ClCompile Include="FrameSurface.cpp">
       <DependentUpon>FrameSurface.idl</DependentUpon>
       <SubType>Code</SubType>
@@ -1411,6 +1419,9 @@
       <SubType>Designer</SubType>
     </Midl>
     <Midl Include="Controls\DirectTextBlockBase.idl">
+      <SubType>Designer</SubType>
+    </Midl>
+    <Midl Include="PictureLoader.idl">
       <SubType>Designer</SubType>
     </Midl>
     <Midl Include="FrameSurface.idl">

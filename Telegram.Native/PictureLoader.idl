@@ -1,0 +1,55 @@
+namespace Telegram.Native
+{
+    // A tail is a path of its own; the rest are a rounded square, whose corners the caller gives.
+    enum PictureShape
+    {
+        Rounded,
+        Tail
+    };
+
+    struct PictureLoaderStats
+    {
+        Int32 Playing;
+        Int32 Pictures;
+        Int64 Passes;
+        Int64 Frames;
+        Int64 Failures;
+        // Frames that were ready a whole tick before XAML drew them.
+        Int64 Late;
+        Double DrawTime;
+        Double LongestDraw;
+        UInt64 VideoMemory;
+    };
+
+    // The pictures and animations one view shows as composition visuals, one visual for each id,
+    // whose contents can change while it is shown. Every call is the UI thread's. A visual comes
+    // back as a reference the caller owns, rather than an object, because a managed caller would pay
+    // a wrapper for each one only to hand it on.
+    //
+    // What is set on a visual replaces what it shows once it is drawn, so a photo stays on its
+    // thumbnail or initials until it has been decoded.
+    [default_interface]
+    runtimeclass PictureLoader : Windows.Foundation.IClosable
+    {
+        Boolean IsSupported{ get; };
+
+        // A chain of families as XAML takes one, font files included.
+        String FontFamily;
+
+        // What the sizes are multiplied by. Pictures already set keep the scale they were set at.
+        Double RasterizationScale;
+
+        UInt64 Create(UInt64 id);
+
+        void SetPhoto(UInt64 id, String filePath, PictureShape shape, Double cornerRadius, Int32 size);
+        // A tiny image of the photo, blurred as a placeholder. The key is the same for the same image.
+        void SetThumbnail(UInt64 id, Int64 key, byte[] data, PictureShape shape, Double cornerRadius, Int32 size);
+        void SetText(UInt64 id, String text, Double fontSize, Int32 fontWeight, Double marginTop, Double marginBottom, Windows.UI.Color topColor, Windows.UI.Color bottomColor, PictureShape shape, Double cornerRadius, Int32 size);
+        void SetAnimation(UInt64 id, String filePath, Int32 size);
+
+        void Clear(UInt64 id);
+        void Remove(UInt64 id);
+
+        PictureLoaderStats GetStats();
+    }
+}

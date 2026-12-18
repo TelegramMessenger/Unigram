@@ -401,6 +401,7 @@ namespace winrt::Telegram::Native::implementation
         CompositionNineGridBrush GetTailMask(XamlRoot xamlRoot, int topLeftRadius, int topRightRadius, int bottomRightRadius, int bottomLeftRadius);
         //CompositionPath GetOutline(IVector<ClosedVectorPath> contours);
         CompositionPath GetEllipticalClip(float width, float height, float radius, float x, float y);
+        CompositionPath GetTailClip(float size);
         CompositionPath GetReplyMarkupClip(IVector<IVector<Windows::Foundation::Rect>> rows, float bottomRightRadius, float bottomLeftRadius);
         CompositionPath GetVoiceNoteClip(array_view<uint8_t const> waveform, double waveformWidth);
         CompositionPath GetRoundedPolygon(array_view<Windows::Foundation::Rect const> rects, array_view<int32_t const> shapes);
@@ -415,6 +416,9 @@ namespace winrt::Telegram::Native::implementation
         SoftwareBitmap DrawBlurred(array_view<uint8_t const> bytes, float blurAmount);
 
         winrt::Telegram::Native::FrameSurface CreateFrameSurface(CompositionGraphicsDevice const& device, int32_t pixelWidth, int32_t pixelHeight, int32_t rotation);
+
+        winrt::Telegram::Native::PictureLoader CreatePictureLoader(UIElement const& element);
+        winrt::com_ptr<ID2D1Geometry> CreatePictureShape(winrt::Telegram::Native::PictureShape shape, float radius, float side);
 
         void WaitForCompositorClock();
 
