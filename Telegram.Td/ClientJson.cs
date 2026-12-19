@@ -46,10 +46,10 @@ namespace Telegram.Td.Api
     {
         private static readonly JsonWriterOptions _options = new()
         {
-#if ARM64 && !NET9_0_OR_GREATER
-            Encoder = new Arm64SafeEncoder(),
-#else
+#if NET9_0_OR_GREATER
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+#else
+            Encoder = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? new Arm64SafeEncoder() : JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
 #endif
             SkipValidation = true
         };
