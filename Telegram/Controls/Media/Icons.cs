@@ -377,6 +377,10 @@ namespace Telegram.Controls.Media
         public const string OpenIn = "\uE7AC";
         public const string OpenWith = "\uEAC8";
         public const string PersonCircle = "\uE9A9";
+        public const string PersonAvailable = "\uE9A8";
+        public const string Sim = "\uF61B";
+        public const string SlideText = "\uEA0A";
+        public const string FoodCake = "\uEA84";
 
         public const string ArrowExit = "\uE999";
         public const string ArrowExitFilled = "\uEA56";

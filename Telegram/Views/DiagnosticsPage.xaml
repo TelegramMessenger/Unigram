@@ -132,11 +132,6 @@
                     <CheckBox IsChecked="{x:Bind services:AppSettings.Diagnostics.DirectTextDebug, Mode=TwoWay}"
                               Content="Direct Text Debug (restart)"
                               Style="{StaticResource SettingsCheckBoxStyle}" />
-
-                    <CheckBox IsChecked="{x:Bind services:AppSettings.Diagnostics.LoomPages, Mode=TwoWay}"
-                              Visibility="{x:Bind HasLoom}"
-                              Content="Loom Pages"
-                              Style="{StaticResource SettingsCheckBoxStyle}" />
                 </controls:HeaderedControl>
 
                 <controls:HeaderedControl>

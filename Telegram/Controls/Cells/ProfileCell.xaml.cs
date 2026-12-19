@@ -20,6 +20,7 @@ using Telegram.ViewModels.Folders;
 using Telegram.ViewModels.Settings;
 using Telegram.ViewModels.Stories;
 using Telegram.Views;
+using Telegram.Views.Settings;
 using Windows.UI;
 using Windows.UI.Composition;
 using Windows.UI.Xaml;
@@ -1043,7 +1044,7 @@ namespace Telegram.Controls.Cells
             }
             else if (args.Phase == 1)
             {
-                SubtitleLabel.Text = SettingsNotificationsExceptionsViewModel.GetDescription(clientService, chat);
+                SubtitleLabel.Text = SettingsNotificationsExceptionsView.GetDescription(clientService, chat);
             }
             else if (args.Phase == 2)
             {

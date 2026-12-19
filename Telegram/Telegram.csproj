@@ -1440,7 +1440,6 @@
     <Compile Include="ViewModels\Payments\PaymentFormViewModel.cs" />
     <Compile Include="ViewModels\Premium\PromoViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesViewModel.cs" />
-    <Compile Include="Views\Settings\SettingsBlockedChatsView.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsAutoDeleteViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsProfileViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsStickersViewModel.cs" />
@@ -2262,14 +2261,11 @@
     <Compile Include="ViewModels\Settings\SettingsLanguageViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsNetworkViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsNightModeViewModel.cs" />
-    <Compile Include="Views\Settings\SettingsNotificationsExceptionsView.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsPasscodeViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsPasswordViewModel.cs" />
-    <Compile Include="Views\Settings\SettingsPrivacyAndSecurityView.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsShortcutsViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsThemesViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsWebSessionsViewModel.cs" />
-    <Compile Include="Views\Settings\SettingsNotificationsView.loom.cs" />
     <Compile Include="ViewModels\StandaloneGalleryViewModel.cs" />
     <Compile Include="ViewModels\Delegates\IMemberPopupDelegate.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupChooseMemberViewModel.cs" />
@@ -5568,60 +5564,37 @@
   <PropertyGroup Condition="'$(TdParsers)' != 'Reader'">
     <DefineConstants>$(DefineConstants);TD_POINTER_PARSER</DefineConstants>
   </PropertyGroup>
-  <!-- The folder is built elsewhere and is not in git: without it the app builds as if none of this were here. -->
-  <PropertyGroup Condition="'$(UseLoom)' == '' And Exists('..\Libraries\loom\Loom.targets')">
-    <UseLoom>true</UseLoom>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(UseLoom)' == 'true'">
+  <PropertyGroup>
     <LoomLegacy>true</LoomLegacy>
     <LoomPrelude>Loom\Prelude.loom</LoomPrelude>
-    <DefineConstants>$(DefineConstants);LOOM</DefineConstants>
   </PropertyGroup>
-  <ItemGroup Condition="'$(UseLoom)' == 'true'">
-    <LoomPage Include="Views\Settings\SettingsNotifications.loom" />
-    <LoomPage Include="Views\Settings\SettingsNotificationsExceptions.loom" />
-    <LoomPage Include="Views\Settings\SettingsBlockedChats.loom" />
+  <ItemGroup>
+    <LoomPage Include="Views\Settings\SettingsNotificationsView.loom" />
+    <LoomPage Include="Views\Settings\SettingsNotificationsExceptionsView.loom" />
+    <LoomPage Include="Views\Settings\SettingsBlockedChatsView.loom" />
+    <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityView.loom" />
     <Compile Include="Loom\LoomChats.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />
+    <Compile Include="Loom\LoomPageBase.cs" />
     <Compile Include="Loom\LoomPageRoot.xaml.cs">
       <DependentUpon>LoomPageRoot.xaml</DependentUpon>
     </Compile>
     <Compile Include="Loom\LoomPictureHost.cs" />
     <Compile Include="Loom\LoomPictures.cs" />
     <Compile Include="Loom\LoomViewBase.cs" />
-    <Compile Include="Views\Settings\SettingsBlockedChats.loom.cs" />
-    <Compile Include="Views\Settings\SettingsBlockedChatsLoomPage.xaml.cs">
-      <DependentUpon>SettingsBlockedChatsLoomPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\SettingsNotifications.loom.cs" />
-    <Compile Include="Views\Settings\SettingsNotificationsExceptions.loom.cs" />
-    <Compile Include="Views\Settings\SettingsNotificationsExceptionsLoomPage.xaml.cs">
-      <DependentUpon>SettingsNotificationsExceptionsLoomPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\SettingsNotificationsLoomPage.xaml.cs">
-      <DependentUpon>SettingsNotificationsLoomPage.xaml</DependentUpon>
-    </Compile>
+    <Compile Include="Views\Settings\SettingsBlockedChatsView.loom.cs" />
+    <Compile Include="Views\Settings\SettingsNotificationsView.loom.cs" />
+    <Compile Include="Views\Settings\SettingsNotificationsExceptionsView.loom.cs" />
+    <Compile Include="Views\Settings\SettingsPrivacyAndSecurityView.loom.cs" />
     <Page Include="Loom\LoomPageRoot.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\Settings\SettingsBlockedChatsLoomPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\Settings\SettingsNotificationsExceptionsLoomPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\Settings\SettingsNotificationsLoomPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <ReferenceCopyLocalPaths Include="$(ProjectDir)\..\Libraries\loom\$(TelegramVcpkgTriplet)\loom_presenter.dll" />
     <ReferenceCopyLocalPaths Include="$(ProjectDir)\..\Libraries\loom\$(TelegramVcpkgTriplet)\loom_presenter.pdb" />
   </ItemGroup>
-  <Import Project="..\Libraries\loom\Loom.targets" Condition="'$(UseLoom)' == 'true'" />
+  <Import Project="..\Libraries\loom\Loom.targets" />
   <ItemGroup>
     <CompilerVisibleProperty Include="TdParsers" />
     <AdditionalFiles Include="$(ProjectDir)\..\Libraries\tdjson\td_api.tl" />

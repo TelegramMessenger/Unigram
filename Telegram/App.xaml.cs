@@ -467,7 +467,6 @@ namespace Telegram
                 AddFolderPopup => session.Resolve<AddFolderViewModel>(),
                 RemoveFolderPopup => session.Resolve<RemoveFolderViewModel>(),
                 //
-                SettingsBlockedChatsPage => session.Resolve<SettingsBlockedChatsViewModel>(),
                 SettingsStickersPage => session.Resolve<SettingsStickersViewModel>(),
                 //
                 SettingsThemePage => session.Resolve<SettingsThemeViewModel>(),
@@ -480,22 +479,14 @@ namespace Telegram
                 SettingsLanguagePage => session.Resolve<SettingsLanguageViewModel>(),
                 SettingsNetworkPage => session.Resolve<SettingsNetworkViewModel>(),
                 SettingsNightModePage => session.Resolve<SettingsNightModeViewModel>(),
-                SettingsNotificationsExceptionsPage => session.Resolve<SettingsNotificationsExceptionsViewModel>(),
                 SettingsPasscodePage => session.Resolve<SettingsPasscodeViewModel>(),
                 SettingsPasswordPage => session.Resolve<SettingsPasswordViewModel>(),
                 SettingsPasskeysPage => session.Resolve<SettingsPasskeysViewModel>(),
-                SettingsPrivacyAndSecurityPage => session.Resolve<SettingsPrivacyAndSecurityViewModel>(),
                 SettingsProxyPage => session.Resolve<SettingsProxyViewModel>(),
                 SettingsProxyPopup => session.Resolve<SettingsProxyViewModel>(),
                 SettingsShortcutsPage => session.Resolve<SettingsShortcutsViewModel>(),
                 SettingsThemesPage => session.Resolve<SettingsThemesViewModel>(),
                 SettingsWebSessionsPage => session.Resolve<SettingsWebSessionsViewModel>(),
-                SettingsNotificationsPage => session.Resolve<SettingsNotificationsViewModel>(),
-#if LOOM
-                SettingsNotificationsLoomPage => session.Resolve<SettingsNotificationsViewModel>(),
-                SettingsNotificationsExceptionsLoomPage => session.Resolve<SettingsNotificationsExceptionsViewModel>(),
-                SettingsBlockedChatsLoomPage => session.Resolve<SettingsBlockedChatsViewModel>(),
-#endif
                 SettingsSessionsPage => session.Resolve<SettingsSessionsViewModel>(),
                 SettingsStoragePage => session.Resolve<SettingsStorageViewModel>(),
                 SettingsProfilePage settingsProfilePage => session.Resolve<SettingsProfileViewModel, IUserDelegate>(settingsProfilePage),

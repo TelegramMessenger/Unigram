@@ -5,6 +5,9 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+using Loom;
+using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Telegram.Collections;
@@ -15,33 +18,37 @@ using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
-using Telegram.Views.Settings;
+using Windows.Foundation;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
-    public partial class SettingsNotificationsViewModel : MultiViewModelBase, IHandle
+    [LoomPage("SettingsNotificationsView.loom")]
+    public sealed unsafe partial class SettingsNotificationsView : LoomPageBase<SettingsNotificationsView>, IHandle
     {
-        public SettingsNotificationsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+        private readonly SettingsNotificationsScope[] _scopes;
+
+        private SettingsNotificationsPreview _preview;
+        private StackPanel _previewHost;
+        private double _previewHeight;
+        private ulong _previewItem;
+
+        public SettingsNotificationsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
-            Scopes = new RangeObservableCollection<SettingsNotificationsScope>
+            _scopes = new SettingsNotificationsScope[]
             {
-                new(clientService, new NotificationSettingsScopePrivateChats(), Strings.NotificationsPrivateChats, Icons.Person),
-                new(clientService, new NotificationSettingsScopeGroupChats(), Strings.NotificationsGroups, Icons.People),
-                new(clientService, new NotificationSettingsScopeChannelChats(), Strings.NotificationsChannels, Icons.Megaphone),
+                new(clientService, new NotificationSettingsScopePrivateChats(), SettingsNotificationsExceptionsScope.PrivateChats, Strings.NotificationsPrivateChats, Icons.Person),
+                new(clientService, new NotificationSettingsScopeGroupChats(), SettingsNotificationsExceptionsScope.GroupChats, Strings.NotificationsGroups, Icons.People),
+                new(clientService, new NotificationSettingsScopeChannelChats(), SettingsNotificationsExceptionsScope.ChannelChats, Strings.NotificationsChannels, Icons.Megaphone),
             };
-
-            foreach (var scope in Scopes)
-            {
-                Children.Add(scope);
-            }
         }
 
         protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
         {
-            await base.OnNavigatedToAsync(parameter, mode, state);
+            await Task.WhenAll(_scopes.Select(x => x.LoadAsync()));
             RaisePropertyChanged(nameof(IsPinnedEnabled));
         }
 
@@ -50,9 +57,13 @@ namespace Telegram.ViewModels.Settings
             Aggregator.Subscribe<UpdateScopeNotificationSettings>(this, Handle);
         }
 
-        public RangeObservableCollection<SettingsNotificationsScope> Scopes { get; private set; }
+        // An observable collection would be a long list, read a row at a time while scrolling.
+        private IReadOnlyList<SettingsNotificationsScope> Scopes => _scopes;
 
-        #region InApp
+        private void OpenExceptions(int index)
+        {
+            NavigationService.Navigate(typeof(SettingsNotificationsExceptionsPage), _scopes[index].ExceptionsScope);
+        }
 
         public bool InAppFlash
         {
@@ -83,8 +94,6 @@ namespace Telegram.ViewModels.Settings
                 RaisePropertyChanged();
             }
         }
-
-        #endregion
 
         public bool ShowName
         {
@@ -158,18 +167,18 @@ namespace Telegram.ViewModels.Settings
 
         public bool IsPinnedEnabled
         {
-            get => Scopes.All(x => !x.DisablePinnedMessage);
+            get => _scopes.All(x => !x.DisablePinnedMessage);
             set => SetPinnedEnabled(value);
         }
 
         private async void SetPinnedEnabled(bool value)
         {
-            foreach (var scope in Scopes)
+            foreach (var scope in _scopes)
             {
                 await scope.ToggleDisablePinnedMessage(!value);
             }
 
-            RaisePropertyChanged();
+            RaisePropertyChanged(nameof(IsPinnedEnabled));
         }
 
         public bool IsAllAccountsAvailable => LifetimeService.Current.Count > 1;
@@ -191,12 +200,7 @@ namespace Telegram.ViewModels.Settings
             {
                 Settings.Notifications.IncludeMutedChats = value;
                 RaisePropertyChanged();
-
-                foreach (var unreadCount in ClientService.UnreadCounts)
-                {
-                    Aggregator.Publish(unreadCount.UnreadChatCount);
-                    Aggregator.Publish(unreadCount.UnreadMessageCount);
-                }
+                PublishUnreadCounts();
             }
         }
 
@@ -207,12 +211,7 @@ namespace Telegram.ViewModels.Settings
             {
                 Settings.Notifications.IncludeMutedChatsInFolderCounters = value;
                 RaisePropertyChanged();
-
-                foreach (var unreadCount in ClientService.UnreadCounts)
-                {
-                    Aggregator.Publish(unreadCount.UnreadChatCount);
-                    Aggregator.Publish(unreadCount.UnreadMessageCount);
-                }
+                PublishUnreadCounts();
             }
         }
 
@@ -223,29 +222,37 @@ namespace Telegram.ViewModels.Settings
             {
                 Settings.Notifications.CountUnreadMessages = value;
                 RaisePropertyChanged();
-
-                foreach (var unreadCount in ClientService.UnreadCounts)
-                {
-                    Aggregator.Publish(unreadCount.UnreadChatCount);
-                    Aggregator.Publish(unreadCount.UnreadMessageCount);
-                }
+                PublishUnreadCounts();
             }
         }
 
+        private void PublishUnreadCounts()
+        {
+            foreach (var unreadCount in ClientService.UnreadCounts)
+            {
+                Aggregator.Publish(unreadCount.UnreadChatCount);
+                Aggregator.Publish(unreadCount.UnreadMessageCount);
+            }
+        }
+
+        // From TDLib's thread.
         public void Handle(UpdateScopeNotificationSettings update)
         {
-            foreach (var scope in Scopes)
+            BeginOnUIThread(() =>
             {
-                scope.Update(update);
-            }
+                foreach (var scope in _scopes)
+                {
+                    scope.Update(update);
+                }
+            });
         }
 
-        public async void Reset()
+        private async void Reset()
         {
             var confirm = await ShowPopupAsync(Strings.ResetNotificationsAlert, Strings.AppName, Strings.OK, Strings.Cancel);
             if (confirm == ModalPopupResult.Primary)
             {
-                foreach (var scope in Scopes)
+                foreach (var scope in _scopes)
                 {
                     scope.Reset();
                 }
@@ -257,25 +264,122 @@ namespace Telegram.ViewModels.Settings
                 ClientService.Send(new ResetAllNotificationSettings());
             }
         }
-    }
 
-    public partial class SettingsNotificationsScope : ViewModelBase
-    {
-        private readonly NotificationSettingsScope _scope;
-        private readonly string _title;
-        private readonly string _glyph;
-
-        public SettingsNotificationsScope(IClientService clientService, NotificationSettingsScope scope, string title, string glyph)
-            : base(clientService, null, null)
+        protected override nint MakeContent(LoomItem* item)
         {
-            _scope = scope;
-            _title = title;
-            _glyph = glyph;
+            if (!item->Content->Name.Is("preview"u8))
+            {
+                return 0;
+            }
+
+            EnsurePreview();
+            _previewItem = item->Id;
+
+            return ToNative(_previewHost);
         }
 
-        public string Title => _title;
+        protected override void DropContent(ulong item)
+        {
+            if (item == _previewItem)
+            {
+                _previewItem = 0;
+            }
+        }
 
-        public string Glyph => _glyph;
+        // Asked for the page's check boxes too, which have a size of their own unless one is given here.
+        protected override bool MeasureContent(LoomMeasure* what, out LoomPoint size)
+        {
+            if (what->Kind != LoomItemKind.Content)
+            {
+                size = default;
+                return false;
+            }
+
+            EnsurePreview();
+            _preview.Measure(new Size((float)what->MaxWidth, float.PositiveInfinity));
+            _previewHeight = _preview.DesiredSize.Height;
+
+            size = new LoomPoint { X = _preview.DesiredSize.Width, Y = _previewHeight };
+            return true;
+        }
+
+        // The page gives what it places a fixed size, so the preview is in a panel that lets it have
+        // the height it wants: that is how it is seen to grow.
+        private void EnsurePreview()
+        {
+            if (_preview != null)
+            {
+                return;
+            }
+
+            _preview = new SettingsNotificationsPreview();
+            _preview.Update(this);
+            _preview.SizeChanged += OnPreviewSizeChanged;
+
+            _previewHost = new StackPanel();
+            _previewHost.Children.Add(_preview);
+        }
+
+        private void OnPreviewSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (_previewItem != 0 && e.NewSize.Height != _previewHeight)
+            {
+                SizeChanged(_previewItem);
+            }
+        }
+
+        protected override void OnOpened()
+        {
+            foreach (var scope in _scopes)
+            {
+                scope.PropertyChanged += OnScopeChanged;
+            }
+        }
+
+        protected override void OnClosing()
+        {
+            if (_preview != null)
+            {
+                _preview.SizeChanged -= OnPreviewSizeChanged;
+            }
+
+            foreach (var scope in _scopes)
+            {
+                scope.PropertyChanged -= OnScopeChanged;
+            }
+        }
+
+        // The page hears the view model and not its items, and the counts arrive after it has opened.
+        private void OnScopeChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(SettingsNotificationsScope.ExceptionsCount))
+            {
+                Update(nameof(Scopes));
+            }
+        }
+    }
+    // A scope's row: the page reads it, and the exceptions page edits its own copy.
+    public sealed partial class SettingsNotificationsScope : BindableBase
+    {
+        private readonly IClientService _clientService;
+        private readonly NotificationSettingsScope _scope;
+
+        public SettingsNotificationsScope(IClientService clientService, NotificationSettingsScope scope, SettingsNotificationsExceptionsScope exceptionsScope, string title, string glyph)
+        {
+            _clientService = clientService;
+            _scope = scope;
+            ExceptionsScope = exceptionsScope;
+            Title = title;
+            Glyph = glyph;
+        }
+
+        public NotificationSettingsScope NotificationScope => _scope;
+
+        public SettingsNotificationsExceptionsScope ExceptionsScope { get; }
+
+        public string Title { get; }
+
+        public string Glyph { get; }
 
         private int _muteFor;
         public int MuteFor
@@ -331,9 +435,8 @@ namespace Telegram.ViewModels.Settings
         }
 
         private bool _disableMention;
-        public bool DisableMention => _disableMention;
-
         private bool _disablePinnedMessage;
+
         public bool DisablePinnedMessage => _disablePinnedMessage;
 
         public void Reset()
@@ -343,26 +446,24 @@ namespace Telegram.ViewModels.Settings
             SoundId = 0;
         }
 
+        // On the UI thread.
         public void Update(UpdateScopeNotificationSettings update)
         {
             if (update.Scope.GetType() == _scope.GetType())
             {
-                BeginOnUIThread(() =>
-                {
-                    MuteFor = update.NotificationSettings.MuteFor;
-                    Preview = update.NotificationSettings.ShowPreview;
-                    SoundId = update.NotificationSettings.SoundId;
+                MuteFor = update.NotificationSettings.MuteFor;
+                Preview = update.NotificationSettings.ShowPreview;
+                SoundId = update.NotificationSettings.SoundId;
 
-                    _disablePinnedMessage = false;
-                    _disableMention = false;
-                });
+                _disablePinnedMessage = false;
+                _disableMention = false;
             }
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        public async Task LoadAsync()
         {
-            var settings = await ClientService.SendAsync(new GetScopeNotificationSettings(_scope)) as ScopeNotificationSettings;
-            if (settings != null)
+            var response = await _clientService.SendAsync(new GetScopeNotificationSettings(_scope));
+            if (response is ScopeNotificationSettings settings)
             {
                 MuteFor = settings.MuteFor;
                 Preview = settings.ShowPreview;
@@ -376,41 +477,36 @@ namespace Telegram.ViewModels.Settings
 
             ExceptionsCount = Alert ? Strings.NotificationsOn : Strings.NotificationsOff;
 
-            var chats = await ClientService.SendAsync(new GetChatNotificationSettingsExceptions(_scope, false)) as Telegram.Td.Api.Chats;
-            if (chats?.ChatIds.Count > 0)
+            var exceptions = await _clientService.SendAsync(new GetChatNotificationSettingsExceptions(_scope, false));
+            if (exceptions is Telegram.Td.Api.Chats chats && chats.ChatIds.Count > 0)
             {
-                static int Count(IClientService clientService, Vector<long> chatIds)
-                {
-                    var count = 0;
+                var count = 0;
 
-                    foreach (var chat in clientService.GetChats(chatIds))
+                foreach (var chat in _clientService.GetChats(chats.ChatIds))
+                {
+                    if (_clientService.TryGetUser(chat.Id, out User user))
                     {
-                        if (clientService.TryGetUser(chat.Id, out User user))
-                        {
-                            if (user.Type is not UserTypeDeleted)
-                            {
-                                count++;
-                            }
-                        }
-                        else
+                        if (user.Type is not UserTypeDeleted)
                         {
                             count++;
                         }
                     }
-
-                    return count;
+                    else
+                    {
+                        count++;
+                    }
                 }
 
-                ExceptionsCount = string.Format("{0}, {1}", Alert ? Strings.NotificationsOn : Strings.NotificationsOff, Locale.Declension(Strings.R.Exception, Count(ClientService, chats.ChatIds)));
+                ExceptionsCount = string.Format("{0}, {1}", Alert ? Strings.NotificationsOn : Strings.NotificationsOff, Locale.Declension(Strings.R.Exception, count));
             }
         }
 
         public async void Save()
         {
-            var settings = await ClientService.SendAsync(new GetScopeNotificationSettings(_scope)) as ScopeNotificationSettings;
-            if (settings != null)
+            var response = await _clientService.SendAsync(new GetScopeNotificationSettings(_scope));
+            if (response is ScopeNotificationSettings settings)
             {
-                await ClientService.SendAsync(new SetScopeNotificationSettings(_scope, new ScopeNotificationSettings(_muteFor, _soundId, _preview, settings.UseDefaultMuteStories, settings.MuteStories, settings.StorySoundId, settings.ShowStoryPoster, _disablePinnedMessage, _disableMention)));
+                await _clientService.SendAsync(new SetScopeNotificationSettings(_scope, new ScopeNotificationSettings(_muteFor, _soundId, _preview, settings.UseDefaultMuteStories, settings.MuteStories, settings.StorySoundId, settings.ShowStoryPoster, _disablePinnedMessage, _disableMention)));
 
                 ReloadSound();
             }
@@ -418,26 +514,10 @@ namespace Telegram.ViewModels.Settings
 
         public async Task ToggleDisablePinnedMessage(bool disable)
         {
-            var settings = await ClientService.SendAsync(new GetScopeNotificationSettings(_scope)) as ScopeNotificationSettings;
-            if (settings != null)
+            var response = await _clientService.SendAsync(new GetScopeNotificationSettings(_scope));
+            if (response is ScopeNotificationSettings settings)
             {
-                await ClientService.SendAsync(new SetScopeNotificationSettings(_scope, new ScopeNotificationSettings(settings.MuteFor, settings.SoundId, settings.ShowPreview, settings.UseDefaultMuteStories, settings.MuteStories, settings.StorySoundId, settings.ShowStoryPoster, disable, settings.DisableMentionNotifications)));
-            }
-        }
-
-        public void Exceptions()
-        {
-            switch (_scope)
-            {
-                case NotificationSettingsScopePrivateChats:
-                    NavigationService.Navigate(typeof(SettingsNotificationsExceptionsPage), SettingsNotificationsExceptionsScope.PrivateChats);
-                    break;
-                case NotificationSettingsScopeGroupChats:
-                    NavigationService.Navigate(typeof(SettingsNotificationsExceptionsPage), SettingsNotificationsExceptionsScope.GroupChats);
-                    break;
-                case NotificationSettingsScopeChannelChats:
-                    NavigationService.Navigate(typeof(SettingsNotificationsExceptionsPage), SettingsNotificationsExceptionsScope.ChannelChats);
-                    break;
+                await _clientService.SendAsync(new SetScopeNotificationSettings(_scope, new ScopeNotificationSettings(settings.MuteFor, settings.SoundId, settings.ShowPreview, settings.UseDefaultMuteStories, settings.MuteStories, settings.StorySoundId, settings.ShowStoryPoster, disable, settings.DisableMentionNotifications)));
             }
         }
 
@@ -445,15 +525,10 @@ namespace Telegram.ViewModels.Settings
         {
             if (_soundId != 0)
             {
-                var response = await ClientService.SendAsync(new GetSavedNotificationSound(_soundId));
-                if (response is NotificationSound sound)
-                {
-                    SoundTitle = sound.Title;
-                }
-                else
-                {
-                    SoundTitle = Strings.SoundDefault;
-                }
+                var response = await _clientService.SendAsync(new GetSavedNotificationSound(_soundId));
+                SoundTitle = response is NotificationSound sound
+                    ? sound.Title
+                    : Strings.SoundDefault;
             }
             else
             {

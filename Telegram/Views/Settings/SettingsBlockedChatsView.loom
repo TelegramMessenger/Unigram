@@ -33,7 +33,7 @@ ScrollView(offset: $scrolled) {
         Text(spans: info).color(.secondary).textAlign(.center).padding(h: 12).maxWidth(504)
         VStack(spacing: 0) {
             Section {
-                SettingsButton(title: l10n("BlockUser"), icon: icon("HandRight"), tint: .danger, chevron: false).onTap { emit("block") }
+                SettingsButton(title: l10n("BlockUser"), icon: "HandRight", tint: .danger, chevron: false).onTap { emit("block") }
             }
             List(spacing: 4) {
                 for sender in senders key sender.key {

@@ -5,18 +5,20 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+using Loom;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Controls;
+using Telegram.Controls.Media;
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.ViewModels.Settings.Privacy;
 using Telegram.Views.Popups;
-using Telegram.Views.Settings;
 using Telegram.Views.Settings.LoginEmail;
 using Telegram.Views.Settings.Password;
 using Telegram.Views.Settings.Popups;
@@ -25,7 +27,7 @@ using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
     public enum SettingState
     {
@@ -34,53 +36,114 @@ namespace Telegram.ViewModels.Settings
         Off
     }
 
-    public partial class SettingsPrivacyAndSecurityViewModel : MultiViewModelBase, IHandle
+    public sealed class SettingsPrivacyRule
     {
+        private readonly Func<string> _badge;
+        private readonly Func<bool> _premium;
+
+        public SettingsPrivacyRule(int id, string title, string glyph, INotifyPropertyChanged source, Func<string> badge, Type page, Func<bool> premium = null)
+        {
+            Id = id;
+            Title = title;
+            Glyph = glyph;
+            Source = source;
+            Page = page;
+            _badge = badge;
+            _premium = premium;
+        }
+
+        public int Id { get; }
+
+        public string Title { get; }
+
+        public string Glyph { get; }
+
+        public string Badge => _badge() ?? string.Empty;
+
+        public bool Premium => _premium != null && _premium();
+
+        // Shown only while Premium is available.
+        public bool IsPremiumOnly => _premium != null;
+
+        public INotifyPropertyChanged Source { get; }
+
+        public Type Page { get; }
+    }
+
+    [LoomPage("SettingsPrivacyAndSecurityView.loom")]
+    public sealed partial class SettingsPrivacyAndSecurityView : LoomPageBase<SettingsPrivacyAndSecurityView>, IHandle
+    {
+        private static readonly int[] _accountTtlDays = new[] { 30, 90, 180, 365, 548, 730 };
+        private static readonly int[] _accountTtlMonths = new[] { 1, 3, 6, 12, 18, 24 };
+
         private readonly IPasscodeService _passcodeService;
 
-        private readonly SettingsPrivacyShowForwardedViewModel _showForwardedRules;
-        private readonly SettingsPrivacyShowPhoneViewModel _showPhoneRules;
-        private readonly SettingsPrivacyShowPhotoViewModel _showPhotoRules;
-        private readonly SettingsPrivacyShowStatusViewModel _showStatusRules;
-        private readonly SettingsPrivacyShowBioViewModel _showBioRules;
-        private readonly SettingsPrivacyShowProfileAudioViewModel _showProfileAudioRules;
-        private readonly SettingsPrivacyShowBirthdateViewModel _showBirthdateRules;
-        private readonly SettingsPrivacyAutosaveGiftsViewModel _autosaveGiftsRules;
-        private readonly SettingsPrivacyAllowCallsViewModel _allowCallsRules;
-        private readonly SettingsPrivacyAllowChatInvitesViewModel _allowChatInvitesRules;
-        private readonly SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesViewModel _allowPrivateVoiceAndVideoNoteMessages;
-        private readonly SettingsPrivacyNewChatViewModel _newChatRules;
+        private readonly string[] _accountTtlTitles;
 
-        public SettingsPrivacyAndSecurityViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, IPasscodeService passcodeService)
+        // The privacy pages' own view models, which give each rule its badge.
+        private readonly ViewModelBase[] _children;
+
+        // Every rule, indexed by its id, and the rules without the Premium ones.
+        private readonly SettingsPrivacyRule[] _rules;
+        private readonly SettingsPrivacyRule[] _basicRules;
+
+        public SettingsPrivacyAndSecurityView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, IPasscodeService passcodeService)
             : base(clientService, settingsService, aggregator)
         {
             _passcodeService = passcodeService;
 
-            _showForwardedRules = Session.Resolve<SettingsPrivacyShowForwardedViewModel>();
-            _showPhoneRules = Session.Resolve<SettingsPrivacyShowPhoneViewModel>();
-            _showPhotoRules = Session.Resolve<SettingsPrivacyShowPhotoViewModel>();
-            _showStatusRules = Session.Resolve<SettingsPrivacyShowStatusViewModel>();
-            _showBioRules = Session.Resolve<SettingsPrivacyShowBioViewModel>();
-            _showProfileAudioRules = Session.Resolve<SettingsPrivacyShowProfileAudioViewModel>();
-            _showBirthdateRules = Session.Resolve<SettingsPrivacyShowBirthdateViewModel>();
-            _autosaveGiftsRules = Session.Resolve<SettingsPrivacyAutosaveGiftsViewModel>();
-            _allowCallsRules = Session.Resolve<SettingsPrivacyAllowCallsViewModel>();
-            _allowChatInvitesRules = Session.Resolve<SettingsPrivacyAllowChatInvitesViewModel>();
-            _allowPrivateVoiceAndVideoNoteMessages = Session.Resolve<SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesViewModel>();
-            _newChatRules = Session.Resolve<SettingsPrivacyNewChatViewModel>();
+            _accountTtlTitles = new string[_accountTtlDays.Length];
 
-            Children.Add(_showForwardedRules);
-            Children.Add(_showPhotoRules);
-            Children.Add(_showPhoneRules);
-            Children.Add(_showStatusRules);
-            Children.Add(_showBioRules);
-            Children.Add(_showProfileAudioRules);
-            Children.Add(_showBirthdateRules);
-            Children.Add(_autosaveGiftsRules);
-            Children.Add(_allowCallsRules);
-            Children.Add(_allowChatInvitesRules);
-            Children.Add(_allowPrivateVoiceAndVideoNoteMessages);
-            Children.Add(_newChatRules);
+            for (int i = 0; i < _accountTtlDays.Length; i++)
+            {
+                _accountTtlTitles[i] = Locale.Declension(Strings.R.Months, _accountTtlMonths[i]);
+            }
+
+            var session = clientService.Session;
+            var showPhone = session.Resolve<SettingsPrivacyShowPhoneViewModel>();
+            var showStatus = session.Resolve<SettingsPrivacyShowStatusViewModel>();
+            var showPhoto = session.Resolve<SettingsPrivacyShowPhotoViewModel>();
+            var showBio = session.Resolve<SettingsPrivacyShowBioViewModel>();
+            var autosaveGifts = session.Resolve<SettingsPrivacyAutosaveGiftsViewModel>();
+            var showBirthdate = session.Resolve<SettingsPrivacyShowBirthdateViewModel>();
+            var showProfileAudio = session.Resolve<SettingsPrivacyShowProfileAudioViewModel>();
+            var showForwarded = session.Resolve<SettingsPrivacyShowForwardedViewModel>();
+            var allowCalls = session.Resolve<SettingsPrivacyAllowCallsViewModel>();
+            var allowVoice = session.Resolve<SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesViewModel>();
+            var newChat = session.Resolve<SettingsPrivacyNewChatViewModel>();
+            var allowChatInvites = session.Resolve<SettingsPrivacyAllowChatInvitesViewModel>();
+
+            _children = new ViewModelBase[] { showPhone, showStatus, showPhoto, showBio, autosaveGifts, showBirthdate, showProfileAudio, showForwarded, allowCalls, allowVoice, newChat, allowChatInvites };
+
+            Func<bool> premium = () => IsPremium;
+
+            _rules = new SettingsPrivacyRule[]
+            {
+                new(0, Strings.PrivacyPhone, Icons.Sim, showPhone, () => showPhone.Badge, typeof(SettingsPrivacyPhonePage)),
+                new(1, Strings.PrivacyLastSeen, Icons.PersonAvailable, showStatus, () => showStatus.Badge, typeof(SettingsPrivacyShowStatusPage)),
+                new(2, Strings.PrivacyProfilePhoto, Icons.PersonCircle, showPhoto, () => showPhoto.Badge, typeof(SettingsPrivacyShowPhotoPage)),
+                new(3, Strings.PrivacyBio, Icons.SlideText, showBio, () => showBio.Badge, typeof(SettingsPrivacyShowBioPage)),
+                new(4, Strings.PrivacyGifts, Icons.GiftPremium, autosaveGifts, () => autosaveGifts.Badge, typeof(SettingsPrivacyAutosaveGiftsPage)),
+                new(5, Strings.PrivacyBirthday, Icons.FoodCake, showBirthdate, () => showBirthdate.Badge, typeof(SettingsPrivacyShowBirthdatePage)),
+                new(6, Strings.PrivacyMusic, Icons.MusicNote2, showProfileAudio, () => showProfileAudio.Badge, typeof(SettingsPrivacyShowProfileAudioPage)),
+                new(7, Strings.PrivacyForwards, Icons.Share, showForwarded, () => showForwarded.Badge, typeof(SettingsPrivacyShowForwardedPage)),
+                new(8, Strings.Calls, Icons.Call, allowCalls, () => allowCalls.Badge, typeof(SettingsPrivacyAllowCallsPage)),
+                new(9, Strings.PrivacyVoiceMessages, Icons.MicOn, allowVoice, () => allowVoice.Badge, typeof(SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage), premium),
+                new(10, Strings.PrivacyMessages, Icons.ChatEmpty, newChat, () => newChat.Badge, typeof(SettingsPrivacyNewChatPage), premium),
+                new(11, Strings.PrivacyInvites, Icons.People, allowChatInvites, () => allowChatInvites.Badge, typeof(SettingsPrivacyAllowChatInvitesPage))
+            };
+
+            var basic = new List<SettingsPrivacyRule>(_rules.Length);
+
+            foreach (var rule in _rules)
+            {
+                if (!rule.IsPremiumOnly)
+                {
+                    basic.Add(rule);
+                }
+            }
+
+            _basicRules = basic.ToArray();
         }
 
         protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
@@ -89,31 +152,7 @@ namespace Telegram.ViewModels.Settings
             {
                 if (result is AccountTtl ttl)
                 {
-                    BeginOnUIThread(() =>
-                    {
-                        if (ttl.Days == 0)
-                        {
-                            _accountTtl = _accountTtlIndexer[2];
-                            RaisePropertyChanged(nameof(AccountTtl));
-                            return;
-                        }
-
-                        int? period = null;
-
-                        var max = 2147483647;
-                        foreach (var days in _accountTtlIndexer)
-                        {
-                            int abs = Math.Abs(ttl.Days - days);
-                            if (abs < max)
-                            {
-                                max = abs;
-                                period = days;
-                            }
-                        }
-
-                        _accountTtl = period ?? _accountTtlIndexer[2];
-                        RaisePropertyChanged(nameof(AccountTtl));
-                    });
+                    BeginOnUIThread(() => SetAccountTtl(ttl.Days));
                 }
             });
 
@@ -121,7 +160,7 @@ namespace Telegram.ViewModels.Settings
             {
                 if (result is MessageSenders senders)
                 {
-                    BeginOnUIThread(() => BlockedUsers = senders.TotalCount);
+                    BeginOnUIThread(() => SetBlockedUsers(senders.TotalCount));
                 }
             });
 
@@ -131,9 +170,8 @@ namespace Telegram.ViewModels.Settings
                 {
                     BeginOnUIThread(() =>
                     {
-                        HasPassword = passwordState.HasPassword ? SettingState.On : SettingState.Off;
-                        HasEmailAddress = passwordState.LoginEmailAddressPattern.Length > 0;
-                        EmailAddressPattern = UpdateEmailAddressPattern(passwordState.LoginEmailAddressPattern);
+                        SetHasPassword(passwordState.HasPassword ? SettingState.On : SettingState.Off);
+                        SetEmailAddress(passwordState.LoginEmailAddressPattern);
                     });
                 }
             });
@@ -142,7 +180,7 @@ namespace Telegram.ViewModels.Settings
             {
                 if (result is Passkeys passkeys)
                 {
-                    BeginOnUIThread(() => HasPasskeys = passkeys.PasskeysValue.Count > 0 ? SettingState.On : SettingState.Off);
+                    BeginOnUIThread(() => SetHasPasskeys(passkeys.PasskeysValue.Count > 0 ? SettingState.On : SettingState.Off));
                 }
             });
 
@@ -150,7 +188,7 @@ namespace Telegram.ViewModels.Settings
             {
                 if (result is MessageAutoDeleteTime messageTtl)
                 {
-                    BeginOnUIThread(() => DefaultTtl = messageTtl.Time);
+                    BeginOnUIThread(() => SetDefaultTtl(messageTtl.Time));
                 }
             });
 
@@ -162,13 +200,27 @@ namespace Telegram.ViewModels.Settings
                 });
             }
 
-            HasPasscode = _passcodeService.IsEnabled ? SettingState.On : SettingState.Off;
-            return Task.CompletedTask;
+            _hasPasscode = _passcodeService.IsEnabled ? SettingState.On : SettingState.Off;
+            RaisePropertyChanged(nameof(HasPasscode));
+
+            var children = new Task[_children.Length];
+
+            for (int i = 0; i < _children.Length; i++)
+            {
+                _children[i].NavigationService = NavigationService;
+                _children[i].Dispatcher = Dispatcher;
+                children[i] = _children[i].NavigatedToAsync(parameter, mode, state);
+            }
+
+            return Task.WhenAll(children);
         }
 
-        public override void NavigatingFrom(NavigatingEventArgs args)
+        protected override void OnNavigatedFrom(NavigationState suspensionState, bool suspending)
         {
-            // Do nothing
+            foreach (var child in _children)
+            {
+                child.NavigatedFrom(suspensionState, suspending);
+            }
         }
 
         public override void Subscribe()
@@ -176,141 +228,143 @@ namespace Telegram.ViewModels.Settings
             Aggregator.Subscribe<UpdateOption>(this, Handle);
         }
 
-        #region Properties
-
-        public SettingsPrivacyShowForwardedViewModel ShowForwardedRules => _showForwardedRules;
-        public SettingsPrivacyShowPhoneViewModel ShowPhoneRules => _showPhoneRules;
-        public SettingsPrivacyShowPhotoViewModel ShowPhotoRules => _showPhotoRules;
-        public SettingsPrivacyShowStatusViewModel ShowStatusRules => _showStatusRules;
-        public SettingsPrivacyShowBioViewModel ShowBioRules => _showBioRules;
-        public SettingsPrivacyShowProfileAudioViewModel ShowProfileAudioRules => _showProfileAudioRules;
-        public SettingsPrivacyShowBirthdateViewModel ShowBirthdateRules => _showBirthdateRules;
-        public SettingsPrivacyAutosaveGiftsViewModel AutosaveGiftsRules => _autosaveGiftsRules;
-        public SettingsPrivacyAllowCallsViewModel AllowCallsRules => _allowCallsRules;
-        public SettingsPrivacyAllowChatInvitesViewModel AllowChatInvitesRules => _allowChatInvitesRules;
-        public SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesViewModel AllowPrivateVoiceAndVideoNoteMessages => _allowPrivateVoiceAndVideoNoteMessages;
-        public SettingsPrivacyNewChatViewModel NewChatRules => _newChatRules;
-
-        private int _accountTtl;
-        public int AccountTtl
+        // From TDLib's thread.
+        private void Handle(UpdateOption update)
         {
-            get => Array.IndexOf(_accountTtlIndexer, _accountTtl);
-            set
+            if (update.Name == OptionsService.R.DisableTopChats)
             {
-                if (value >= 0 && value < _accountTtlIndexer.Length && _accountTtl != _accountTtlIndexer[value])
-                {
-                    ClientService.SendAsync(new SetAccountTtl(new AccountTtl(_accountTtl = _accountTtlIndexer[value])));
-                    RaisePropertyChanged();
-                }
+                BeginOnUIThread(() => RaisePropertyChanged(nameof(IsContactsSuggestEnabled)));
+            }
+            else if (update.Name == OptionsService.R.IgnoreSensitiveContentRestrictions)
+            {
+                BeginOnUIThread(() => RaisePropertyChanged(nameof(IgnoreSensitiveContentRestrictions)));
+            }
+            else if (update.Name == OptionsService.R.IsPremium || update.Name == OptionsService.R.IsPremiumAvailable)
+            {
+                BeginOnUIThread(() => RaisePropertyChanged(nameof(Rules)));
             }
         }
 
-        private readonly int[] _accountTtlIndexer = new[]
-        {
-            30,
-            90,
-            180,
-            365,
-            548,
-            730
-        };
-
-        public List<SettingsOptionItem<int>> AccountTtlOptions { get; } = new()
-        {
-            new SettingsOptionItem<int>(30, Locale.Declension(Strings.R.Months, 1)),
-            new SettingsOptionItem<int>(90, Locale.Declension(Strings.R.Months, 3)),
-            new SettingsOptionItem<int>(180, Locale.Declension(Strings.R.Months, 6)),
-            new SettingsOptionItem<int>(365, Locale.Declension(Strings.R.Months, 12)),
-            new SettingsOptionItem<int>(548, Locale.Declension(Strings.R.Months, 18)),
-            new SettingsOptionItem<int>(730, Locale.Declension(Strings.R.Months, 24))
-        };
+        #region States
 
         private int _blockedUsers = -1;
-        public int BlockedUsers
+        private string BlockedUsers => _blockedUsers < 0 ? string.Empty : _blockedUsers.ToString("N0");
+
+        private void SetBlockedUsers(int value)
         {
-            get => _blockedUsers;
-            set => Set(ref _blockedUsers, value);
+            _blockedUsers = value;
+            RaisePropertyChanged(nameof(BlockedUsers));
         }
 
+        private SettingState _hasPasscode;
+        private string HasPasscode => OnOff(_hasPasscode);
+
         private SettingState _hasPasskeys;
-        public SettingState HasPasskeys
+        private string HasPasskeys => OnOff(_hasPasskeys);
+
+        private void SetHasPasskeys(SettingState value)
         {
-            get => _hasPasskeys;
-            set => Set(ref _hasPasskeys, value);
+            _hasPasskeys = value;
+            RaisePropertyChanged(nameof(HasPasskeys));
         }
 
         private SettingState _hasPassword;
-        public SettingState HasPassword
+        private string HasPassword => OnOff(_hasPassword);
+
+        private void SetHasPassword(SettingState value)
         {
-            get => _hasPassword;
-            set => Set(ref _hasPassword, value);
+            _hasPassword = value;
+            RaisePropertyChanged(nameof(HasPassword));
+        }
+
+        private int _defaultTtl = -1;
+        private string DefaultTtl => _defaultTtl switch
+        {
+            < 0 => string.Empty,
+            0 => Strings.NotificationsOff,
+            var days => Locale.FormatTtl(days)
+        };
+
+        private void SetDefaultTtl(int value)
+        {
+            _defaultTtl = value;
+            RaisePropertyChanged(nameof(DefaultTtl));
         }
 
         private bool _hasEmailAddress;
-        public bool HasEmailAddress
-        {
-            get => _hasEmailAddress;
-            set => Set(ref _hasEmailAddress, value);
-        }
+        private bool HasEmailAddress => _hasEmailAddress;
 
-        private FormattedText _emailAddressPattern;
-        public FormattedText EmailAddressPattern
-        {
-            get => _emailAddressPattern;
-            set => Set(ref _emailAddressPattern, value);
-        }
+        private FormattedText _emailAddress;
+        private IReadOnlyList<LoomSpan> EmailAddressPattern => _emailAddress == null
+            ? Array.Empty<LoomSpan>()
+            : LoomMarkdown.Spans(_emailAddress);
 
-        private FormattedText UpdateEmailAddressPattern(string pattern)
+        // The address is shown with its hidden part as a spoiler.
+        private void SetEmailAddress(string pattern)
         {
             pattern ??= string.Empty;
 
             var first = pattern.IndexOf('*');
             var last = pattern.LastIndexOf('*');
 
-            if (first != -1 && last != -1)
-            {
-                var formatted = new FormattedText(pattern, new[]
-                {
-                    new TextEntity(first, last - first + 1, new TextEntityTypeSpoiler())
-                });
+            _hasEmailAddress = pattern.Length > 0;
+            _emailAddress = first != -1 && last != -1
+                ? new FormattedText(pattern, new[] { new TextEntity(first, last - first + 1, new TextEntityTypeSpoiler()) })
+                : pattern.AsFormattedText();
 
-                return formatted;
+            RaisePropertyChanged(nameof(HasEmailAddress));
+            RaisePropertyChanged(nameof(EmailAddressPattern));
+        }
+
+        private IReadOnlyList<SettingsPrivacyRule> Rules => IsPremiumAvailable ? _rules : _basicRules;
+
+        private IReadOnlyList<string> AccountTtlTitles => _accountTtlTitles;
+
+        private int _accountTtl = _accountTtlDays[2];
+        private int AccountTtl
+        {
+            get => Array.IndexOf(_accountTtlDays, _accountTtl);
+            set
+            {
+                if (value >= 0 && value < _accountTtlDays.Length && _accountTtl != _accountTtlDays[value])
+                {
+                    ClientService.Send(new SetAccountTtl(new AccountTtl(_accountTtl = _accountTtlDays[value])));
+                    RaisePropertyChanged();
+                }
+            }
+        }
+
+        // TDLib may answer any number of days, which shows as the nearest choice.
+        private void SetAccountTtl(int days)
+        {
+            var nearest = _accountTtlDays[2];
+
+            if (days != 0)
+            {
+                var distance = int.MaxValue;
+
+                foreach (var choice in _accountTtlDays)
+                {
+                    var abs = Math.Abs(days - choice);
+                    if (abs < distance)
+                    {
+                        distance = abs;
+                        nearest = choice;
+                    }
+                }
             }
 
-            return pattern.AsFormattedText();
+            _accountTtl = nearest;
+            RaisePropertyChanged(nameof(AccountTtl));
         }
 
-        private SettingState _hasPasscode;
-        public SettingState HasPasscode
-        {
-            get => _hasPasscode;
-            set => Set(ref _hasPasscode, value);
-        }
-
-        private int _defaultTtl = -1;
-        public int DefaultTtl
-        {
-            get => _defaultTtl;
-            set => Set(ref _defaultTtl, value);
-        }
-
-        public bool IsContactsSuggestEnabled
+        private bool IsContactsSuggestEnabled
         {
             get => !ClientService.Options.DisableTopChats;
             set => SetSuggestContacts(value);
         }
 
-        public bool IsArchiveAndMuteEnabled
-        {
-            get => true; //ClientService.Options.ArchiveAndMuteNewChatsFromUnknownUsers;
-            set
-            {
-                //ClientService.Options.ArchiveAndMuteNewChatsFromUnknownUsers = value;
-                RaisePropertyChanged();
-            }
-        }
-
-        public bool IsSecretPreviewsEnabled
+        private bool IsSecretPreviewsEnabled
         {
             get => Settings.IsSecretPreviewsEnabled;
             set
@@ -320,7 +374,10 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
-        public bool IgnoreSensitiveContentRestrictions
+        private bool ShowsSensitiveContent => ClientService.Options.IgnoreSensitiveContentRestrictions
+            || ClientService.Options.CanIgnoreSensitiveContentRestrictions;
+
+        private bool IgnoreSensitiveContentRestrictions
         {
             get => ClientService.Options.IgnoreSensitiveContentRestrictions;
             set
@@ -333,18 +390,20 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
+        private static string OnOff(SettingState value) => value switch
+        {
+            SettingState.On => Strings.NotificationsOn,
+            SettingState.Off => Strings.NotificationsOff,
+            _ => string.Empty
+        };
+
         #endregion
 
-        public void Handle(UpdateOption update)
+        #region Events
+
+        private void OpenRule(int id)
         {
-            if (update.Name == OptionsService.R.DisableTopChats)
-            {
-                BeginOnUIThread(() => RaisePropertyChanged(nameof(IsContactsSuggestEnabled)));
-            }
-            else if (update.Name == OptionsService.R.IgnoreSensitiveContentRestrictions)
-            {
-                BeginOnUIThread(() => RaisePropertyChanged(nameof(IgnoreSensitiveContentRestrictions)));
-            }
+            NavigationService.Navigate(_rules[id].Page);
         }
 
         private async void SetSuggestContacts(bool value)
@@ -362,254 +421,236 @@ namespace Telegram.ViewModels.Settings
             ClientService.Options.DisableTopChats = !value;
         }
 
-        public void Passcode()
+        private void Passcode()
         {
             NavigationService.NavigateToPasscode();
         }
 
-        public async void Passkeys()
+        private async void Passkeys()
         {
-            if (HasPasskeys is SettingState.On)
+            if (_hasPasskeys is SettingState.On)
             {
                 NavigationService.Navigate(typeof(SettingsPasskeysPage));
+                return;
             }
-            else
-            {
-                if (!PasskeyManager.IsSupported())
-                {
-                    ShowPopup(Strings.PasskeyNotSupportedText, Strings.AppName, Strings.OK);
-                    return;
-                }
 
-                var confirm = await ShowPopupAsync(new SettingsPasskeysIntroPopup());
-                if (confirm == ModalPopupResult.Primary)
-                {
-                    var response = await PasskeyManager.AddLoginAsync(Window, ClientService);
-                    if (response is Passkey passkey)
-                    {
-                        HasPasskeys = SettingState.On;
-                        NavigationService.Navigate(typeof(SettingsPasskeysPage));
-                        ShowToast(string.Format("**{0}**\n{1}", Strings.PasskeyAddedTitle, string.Format(Strings.PasskeyAddedText, passkey.Name)));
-                    }
-                    else if (response is Error { Code: not -2147023673 and not -2146893770 } error)
-                    {
-                        ShowToast(error);
-                    }
-                }
+            if (!PasskeyManager.IsSupported())
+            {
+                ShowPopup(Strings.PasskeyNotSupportedText, Strings.AppName, Strings.OK);
+                return;
+            }
+
+            var confirm = await ShowPopupAsync(new SettingsPasskeysIntroPopup());
+            if (confirm != ModalPopupResult.Primary)
+            {
+                return;
+            }
+
+            var response = await PasskeyManager.AddLoginAsync(Window, ClientService);
+            if (response is Passkey passkey)
+            {
+                SetHasPasskeys(SettingState.On);
+                NavigationService.Navigate(typeof(SettingsPasskeysPage));
+                ShowToast(string.Format("**{0}**\n{1}", Strings.PasskeyAddedTitle, string.Format(Strings.PasskeyAddedText, passkey.Name)));
+            }
+            else if (response is Error { Code: not -2147023673 and not -2146893770 } error)
+            {
+                ShowToast(error);
             }
         }
 
-        public async void Password()
+        private async void Password()
         {
-            // TODO: Maybe use NavigationService.NavigateToPasswordAsync
             var response = await ClientService.SendAsync(new GetPasswordState());
-            if (response is PasswordState passwordState)
+            if (response is not PasswordState passwordState)
             {
-                if (passwordState.HasPassword)
+                return;
+            }
+
+            if (passwordState.HasPassword)
+            {
+                var popup = new SettingsPasswordConfirmPopup(ClientService, passwordState);
+
+                var confirm = await ShowPopupAsync(popup);
+                if (confirm == ModalPopupResult.Primary && !string.IsNullOrEmpty(popup.Password))
                 {
-                    var popup = new SettingsPasswordConfirmPopup(ClientService, passwordState);
-
-                    var confirm = await ShowPopupAsync(popup);
-                    if (confirm == ModalPopupResult.Primary && !string.IsNullOrEmpty(popup.Password))
-                    {
-                        NavigationService.Navigate(typeof(SettingsPasswordPage), popup.Password);
-                    }
-                    else if (popup.RecoveryEmailAddressCodeInfo != null)
-                    {
-                        var emailCode = new SettingsPasswordEmailCodePopup(ClientService, popup.RecoveryEmailAddressCodeInfo, SettingsPasswordEmailCodeType.Recovery);
-
-                        if (ModalPopupResult.Primary == await ShowPopupAsync(emailCode))
-                        {
-                            ShowPopup(new SettingsPasswordDonePopup());
-                        }
-                    }
+                    NavigationService.Navigate(typeof(SettingsPasswordPage), popup.Password);
                 }
-                else if (passwordState.RecoveryEmailAddressCodeInfo != null)
+                else if (popup.RecoveryEmailAddressCodeInfo != null)
                 {
-                    var emailCode = new SettingsPasswordEmailCodePopup(ClientService, passwordState.RecoveryEmailAddressCodeInfo, SettingsPasswordEmailCodeType.Continue);
+                    var emailCode = new SettingsPasswordEmailCodePopup(ClientService, popup.RecoveryEmailAddressCodeInfo, SettingsPasswordEmailCodeType.Recovery);
 
-                    if (ModalPopupResult.Primary == await ShowPopupAsync(emailCode))
+                    var result = await ShowPopupAsync(emailCode);
+                    if (result == ModalPopupResult.Primary)
                     {
                         ShowPopup(new SettingsPasswordDonePopup());
                     }
                 }
-                else
-                {
-                    passwordState = await NavigationService.NavigateToPasswordSetupAsync();
-                }
-
-                HasPassword = passwordState == null
-                    ? SettingState.Unknown
-                    : passwordState.HasPassword ? SettingState.On : SettingState.Off;
             }
-        }
-
-        public void OpenAutoDelete()
-        {
-            NavigationService.Navigate(typeof(SettingsAutoDeletePage));
-        }
-
-        public async void ChangeEmail()
-        {
-            var response = await ClientService.SendAsync(new GetPasswordState());
-            if (response is PasswordState passwordState && passwordState.LoginEmailAddressPattern.Length > 0)
+            else if (passwordState.RecoveryEmailAddressCodeInfo != null)
             {
-                var block = new FormattedTextBlock
+                var emailCode = new SettingsPasswordEmailCodePopup(ClientService, passwordState.RecoveryEmailAddressCodeInfo, SettingsPasswordEmailCodeType.Continue);
+
+                var result = await ShowPopupAsync(emailCode);
+                if (result == ModalPopupResult.Primary)
                 {
-                    IsTextSelectionEnabled = false,
-                    TextWrapping = TextWrapping.NoWrap,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                    MaxLines = 1,
-                    FontSize = 20,
-                    AutoFontSize = false
-                };
-
-                block.SetText(ClientService, EmailAddressPattern);
-
-                var popup = new MessagePopup
-                {
-                    Title = block,
-                    Message = Strings.EmailLoginChangeMessage,
-                    PrimaryButtonText = Strings.ChangeEmail,
-                    SecondaryButtonText = Strings.Cancel
-                };
-
-                var confirm = await ShowPopupAsync(popup);
-                if (confirm == ModalPopupResult.Primary)
-                {
-                    var address = new SettingsLoginEmailAddressPopup(ClientService);
-
-                    var coconfirm = await ShowPopupAsync(address);
-                    if (coconfirm == ModalPopupResult.Primary)
-                    {
-                        ShowPopup(new SettingsLoginEmailCodePopup(ClientService, address.CodeInfo));
-                    }
+                    ShowPopup(new SettingsPasswordDonePopup());
                 }
             }
             else
             {
-                HasEmailAddress = false;
-                EmailAddressPattern = UpdateEmailAddressPattern(string.Empty);
+                passwordState = await NavigationService.NavigateToPasswordSetupAsync();
+            }
+
+            SetHasPassword(passwordState == null
+                ? SettingState.Unknown
+                : passwordState.HasPassword ? SettingState.On : SettingState.Off);
+        }
+
+        private void OpenAutoDelete()
+        {
+            NavigationService.Navigate(typeof(SettingsAutoDeletePage));
+        }
+
+        private async void ChangeEmail()
+        {
+            var response = await ClientService.SendAsync(new GetPasswordState());
+            if (response is not PasswordState passwordState || passwordState.LoginEmailAddressPattern.Length == 0)
+            {
+                SetEmailAddress(string.Empty);
+                return;
+            }
+
+            var block = new FormattedTextBlock
+            {
+                IsTextSelectionEnabled = false,
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxLines = 1,
+                FontSize = 20,
+                AutoFontSize = false
+            };
+
+            block.SetText(ClientService, _emailAddress);
+
+            var popup = new MessagePopup
+            {
+                Title = block,
+                Message = Strings.EmailLoginChangeMessage,
+                PrimaryButtonText = Strings.ChangeEmail,
+                SecondaryButtonText = Strings.Cancel
+            };
+
+            var confirm = await ShowPopupAsync(popup);
+            if (confirm != ModalPopupResult.Primary)
+            {
+                return;
+            }
+
+            var address = new SettingsLoginEmailAddressPopup(ClientService);
+
+            var coconfirm = await ShowPopupAsync(address);
+            if (coconfirm == ModalPopupResult.Primary)
+            {
+                ShowPopup(new SettingsLoginEmailCodePopup(ClientService, address.CodeInfo));
             }
         }
 
-        public void ArchiveSettings()
+        private void ArchiveSettings()
         {
             ShowPopup(new SettingsArchivePopup(ClientService));
         }
 
-        public async void ClearPayments()
+        private async void ClearPayments()
         {
-            var dialog = new ModalPopup();
-            var stack = new StackPanel();
-            var checkShipping = new CheckBox { Content = Strings.PrivacyClearShipping, IsChecked = true };
-            var checkPayment = new CheckBox { Content = Strings.PrivacyClearPayment, IsChecked = true };
+            var popup = new ClearPaymentsPopup();
 
-            var toggle = new RoutedEventHandler((s, args) =>
+            var confirm = await ShowPopupAsync(popup);
+            if (confirm != ModalPopupResult.Primary)
             {
-                dialog.IsPrimaryButtonEnabled = checkShipping.IsChecked == true || checkPayment.IsChecked == true;
-            });
+                return;
+            }
 
-            checkShipping.Checked += toggle;
-            checkShipping.Unchecked += toggle;
-            checkPayment.Checked += toggle;
-            checkPayment.Unchecked += toggle;
-
-            stack.Children.Add(checkShipping);
-            stack.Children.Add(checkPayment);
-
-            dialog.Title = Strings.PrivacyPayments;
-            dialog.Content = stack;
-            dialog.Padding = new Thickness(24, 24, 24, 18);
-            dialog.PrimaryButtonText = Strings.ClearButton;
-            dialog.SecondaryButtonText = Strings.Cancel;
-
-            var confirm = await ShowPopupAsync(dialog);
-            if (confirm == ModalPopupResult.Primary)
+            if (popup.Shipping)
             {
-                var info = checkShipping.IsChecked == true;
-                var credential = checkPayment.IsChecked == true;
+                ClientService.Send(new DeleteSavedOrderInfo());
+            }
 
-                if (info)
-                {
-                    ClientService.Send(new DeleteSavedOrderInfo());
-                }
-
-                if (credential)
-                {
-                    ClientService.Send(new DeleteSavedCredentials());
-                }
+            if (popup.Payment)
+            {
+                ClientService.Send(new DeleteSavedCredentials());
             }
         }
 
-        public void OpenWebSessions()
+        private void OpenWebSessions()
         {
             NavigationService.Navigate(typeof(SettingsWebSessionsPage));
         }
 
-        public void OpenBlockedUsers()
+        private void OpenBlockedUsers()
         {
             NavigationService.Navigate(typeof(SettingsBlockedChatsPage));
         }
 
-        public void OpenShowPhone()
+        #endregion
+
+        protected override void OnOpened()
         {
-            NavigationService.Navigate(typeof(SettingsPrivacyPhonePage));
+            foreach (var rule in _rules)
+            {
+                rule.Source.PropertyChanged += OnRuleChanged;
+            }
         }
 
-        public void OpenStatusTimestamp()
+        protected override void OnClosing()
         {
-            NavigationService.Navigate(typeof(SettingsPrivacyShowStatusPage));
+            foreach (var rule in _rules)
+            {
+                rule.Source.PropertyChanged -= OnRuleChanged;
+            }
         }
 
-        public void OpenProfilePhoto()
+        // The rules' badges arrive after the page has opened.
+        private void OnRuleChanged(object sender, PropertyChangedEventArgs e)
         {
-            NavigationService.Navigate(typeof(SettingsPrivacyShowPhotoPage));
+            if (e.PropertyName == nameof(SettingsPrivacyRule.Badge))
+            {
+                Update(nameof(Rules));
+            }
         }
 
-        public void OpenBio()
+        // What to clear, both chosen at first; clearing needs one.
+        private sealed partial class ClearPaymentsPopup : ModalPopup
         {
-            NavigationService.Navigate(typeof(SettingsPrivacyShowBioPage));
-        }
+            private readonly CheckBox _shipping = new() { Content = Strings.PrivacyClearShipping, IsChecked = true };
+            private readonly CheckBox _payment = new() { Content = Strings.PrivacyClearPayment, IsChecked = true };
 
-        public void OpenBirthdate()
-        {
-            NavigationService.Navigate(typeof(SettingsPrivacyShowBirthdatePage));
-        }
+            public ClearPaymentsPopup()
+            {
+                var stack = new StackPanel();
+                stack.Children.Add(_shipping);
+                stack.Children.Add(_payment);
 
-        public void OpenProfileAudio()
-        {
-            NavigationService.Navigate(typeof(SettingsPrivacyShowProfileAudioPage));
-        }
+                _shipping.Checked += OnToggled;
+                _shipping.Unchecked += OnToggled;
+                _payment.Checked += OnToggled;
+                _payment.Unchecked += OnToggled;
 
-        public void OpenGifts()
-        {
-            NavigationService.Navigate(typeof(SettingsPrivacyAutosaveGiftsPage));
-        }
+                Title = Strings.PrivacyPayments;
+                Content = stack;
+                Padding = new Thickness(24, 24, 24, 18);
+                PrimaryButtonText = Strings.ClearButton;
+                SecondaryButtonText = Strings.Cancel;
+            }
 
-        public void OpenForwards()
-        {
-            NavigationService.Navigate(typeof(SettingsPrivacyShowForwardedPage));
-        }
+            public bool Shipping => _shipping.IsChecked == true;
 
-        public void OpenPhoneCall()
-        {
-            NavigationService.Navigate(typeof(SettingsPrivacyAllowCallsPage));
-        }
+            public bool Payment => _payment.IsChecked == true;
 
-        public void OpenChatInvite()
-        {
-            NavigationService.Navigate(typeof(SettingsPrivacyAllowChatInvitesPage));
-        }
-
-        public void OpenVoiceMessages()
-        {
-            NavigationService.Navigate(typeof(SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage));
-        }
-
-        public void OpenMessages()
-        {
-            NavigationService.Navigate(typeof(SettingsPrivacyNewChatPage));
+            private void OnToggled(object sender, RoutedEventArgs e)
+            {
+                IsPrimaryButtonEnabled = Shipping || Payment;
+            }
         }
     }
 }
