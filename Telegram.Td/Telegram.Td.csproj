@@ -1,0 +1,44 @@
+﻿<!--
+  The TDLib API types, generated from td_api.tl, and the JSON client they are parsed by. A project of
+  their own so that every source generator in the app sees them: one generator never sees another's
+  output, so Loom's could not see the schema while the app compiled it.
+
+  netstandard2.0 is what Telegram.csproj takes, and .NET Native compiles it with the app; the WinUI
+  app takes net11.0.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net11.0</TargetFrameworks>
+    <LangVersion>14.0</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Telegram</RootNamespace>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- The same parsers as both apps: Client.cs reads these constants and calls what was generated. -->
+  <PropertyGroup>
+    <TdParsers>Pointer</TdParsers>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TdParsers)' != 'Pointer'">
+    <DefineConstants>$(DefineConstants);TD_READER_PARSER</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TdParsers)' != 'Reader'">
+    <DefineConstants>$(DefineConstants);TD_POINTER_PARSER</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="TdParsers" />
+    <AdditionalFiles Include="..\Libraries\tdjson\td_api.tl" />
+    <ProjectReference Include="..\Telegram.Generators\Telegram.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <InternalsVisibleTo Include="Telegram" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="PolySharp" Version="1.16.0" PrivateAssets="all" />
+    <PackageReference Include="System.Memory" Version="4.6.3" />
+    <PackageReference Include="System.Text.Json" Version="10.0.10" />
+    <PackageReference Include="Microsoft.Bcl.HashCode" Version="6.0.0" />
+  </ItemGroup>
+
+</Project>

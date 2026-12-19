@@ -92,8 +92,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Telegram\Td\ClientJson.cs" Link="Linked\ClientJson.cs" />
-    <Compile Include="..\Telegram\Common\ArrayPoolBufferWriter.cs" Link="Linked\ArrayPoolBufferWriter.cs" />
+    <Compile Include="..\Telegram.Td\ClientJson.cs" Link="Linked\ClientJson.cs" />
+    <Compile Include="..\Telegram.Td\ArrayPoolBufferWriter.cs" Link="Linked\ArrayPoolBufferWriter.cs" />
     <Compile Include="..\Telegram.Benchmarks\AltParsers.g.cs" Link="Linked\AltParsers.g.cs" />
     <Compile Include="..\Telegram.Benchmarks\Bridge.cs" Link="Linked\Bridge.cs" />
     <Compile Include="..\Telegram.Benchmarks\Corpus.cs" Link="Linked\Corpus.cs" />
@@ -101,8 +101,8 @@
     <Compile Include="..\Telegram.Benchmarks\NativeTd.cs" Link="Linked\NativeTd.cs" />
     <Compile Include="..\Telegram.Benchmarks\Suite.cs" Link="Linked\Suite.cs" />
     <Compile Include="..\Telegram.Benchmarks\Validation.cs" Link="Linked\Validation.cs" />
-    <Compile Include="..\Telegram\Td\TdJsonReader.cs" Link="Linked\TdJsonReader.cs" />
-    <Compile Include="..\Telegram\Td\PtrClientJson.cs" Link="Linked\PtrClientJson.cs" />
+    <Compile Include="..\Telegram.Td\TdJsonReader.cs" Link="Linked\TdJsonReader.cs" />
+    <Compile Include="..\Telegram.Td\PtrClientJson.cs" Link="Linked\PtrClientJson.cs" />
     <Compile Include="..\Telegram.Benchmarks\Json\PointerParsers.cs" Link="Linked\PointerParsers.cs" />
     <Compile Include="..\Telegram.Benchmarks\Support.cs" Link="Linked\Support.cs" />
     <Compile Include="..\Telegram.Benchmarks\Uwp\UwpHost.cs" Link="Linked\UwpHost.cs" />

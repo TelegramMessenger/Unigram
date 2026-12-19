@@ -206,7 +206,6 @@
     <Compile Include="Collections\SearchEmojiCollection.cs" />
     <Compile Include="Collections\SynchronizedList.cs" />
     <Compile Include="Common\ActiveTime.cs" />
-    <Compile Include="Common\ArrayPoolBufferWriter.cs" />
     <Compile Include="Common\AutomaticDragHelper.cs" />
     <Compile Include="Common\BezierPoint.cs" />
     <Compile Include="Controls\Cells\BaseThemeCell.xaml.cs">
@@ -603,7 +602,6 @@
     <Compile Include="Streams\MediaRange.cs" />
     <Compile Include="Streams\RemoteFilePrefetch.cs" />
     <Compile Include="Streams\RemoteRendition.cs" />
-    <Compile Include="Td\Api\FormattedText.cs" />
     <Compile Include="Td\Api\FormattedTextBuilder.cs" />
     <Compile Include="Td\Api\TonWalletTransactionStatePending.cs" />
     <Compile Include="Td\Api\InlineKeyboardButtonTypeSuggestionApprove.cs" />
@@ -867,11 +865,7 @@
     <Compile Include="Td\Api\UpdatePaymentCompleted.cs" />
     <Compile Include="Td\Api\UpdateTextRecognition.cs" />
     <Compile Include="Td\Client.cs" />
-    <Compile Include="Td\ClientJson.cs" />
     <Compile Include="Td\MockClient.cs" />
-    <Compile Include="Td\PtrClientJson.cs" />
-    <Compile Include="Td\TdJsonReader.cs" />
-    <Compile Include="Td\Vector.cs" />
     <Compile Include="Td\Api\UpdateChatMember.cs" />
     <Compile Include="ViewModels\Business\BusinessFeatureViewModelBase.cs" />
     <Compile Include="ViewModels\Business\BusinessLocationViewModel.cs" />
@@ -5532,6 +5526,9 @@
       <Project>{b273f18c-527e-44e0-9f1c-1d6c5f932824}</Project>
       <Name>Telegram.Generators</Name>
     </ProjectReference>
+    <ProjectReference Include="..\Telegram.Td\Telegram.Td.csproj">
+      <Name>Telegram.Td</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Telegram.Native.Calls\Telegram.Native.Calls.vcxproj">
       <Project>{fdd3c45d-4cff-4a90-8fef-16ca70ab00be}</Project>
       <Name>Telegram.Native.Calls</Name>
@@ -5597,7 +5594,6 @@
   <Import Project="..\Libraries\loom\Loom.targets" />
   <ItemGroup>
     <CompilerVisibleProperty Include="TdParsers" />
-    <AdditionalFiles Include="$(ProjectDir)\..\Libraries\tdjson\td_api.tl" />
     <AdditionalFiles Include="$(ProjectDir)\Strings\en\Resources.xml" LoomStrings="true" />
     <ReferenceCopyLocalPaths Include="$(ProjectDir)\..\Libraries\tdjson\$(TelegramVcpkgTriplet)\tdjson.dll" />
     <!-- tdjson comes in as a copy-local path rather than a Reference, so RAR never runs its
