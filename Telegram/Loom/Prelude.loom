@@ -1,13 +1,23 @@
-component Section(header = "", footer = "") {
+component Section(header = "", footer = "", headerText = "", footerText = "", footerSpans = []) {
     VStack(alignment: .leading, spacing: 0) {
-        if header != "" { Text(l10n(header)).font(.subtitle).padding(bottom: 8) }
+        if header != "" || headerText != "" { Text(headerText != "" ? headerText : l10n(header)).font(.subtitle).padding(bottom: 8) }
         VStack(spacing: 3) { content }.fillWidth()
-        if footer != "" { Text(l10n(footer)).font(.caption).color(.secondary).padding(top: 8) }
+        if !isEmpty(footerSpans) {
+            Text(spans: footerSpans).font(.caption).color(.secondary).padding(top: 8)
+        } else {
+            if footer != "" || footerText != "" { Text(footerText != "" ? footerText : l10n(footer)).font(.caption).color(.secondary).padding(top: 8) }
+        }
     }.padding(top: 16)
 }
 
-component SettingsRow(enabled = true) {
-    HStack(spacing: 0) { content }.padding(1).fillWidth().frame(minHeight: 48).background(.card).hoverColor(.cardOver).pressColor(.cardPressed).cornerRadius(4).border(.cardLine, width: 1, background: .inner).hoverBorder(.cardLineOver).pressBorder(.cardLinePressed).colorAnimation(duration: 0.083).disabled(!enabled)
+component SettingsPage {
+    VStack {
+        VStack(spacing: 16) { content }.padding(top: 64, bottom: 32, h: 24).maxWidth(1048)
+    }.fillWidth()
+}
+
+component SettingsRow(enabled = true, squareBottom = false) {
+    HStack(spacing: 0) { content }.padding(1).fillWidth().frame(minHeight: 48).background(.card).hoverColor(.cardOver).pressColor(.cardPressed).cornerRadius(4).cornerRadius(bottomLeading: squareBottom ? 0 : 4, bottomTrailing: squareBottom ? 0 : 4).border(.cardLine, width: 1, background: .inner).hoverBorder(.cardLineOver).pressBorder(.cardLinePressed).colorAnimation(duration: 0.083).disabled(!enabled)
 }
 
 component SettingsText(title, description = "", tint = .text, enabled = true) {
@@ -17,17 +27,49 @@ component SettingsText(title, description = "", tint = .text, enabled = true) {
     }.padding(top: 11, bottom: 12, trailing: 12)
 }
 
-component SettingsButton(title, icon = "", description = "", badge = "", tint = .text, chevron = true, enabled = true) {
+component SettingsButton(title, icon = "", description = "", badge = "", badgeSpans = [], premium = false, tint = .text, chevron = true, chevronIcon = "ChevronRight16", enabled = true, squareBottom = false) {
+    SettingsRow(enabled: enabled, squareBottom: squareBottom) {
+        HStack(spacing: 0) {
+            slot leading {
+                if icon != "" {
+                    HStack { Image(icon).foreground(enabled ? tint : .disabled).frame(width: 24, height: 24) }.padding(leading: 16, trailing: 18)
+                } else {
+                    Rect().frame(width: 16, height: 1)
+                }
+            }
+            SettingsText(title: title, description: description, tint: tint, enabled: enabled)
+            if premium { Image("Premium16").foreground(.accent).margin(leading: -8, trailing: 12) }
+            Spacer()
+            slot trailing {
+                for shown in badge != "" ? [badge] : [] key shown {
+                    Text(shown).color(.secondary).lineLimit(1).padding(leading: 8, top: 1, trailing: chevron ? 12 : 16, bottom: 2).transition("slideBottomFade@6/0.167/easeOut|none")
+                }
+                if !isEmpty(badgeSpans) { Text(spans: badgeSpans).color(.secondary).lineLimit(1).revealsSpoilers(false).padding(leading: 8, top: 1, trailing: chevron ? 12 : 16, bottom: 2) }
+            }
+            if chevron { Image(chevronIcon).foreground(enabled ? .text : .disabled).padding(trailing: 16) }
+        }.fillWidth()
+    }
+}
+
+component SettingsExpander(title, expanded, icon = "", description = "", badge = "", enabled = true) {
+    VStack(spacing: 0) {
+        SettingsButton(title: title, icon: icon, description: description, badge: badge, chevronIcon: expanded ? "ChevronUp16" : "ChevronDown16", enabled: enabled, squareBottom: expanded).onTap { withAnimation(0.167) { expanded = !expanded } }
+        if expanded {
+            VStack(alignment: .leading, spacing: 0) { content }.padding(leading: 16).fillWidth().background(.card).border(.cardLine, leading: 1, trailing: 1, bottom: 1).cornerRadius(topLeading: 0, topTrailing: 0, bottomLeading: 4, bottomTrailing: 4).clip().transition("slideTopFade@44/0.167/easeOut|slideTopFade@44/0.167/easeOut")
+        }
+    }
+}
+
+component SettingsComboBox(title, titles, chosen, icon = "", enabled = true) {
     SettingsRow(enabled: enabled) {
         if icon != "" {
-            HStack { Text(icon).font(.icon).color(enabled ? tint : .disabled).frame(width: 24, height: 24) }.padding(leading: 16, trailing: 18)
+            HStack { Image(icon).foreground(enabled ? .text : .disabled).frame(width: 24, height: 24) }.padding(leading: 16, trailing: 18)
         } else {
             Rect().frame(width: 16, height: 1)
         }
-        SettingsText(title: title, description: description, tint: tint, enabled: enabled)
+        SettingsText(title: title, enabled: enabled)
         Spacer()
-        if badge != "" { Text(badge).color(.secondary).lineLimit(1).padding(leading: 8, top: 1, trailing: chevron ? 12 : 16, bottom: 2) }
-        if chevron { Text(icon("ChevronRight16")).font(.iconSmall).color(enabled ? .text : .disabled).padding(trailing: 16) }
+        ComboBox(titles: titles, binding: chosen).margin(leading: 8, top: 1, trailing: 16, bottom: 2)
     }
 }
 
@@ -35,24 +77,34 @@ component SettingsCheckBox(title, isOn, description = "", enabled = true) {
     SettingsCheckBoxItem(title: title, selected: isOn, description: description, enabled: enabled).onTap { isOn = !isOn }
 }
 
-component SettingsCheckBoxItem(title, selected, description = "", enabled = true) {
+component SettingsCheckBoxItem(title, selected, description = "", enabled = true, locked = false, chevron = false) {
     SettingsRow(enabled: enabled) {
-        CheckBox(value: selected).padding(leading: 18, trailing: 20)
+        if locked {
+            HStack { Image("LockClosed16").foreground(.accentText).frame(width: 16, height: 16) }.padding(2).background(.accent).cornerRadius(4).padding(leading: 18, trailing: 20)
+        } else {
+            CheckBox(value: selected).padding(leading: 18, trailing: 20)
+        }
         SettingsText(title: title, description: description, enabled: enabled)
         Spacer()
+        if chevron { Image("ChevronRight16").foreground(enabled ? .text : .disabled).padding(trailing: 16) }
     }
 }
 
-component SettingsRadioButton(title, selected, description = "", enabled = true) {
+component SettingsRadioButton(title, selected, description = "", enabled = true, locked = false, chevron = false) {
     SettingsRow(enabled: enabled) {
-        RadioButton(value: selected).padding(leading: 18, trailing: 20)
+        if locked {
+            Image("").foreground(.secondary).frame(width: 20, height: 20).padding(leading: 18, trailing: 20)
+        } else {
+            RadioButton(value: selected).padding(leading: 18, trailing: 20)
+        }
         SettingsText(title: title, description: description, enabled: enabled)
         Spacer()
+        if chevron { Image("ChevronRight16").foreground(enabled ? .text : .disabled).padding(trailing: 16) }
     }
 }
 
 component Badge(name) {
-    Text(icon(name)).font(.iconSmall).color(.accent).padding(leading: 4)
+    Image(name).foreground(.accent).padding(leading: 4)
 }
 
 component ProfilePicture(chat = 0, user = 0, community = 0, size = 36) {
@@ -113,4 +165,22 @@ component ProfileCell(title, subtitle = "", chat = 0, user = 0, community = 0, f
         }.fillWidth()
         content
     }.padding(h: 12).fillWidth()
+}
+
+
+component PrivacyChoices(value, everybody = "LastSeenEverybody", contacts = "LastSeenContacts", nobody = "LastSeenNobody", lockedContacts = false, lockedNobody = false, showNobody = true) {
+    SettingsRadioButton(title: l10n(everybody), selected: value == .AllowAll).onTap { value = .AllowAll }
+    SettingsRadioButton(title: l10n(contacts), selected: !lockedContacts && value == .AllowContacts, locked: lockedContacts, chevron: lockedContacts).onTap { if lockedContacts { emit("unlock") } else { value = .AllowContacts } }
+    if showNobody {
+        SettingsRadioButton(title: l10n(nobody), selected: !lockedNobody && value == .DisallowAll, locked: lockedNobody, chevron: lockedNobody).onTap { if lockedNobody { emit("unlock") } else { value = .DisallowAll } }
+    }
+}
+
+component PrivacyExceptions(value, allowedBadge, restrictedBadge, always = "AlwaysShareWith", never = "NeverShareWith") {
+    if value != .AllowAll {
+        SettingsButton(title: l10n(always), icon: "AddCircle", badge: allowedBadge, chevron: false).onTap { emit("always") }
+    }
+    if value != .DisallowAll {
+        SettingsButton(title: l10n(never), icon: "SubtractCircle", badge: restrictedBadge, chevron: false).onTap { emit("never") }
+    }
 }

@@ -7,6 +7,7 @@
 
 using Telegram.Common;
 using Telegram.Navigation;
+using Telegram.Navigation.Services;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
@@ -53,7 +54,7 @@ namespace Telegram.Controls
                     }
                 }
 
-                if (page.DataContext is ViewModelBase viewModel && viewModel.NavigationService.CanGoBack)
+                if (page.DataContext is INavigable viewModel && viewModel.NavigationService is { CanGoBack: true })
                 {
                     viewModel.NavigationService.GoBack();
                     return;

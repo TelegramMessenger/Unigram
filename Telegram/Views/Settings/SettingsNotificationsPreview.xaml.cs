@@ -6,7 +6,6 @@
 //
 
 using Telegram.Td.Api;
-using Telegram.ViewModels.Settings;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
@@ -14,14 +13,14 @@ namespace Telegram.Views.Settings
 {
     public sealed partial class SettingsNotificationsPreview : UserControl
     {
-        public SettingsNotificationsViewModel ViewModel { get; private set; }
+        public SettingsNotificationsView ViewModel { get; private set; }
 
         public SettingsNotificationsPreview()
         {
             InitializeComponent();
         }
 
-        public void Update(SettingsNotificationsViewModel viewModel)
+        public void Update(SettingsNotificationsView viewModel)
         {
             ViewModel = viewModel;
             Bindings.Update();

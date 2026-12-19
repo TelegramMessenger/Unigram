@@ -5,6 +5,8 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+using Loom;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -17,96 +19,107 @@ using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.Views.Popups;
+using Windows.Foundation;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
-    public partial class SettingsNotificationsExceptionsViewModel : MultiViewModelBase
+    [LoomPage("SettingsNotificationsExceptionsView.loom")]
+    public sealed unsafe partial class SettingsNotificationsExceptionsView : LoomPageBase<SettingsNotificationsExceptionsView>
     {
-        public SettingsNotificationsExceptionsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+        private SettingsNotificationsScope _scope;
+        private IncrementalCollection<Chat> _items;
+        private LoomChats _chats;
+
+        public SettingsNotificationsExceptionsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
         }
 
+        // Before the host opens the page, which reads the scope's title and rows.
         protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
         {
             if (parameter is SettingsNotificationsExceptionsScope scope)
             {
-                switch (scope)
+                _scope = scope switch
                 {
-                    case SettingsNotificationsExceptionsScope.PrivateChats:
-                        Scope = new SettingsNotificationsScope(ClientService, new NotificationSettingsScopePrivateChats(), Strings.NotificationsPrivateChats, Icons.Person);
-                        Items = new ItemsCollection(ClientService, new NotificationSettingsScopePrivateChats());
-                        break;
-                    case SettingsNotificationsExceptionsScope.GroupChats:
-                        Scope = new SettingsNotificationsScope(ClientService, new NotificationSettingsScopeGroupChats(), Strings.NotificationsGroups, Icons.People);
-                        Items = new ItemsCollection(ClientService, new NotificationSettingsScopeGroupChats());
-                        break;
-                    case SettingsNotificationsExceptionsScope.ChannelChats:
-                        Scope = new SettingsNotificationsScope(ClientService, new NotificationSettingsScopeChannelChats(), Strings.NotificationsChannels, Icons.Megaphone);
-                        Items = new ItemsCollection(ClientService, new NotificationSettingsScopeChannelChats());
-                        break;
-                }
+                    SettingsNotificationsExceptionsScope.GroupChats => new SettingsNotificationsScope(ClientService, new NotificationSettingsScopeGroupChats(), scope, Strings.NotificationsGroups, Icons.People),
+                    SettingsNotificationsExceptionsScope.ChannelChats => new SettingsNotificationsScope(ClientService, new NotificationSettingsScopeChannelChats(), scope, Strings.NotificationsChannels, Icons.Megaphone),
+                    _ => new SettingsNotificationsScope(ClientService, new NotificationSettingsScopePrivateChats(), scope, Strings.NotificationsPrivateChats, Icons.Person),
+                };
 
-                RaisePropertyChanged(nameof(Scope));
-                RaisePropertyChanged(nameof(Items));
-
-                Children.Clear();
-                Children.Add(Scope);
+                var loader = new ExceptionsLoader(ClientService, _scope.NotificationScope);
+                _items = loader.Items = new IncrementalCollection<Chat>(loader);
             }
 
-            if (Scope != null)
-            {
-                return Scope.NavigatedToAsync(parameter, mode, state);
-            }
-
-            return Task.CompletedTask;
+            return _scope?.LoadAsync() ?? Task.CompletedTask;
         }
 
-        public SettingsNotificationsScope Scope { get; private set; }
+        public string Title => _scope?.Title;
 
-        public ItemsCollection Items { get; private set; }
+        private bool Alert => _scope.Alert;
 
-        public partial class ItemsCollection : IncrementalCollection<Chat>
+        private bool Preview
         {
-            private readonly IClientService _clientService;
-            private readonly NotificationSettingsScope _scope;
-
-            public ItemsCollection(IClientService clientService, NotificationSettingsScope scope)
+            get => _scope.Preview;
+            set
             {
-                _clientService = clientService;
-                _scope = scope;
+                _scope.Preview = value;
+                _scope.Save();
+            }
+        }
+
+        private string SoundTitle => _scope.SoundTitle;
+
+        private LoomChats Chats => _chats;
+
+        private string Description(LoomChat row) => GetDescription(ClientService, row.Chat);
+
+        // The page can't say what type its pointer's position is.
+        private void ToggleAlert(LoomValue x, LoomValue y)
+        {
+            CreateAlertMenu()?.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+        }
+
+        private void Open(long chatId)
+        {
+            ShowPopup(new ChatNotificationsPopup(), chatId);
+        }
+
+        private void Menu(long chatId, LoomValue x, LoomValue y)
+        {
+            var chat = ClientService.GetChat(chatId);
+            if (chat == null)
+            {
+                return;
             }
 
-            // One response covers the scope, so there is never a second page.
-            protected override async Task<IncrementalLoadResult> OnLoadMoreItemsAsync(uint count)
-            {
-                var totalCount = 0u;
+            var flyout = new MenuFlyout();
+            flyout.CreateFlyoutItem(Remove, chat, Strings.Delete, Icons.Delete, destructive: true);
+            flyout.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+        }
 
-                var response = await _clientService.SendAsync(new GetChatNotificationSettingsExceptions(_scope, false));
-                if (response is Telegram.Td.Api.Chats chats)
-                {
-                    foreach (var chat in _clientService.GetChats(chats.ChatIds))
-                    {
-                        if (_clientService.TryGetUser(chat.Id, out User user))
-                        {
-                            if (user.Type is not UserTypeDeleted)
-                            {
-                                Add(chat);
-                                totalCount++;
-                            }
-                        }
-                        else
-                        {
-                            Add(chat);
-                        }
-                    }
-                }
+        // Made on every open, since closing disposes it.
+        protected override void OnOpened()
+        {
+            _chats = new LoomChats(ClientService, Aggregator, _items);
+            _scope.PropertyChanged += OnScopeChanged;
 
+            Aggregator.Subscribe<UpdateChatNotificationSettings>(this, Handle);
 
-                return new IncrementalLoadResult(totalCount, false);
-            }
+            // One request has every row.
+            _ = _items.LoadMoreItemsAsync(0);
+        }
+
+        protected override void OnClosing()
+        {
+            _scope.PropertyChanged -= OnScopeChanged;
+
+            Aggregator.Unsubscribe(this);
+
+            _chats.Dispose();
+            _chats = null;
         }
 
         // What an exception changes, as its row says it.
@@ -145,36 +158,27 @@ namespace Telegram.ViewModels.Settings
         }
 
         // Null when the scope was muted, which turning it on takes no choice for.
-        public MenuFlyout CreateAlertMenu()
+        private MenuFlyout CreateAlertMenu()
         {
-            if (!Scope.Alert)
+            if (!_scope.Alert)
             {
-                Scope.Alert = true;
-                Scope.Save();
+                _scope.Alert = true;
+                _scope.Save();
                 return null;
             }
 
             var flyout = new MenuFlyout();
-
-            //if (muted is false)
-            //{
-            //    var silent = chat.DefaultDisableNotification;
-            //    flyout.CreateFlyoutItem(true, () => { },
-            //        silent ? Strings.SoundOn : Strings.SoundOff,
-            //        silent ? Icons.MusicNote2 : Icons.MusicNoteOff2);
-            //}
-
             flyout.CreateFlyoutItem<int?>(MuteFor, 60 * 60, Strings.MuteFor1h, Icons.ClockAlarmHour);
             flyout.CreateFlyoutItem<int?>(MuteFor, null, Strings.MuteForPopup, Icons.AlertSnooze);
             flyout.CreateFlyoutItem(Mute, Strings.MuteNotifications, Icons.SpeakerOff, destructive: true);
             return flyout;
         }
 
-        public async void ChooseSound()
+        private async void ChooseSound()
         {
             var tsc = new TaskCompletionSource<object>();
 
-            var confirm = await ShowPopupAsync(new ChooseSoundPopup(tsc), Scope.SoundId);
+            var confirm = await ShowPopupAsync(new ChooseSoundPopup(tsc), _scope.SoundId);
             if (confirm != ModalPopupResult.Primary)
             {
                 return;
@@ -183,14 +187,14 @@ namespace Telegram.ViewModels.Settings
             var selected = await tsc.Task;
             if (selected is NotificationSound sound)
             {
-                Scope.SoundId = sound.Id;
-                Scope.Save();
+                _scope.SoundId = sound.Id;
+                _scope.Save();
             }
         }
 
-        public void Remove(Chat chat)
+        private void Remove(Chat chat)
         {
-            Items.Remove(chat);
+            _items.Remove(chat);
 
             ClientService.Send(new SetChatNotificationSettings(chat.Id, new ChatNotificationSettings
             {
@@ -202,30 +206,24 @@ namespace Telegram.ViewModels.Settings
             }));
         }
 
-        public void Mute()
+        private void Mute()
         {
-            Scope.Alert = false;
-            Scope.Save();
+            _scope.Alert = false;
+            _scope.Save();
         }
 
-        public void Unmute()
-        {
-            Scope.Alert = true;
-            Scope.Save();
-        }
-
-        public async void MuteFor(int? value)
+        private async void MuteFor(int? value)
         {
             if (value is int update)
             {
-                Scope.MuteFor = update;
-                Scope.Save();
+                _scope.MuteFor = update;
+                _scope.Save();
 
                 ShowToast(Strings.NotificationsUnmutedHint, ToastPopupIcon.Unmute);
             }
             else
             {
-                var popup = new ChatMutePopup(Scope.MuteFor);
+                var popup = new ChatMutePopup(_scope.MuteFor);
 
                 var confirm = await ShowPopupAsync(popup);
                 if (confirm != ModalPopupResult.Primary)
@@ -233,25 +231,84 @@ namespace Telegram.ViewModels.Settings
                     return;
                 }
 
-                if (Scope.MuteFor != popup.Value)
+                if (_scope.MuteFor != popup.Value)
                 {
-                    Scope.MuteFor = popup.Value;
-                    Scope.Save();
+                    _scope.MuteFor = popup.Value;
+                    _scope.Save();
 
                     ShowToast(string.Format(Strings.NotificationsMutedForHint, Locale.FormatMuteFor(popup.Value)), ToastPopupIcon.MuteFor);
                 }
             }
         }
 
-        public async void RemoveAll()
+        private async void RemoveAll()
         {
             var confirm = await ShowPopupAsync(Strings.NotificationsDeleteAllExceptionAlert, Strings.NotificationsDeleteAllExceptionTitle, Strings.Delete, Strings.Cancel, destructive: true);
             if (confirm == ModalPopupResult.Primary)
             {
-                foreach (var chat in Items.ToList())
+                foreach (var chat in _items.ToList())
                 {
                     Remove(chat);
                 }
+            }
+        }
+
+        // One response covers the scope, so there is never a second page.
+        private sealed class ExceptionsLoader : IIncrementalCollectionOwner
+        {
+            private readonly IClientService _clientService;
+            private readonly NotificationSettingsScope _scope;
+
+            public ExceptionsLoader(IClientService clientService, NotificationSettingsScope scope)
+            {
+                _clientService = clientService;
+                _scope = scope;
+            }
+
+            public IncrementalCollection<Chat> Items { get; set; }
+
+            public async Task<IncrementalLoadResult> LoadMoreItemsAsync(uint count)
+            {
+                var totalCount = 0u;
+
+                var response = await _clientService.SendAsync(new GetChatNotificationSettingsExceptions(_scope, false));
+                if (response is Telegram.Td.Api.Chats chats)
+                {
+                    foreach (var chat in _clientService.GetChats(chats.ChatIds))
+                    {
+                        if (_clientService.TryGetUser(chat.Id, out User user) && user.Type is UserTypeDeleted)
+                        {
+                            continue;
+                        }
+
+                        Items.Add(chat);
+                        totalCount++;
+                    }
+                }
+
+                return new IncrementalLoadResult(totalCount, false);
+            }
+        }
+
+        // From TDLib's thread.
+        private void Handle(UpdateChatNotificationSettings update)
+        {
+            _chats.Refresh(update.ChatId);
+        }
+
+        private void OnScopeChanged(object sender, PropertyChangedEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(SettingsNotificationsScope.Alert):
+                    Update(nameof(Alert));
+                    break;
+                case nameof(SettingsNotificationsScope.Preview):
+                    Update(nameof(Preview));
+                    break;
+                case nameof(SettingsNotificationsScope.SoundTitle):
+                    Update(nameof(SoundTitle));
+                    break;
             }
         }
     }

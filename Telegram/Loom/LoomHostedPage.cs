@@ -16,6 +16,7 @@ using Telegram.Navigation.Services;
 using Telegram.Services;
 using Windows.UI.Composition;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
 
 namespace Telegram.Views
 {
@@ -41,7 +42,9 @@ namespace Telegram.Views
             ActualThemeChanged += OnActualThemeChanged;
         }
 
-        protected abstract LoomView CreateView();
+        // The page's class, made once for this page from the session's services. Navigation keeps
+        // it as the DataContext, as it keeps a view model.
+        protected abstract LoomView CreateView(ISession session);
 
         private StickyHeader _header;
 
@@ -58,8 +61,35 @@ namespace Telegram.Views
             });
         }
 
+        private Button _action;
+
+        // The accent button in the page's header, Done or Save, hidden until ShowAction. Call it from
+        // the constructor: the header takes Action when the page is navigated to, and never again.
+        protected void UseAction(string text)
+        {
+            _action = new Button
+            {
+                Content = text,
+                Style = BootStrapper.Current.Resources["AccentButtonStyle"] as Style,
+                Visibility = Visibility.Collapsed
+            };
+
+            _action.Click += OnActionClick;
+            Action = _action;
+        }
+
+        internal void ShowAction(bool visible)
+        {
+            _action?.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void OnActionClick(object sender, RoutedEventArgs e)
+        {
+            (DataContext as ILoomHosted)?.OnAction();
+        }
+
         // From 0 at rest to 1 collapsed, as StickyHeader's Progress.
-        protected void Collapse(double progress)
+        internal void Collapse(double progress)
         {
             _header?.Properties.InsertScalar("Progress", (float)progress);
         }
@@ -68,7 +98,7 @@ namespace Telegram.Views
         {
             LoomPages.Folder = AppPaths.InstalledPath;
             LoomView.Localize = Localize;
-            LoomView.Icon = Icons.Named;
+            LoomView.Glyph = Glyph;
             UseFonts();
 
             if (_theme == null)
@@ -78,7 +108,11 @@ namespace Telegram.Views
             }
 
             UpdateTheme();
-            _presenter.Open(CreateView());
+
+            if (DataContext is LoomView view)
+            {
+                _presenter.Open(view);
+            }
 
             if (_position > 0)
             {
@@ -87,8 +121,19 @@ namespace Telegram.Views
             }
         }
 
+        // Before the navigation service reads the DataContext, which it then drives as a view model.
         public void Activate(INavigationService navigationService)
         {
+            if (DataContext is not LoomView)
+            {
+                var view = CreateView(navigationService.Session);
+                if (view is ILoomHosted hosted)
+                {
+                    hosted.Host = this;
+                }
+
+                DataContext = view;
+            }
         }
 
         // Not in OnNavigatedFrom, which comes before the exit animation: the page would play it empty.
@@ -136,6 +181,31 @@ namespace Telegram.Views
             return count is long number
                 ? Locale.Declension(key, number)
                 : LocaleService.Current.GetString(key);
+        }
+
+        // A name ending in a size is drawn at it, as ChevronRight16, and any other at 24. A character
+        // of the icon font is its own glyph, for view models shared with XAML pages that hold glyphs.
+        private static LoomGlyph? Glyph(string name)
+        {
+            var text = Icons.Named(name);
+            if (text == null)
+            {
+                if (name.Length != 1 || name[0] < '\uE000' || name[0] > '\uF8FF')
+                {
+                    return null;
+                }
+
+                text = name;
+            }
+
+            var digits = name.Length;
+            while (digits > 0 && name[digits - 1] >= '0' && name[digits - 1] <= '9')
+            {
+                digits--;
+            }
+
+            var size = digits < name.Length && int.TryParse(name.Substring(digits), out var points) ? points : 24;
+            return new LoomGlyph(text, "Telegram", size);
         }
 
         // Both emoji sets are fonts of the same name, and the page finds fonts by name, so only the

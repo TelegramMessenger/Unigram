@@ -13,8 +13,8 @@ using Telegram.Td.Api;
 
 namespace Telegram.Views
 {
-    // A run of a text, as a page's Text(spans:) reads it: `type Part { text: string, weight: int, italic: bool }`.
-    public sealed record LoomSpan(string Text, int Weight, bool Italic);
+    // A run of a text, as a page's Text(spans:) reads it: `type Part { text: string, weight: int, italic: bool, spoiler: bool }`.
+    public sealed record LoomSpan(string Text, int Weight, bool Italic, bool Spoiler = false);
 
     // Markdown from the language pack, read with the same rules as TextBlockHelper.Markdown.
     public static class LoomMarkdown
@@ -42,7 +42,17 @@ namespace Telegram.Views
                 entities = entities.Where(x => x.Type is not (TextEntityTypeUrl or TextEntityTypeMention or TextEntityTypeMediaTimestamp)).ToVector();
             }
 
-            var formatted = ClientEx.ParseMarkdown(markdown, entities);
+            return Spans(ClientEx.ParseMarkdown(markdown, entities));
+        }
+
+        public static IReadOnlyList<LoomSpan> Spans(FormattedText formatted)
+        {
+            var spans = new List<LoomSpan>();
+            if (string.IsNullOrEmpty(formatted?.Text))
+            {
+                return spans;
+            }
+
             var text = formatted.Text;
             var previous = 0;
 
@@ -64,6 +74,7 @@ namespace Telegram.Views
                 {
                     TextEntityTypeBold => new LoomSpan(substring, SemiBold, false),
                     TextEntityTypeItalic => new LoomSpan(substring, Regular, true),
+                    TextEntityTypeSpoiler => new LoomSpan(substring, Regular, false, true),
                     _ => new LoomSpan(substring, Regular, false)
                 });
 

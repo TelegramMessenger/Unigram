@@ -9,13 +9,13 @@ state soundTitle = ""
 state chats: [Chat] = []
 
 ScrollView {
-    VStack(spacing: 16) {
+    SettingsPage {
         Section {
             SettingsCheckBoxItem(title: l10n("Alert"), selected: alert).onTap { emit("toggleAlert", rootX, rootY) }
         }
         Section(header: "Settings") {
             SettingsCheckBox(title: l10n("MessagePreview"), isOn: $preview)
-            SettingsButton(title: l10n("Sound"), icon: icon("MusicNote2"), badge: soundTitle).onTap { emit("chooseSound") }
+            SettingsButton(title: l10n("Sound"), icon: "MusicNote2", badge: soundTitle).onTap { emit("chooseSound") }
         }
         if count(chats) > 0 {
             Section(header: "NotificationsExceptions") {
@@ -27,7 +27,7 @@ ScrollView {
                     }
                 }
             }
-            SettingsButton(title: l10n("NotificationsDeleteAllException"), icon: icon("ArrowReset"), tint: .danger, chevron: false).padding(top: 2).onTap { emit("removeAll") }
+            SettingsButton(title: l10n("NotificationsDeleteAllException"), icon: "ArrowReset", tint: .danger, chevron: false).padding(top: 2).onTap { emit("removeAll") }
         }
-    }.padding(top: 64, bottom: 32, h: 24).maxWidth(1048)
+    }
 }

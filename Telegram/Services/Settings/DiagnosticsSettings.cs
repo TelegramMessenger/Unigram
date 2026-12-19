@@ -52,13 +52,6 @@ namespace Telegram.Services.Settings
             set => AddOrUpdateValue(ref _analyzerTextLayout, "AnalyzerTextLayout", value);
         }
 
-        private bool? _loomPages;
-        public bool LoomPages
-        {
-            get => _loomPages ??= GetValueOrDefault("LoomPages", false);
-            set => AddOrUpdateValue(ref _loomPages, "LoomPages", value);
-        }
-
         private bool? _legacyScrollBars;
         public bool LegacyScrollBars
         {

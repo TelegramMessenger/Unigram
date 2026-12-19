@@ -59,9 +59,7 @@ namespace Telegram.Services
             typeof(Telegram.Services.IProfilePhotoService), typeof(Telegram.Services.ProfilePhotoService),
             typeof(Telegram.Services.ITextRecognitionService), typeof(Telegram.Services.TextRecognitionService),
             typeof(Telegram.Services.Wallet.IWalletService), typeof(Telegram.Services.Wallet.WalletService),
-#if LOOM
             typeof(Telegram.Services.ILoomPictures), typeof(Telegram.Services.LoomPictures),
-#endif
         },
         Instances = new Type[]
         {
@@ -135,12 +133,12 @@ namespace Telegram.Services
             typeof(Telegram.ViewModels.Settings.SettingsUsernameViewModel),
             typeof(Telegram.ViewModels.Settings.SettingsSessionsViewModel),
             typeof(Telegram.ViewModels.Settings.SettingsWebSessionsViewModel),
-            typeof(Telegram.ViewModels.Settings.SettingsBlockedChatsViewModel),
-            typeof(Telegram.ViewModels.Settings.SettingsNotificationsViewModel),
-            typeof(Telegram.ViewModels.Settings.SettingsNotificationsExceptionsViewModel),
+            typeof(Telegram.Views.Settings.SettingsBlockedChatsView),
+            typeof(Telegram.Views.Settings.SettingsNotificationsView),
+            typeof(Telegram.Views.Settings.SettingsNotificationsExceptionsView),
             typeof(Telegram.ViewModels.Settings.SettingsDataAndStorageViewModel),
             typeof(Telegram.ViewModels.Settings.SettingsProxyViewModel),
-            typeof(Telegram.ViewModels.Settings.SettingsPrivacyAndSecurityViewModel),
+            typeof(Telegram.Views.Settings.SettingsPrivacyAndSecurityView),
             typeof(Telegram.ViewModels.Settings.Privacy.SettingsPrivacyAllowCallsViewModel),
             typeof(Telegram.ViewModels.Settings.Privacy.SettingsPrivacyAllowP2PCallsViewModel),
             typeof(Telegram.ViewModels.Settings.Privacy.SettingsPrivacyAllowChatInvitesViewModel),

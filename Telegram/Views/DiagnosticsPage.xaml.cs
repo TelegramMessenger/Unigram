@@ -30,12 +30,6 @@ namespace Telegram.Views
             Title = "Diagnostics";
         }
 
-#if LOOM
-        private bool HasLoom => true;
-#else
-        private bool HasLoom => false;
-#endif
-
         #region Binding
 
         private string ConvertVerbosity(VerbosityLevel level)

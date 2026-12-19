@@ -32,5 +32,14 @@
                 Background="{ThemeResource PageSubHeaderBackgroundBrush2}" />
         <Border Tag="headerLine"
                 Background="{ThemeResource NavigationViewContentGridBorderBrush}" />
+        <!--  The engine's defaults: a titled Button's text, links, Divider and border, a text field's background.  -->
+        <Border Tag="accentText"
+                Background="{ThemeResource AccentButtonForeground}" />
+        <Border Tag="link"
+                Background="{ThemeResource SystemControlHyperlinkTextBrush}" />
+        <Border Tag="separator"
+                Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+        <Border Tag="surface"
+                Background="{ThemeResource TextControlBackground}" />
     </Grid>
 </Grid>

@@ -516,29 +516,18 @@
     <ProjectReference Include="..\Telegram.WinUI.Rewriter\Telegram.WinUI.Rewriter.csproj" ReferenceOutputAssembly="false" Private="false" GlobalPropertiesToRemove="Platform;RuntimeIdentifier;PublishAot;SelfContained" />
   </ItemGroup>
 
-  <!-- The folder is built elsewhere and is not in git: without it the app builds as if none of this
-       were here. Its debug DLLs also compile pages, which is what reloads one while the app runs. -->
-  <PropertyGroup Condition="'$(UseLoom)' == '' And Exists('..\Libraries\loom\Loom.targets')">
-    <UseLoom>true</UseLoom>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(UseLoom)' == 'true'">
+  <!-- The debug DLLs also compile pages, which is what reloads one while the app runs. -->
+  <PropertyGroup>
     <LoomBin>$(TelegramRoot)Libraries\loom\$(TelegramVcpkgTriplet)\</LoomBin>
     <LoomBin Condition="'$(Configuration)' == 'Debug'">$(LoomBin)debug\</LoomBin>
     <LoomPrelude>Loom\Prelude.loom</LoomPrelude>
-    <DefineConstants>$(DefineConstants);LOOM</DefineConstants>
   </PropertyGroup>
-  <!-- A page lives beside the XAML page it replaces, so these go by name. -->
-  <ItemGroup Condition="'$(UseLoom)' != 'true'">
-    <Compile Remove="Loom\**;**\*.loom.cs;**\*LoomPage.xaml.cs" />
-    <Compile Include="Views\Settings\SettingsBlockedChatsView.loom.cs;Views\Settings\SettingsNotificationsExceptionsView.loom.cs;Views\Settings\SettingsNotificationsView.loom.cs;Views\Settings\SettingsPrivacyAndSecurityView.loom.cs" />
-    <Page Remove="Loom\**;**\*LoomPage.xaml" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(UseLoom)' == 'true'">
+  <ItemGroup>
     <LoomPage Include="**\*.loom" Exclude="$(LoomPrelude);$(DefaultItemExcludes)" />
     <ReferenceCopyLocalPaths Include="$(LoomBin)loom_presenter.dll" />
     <ReferenceCopyLocalPaths Include="$(LoomBin)loom_presenter.pdb" />
   </ItemGroup>
-  <Import Project="..\Libraries\loom\Loom.targets" Condition="'$(UseLoom)' == 'true'" />
+  <Import Project="..\Libraries\loom\Loom.targets" />
 
   <!-- tdjson.pdb by name, like the other flavours: it arrives as a copy local path rather than a
        Reference, so RAR never runs its related-file discovery and without this the symbols are

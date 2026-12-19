@@ -28,7 +28,7 @@ namespace Telegram.Views
         {
         }
 
-        protected virtual IClientService ClientService => (ViewModel as ViewModelBase)?.ClientService;
+        public virtual IClientService ClientService => (ViewModel as ViewModelBase)?.ClientService;
 
         protected sealed override ILoomContents Contents => this;
 

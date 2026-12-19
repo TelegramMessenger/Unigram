@@ -5,28 +5,91 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+using Loom;
+using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Telegram.Collections;
+using Telegram.Common;
 using Telegram.Controls;
-using Telegram.Navigation;
+using Telegram.Controls.Media;
 using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.Views.Popups;
+using Windows.Foundation;
 using Windows.UI.Xaml.Controls;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
-    public partial class SettingsBlockedChatsViewModel : ViewModelBase, IIncrementalCollectionOwner
+    [LoomPage("SettingsBlockedChatsView.loom")]
+    public sealed unsafe partial class SettingsBlockedChatsView : LoomPageBase<SettingsBlockedChatsView>, IIncrementalCollectionOwner
     {
-        public SettingsBlockedChatsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+        // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
+        private const double TitleRest = 136;
+
+        private readonly IncrementalCollection<MessageSender> _items;
+        private readonly IReadOnlyList<LoomSpan> _info = LoomMarkdown.Spans(Strings.BlockedUsersInfo);
+        private readonly IReadOnlyList<LoomSpan> _footer = LoomMarkdown.Spans(Strings.UnblockText);
+        private LoomChats _senders;
+        private double _scrolled;
+        private double _progress;
+        private bool _loading;
+
+        public SettingsBlockedChatsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
-            Items = new IncrementalCollection<MessageSender>(this);
+            _items = new IncrementalCollection<MessageSender>(this);
         }
 
-        public IncrementalCollection<MessageSender> Items { get; private set; }
+        private LoomChats Senders => _senders;
 
-        public async void Block()
+        private IReadOnlyList<LoomSpan> Info => _info;
+
+        private IReadOnlyList<LoomSpan> Footer => _footer;
+
+        private bool HasMore => _items.HasMoreItems;
+
+        private bool Loading => _loading;
+
+        private double Rest => TitleRest;
+
+        private double Span => StickyHeader.CollapseRange;
+
+        // Set by the page on every frame the list moves, so the back button follows the same value as the title.
+        private double Scrolled
+        {
+            get => _scrolled;
+            set
+            {
+                _scrolled = value;
+
+                var progress = Math.Clamp((value - TitleRest) / StickyHeader.CollapseRange, 0, 1);
+                if (progress != _progress)
+                {
+                    _progress = progress;
+                    Host?.Collapse(progress);
+                }
+            }
+        }
+
+        private async void LoadSenders()
+        {
+            if (_loading)
+            {
+                return;
+            }
+
+            _loading = true;
+            Update(nameof(Loading));
+
+            await _items.LoadMoreItemsAsync(20);
+
+            _loading = false;
+            Update(nameof(Loading));
+            Update(nameof(HasMore));
+        }
+
+        private async void Block()
         {
             var selected = await ChooseChatsPopup.PickChatAsync(NavigationService, Strings.BlockUser, ChooseChatsOptions.Users);
             if (selected == null)
@@ -34,24 +97,20 @@ namespace Telegram.ViewModels.Settings
                 return;
             }
 
-            if (selected.Type is ChatTypePrivate privata)
-            {
-                Items.Insert(0, new MessageSenderUser(privata.UserId));
-                ClientService.Send(new SetMessageSenderBlockList(new MessageSenderUser(privata.UserId), new BlockListMain()));
-            }
-            else
-            {
-                Items.Insert(0, new MessageSenderChat(selected.Id));
-                ClientService.Send(new SetMessageSenderBlockList(new MessageSenderChat(selected.Id), new BlockListMain()));
-            }
+            MessageSender sender = selected.Type is ChatTypePrivate privata
+                ? new MessageSenderUser(privata.UserId)
+                : new MessageSenderChat(selected.Id);
+
+            _items.Insert(0, sender);
+            ClientService.Send(new SetMessageSenderBlockList(sender, new BlockListMain()));
         }
 
-        public async void Unblock(MessageSender sender)
+        private async void Unblock(MessageSender sender)
         {
             var confirm = await ShowPopupAsync(Strings.AreYouSureUnblockContact, Strings.AppName, Strings.OK, Strings.Cancel);
             if (confirm == ModalPopupResult.Primary)
             {
-                Items.Remove(sender);
+                _items.Remove(sender);
                 ClientService.Send(new SetMessageSenderBlockList(sender, null));
             }
         }
@@ -63,12 +122,12 @@ namespace Telegram.ViewModels.Settings
             var totalCount = 0u;
             var hasMoreItems = false;
 
-            var response = await ClientService.SendAsync(new GetBlockedMessageSenders(new BlockListMain(), Items.Count, 20));
+            var response = await ClientService.SendAsync(new GetBlockedMessageSenders(new BlockListMain(), _items.Count, 20));
             if (response is MessageSenders chats)
             {
                 foreach (var sender in chats.Senders)
                 {
-                    Items.Add(sender);
+                    _items.Add(sender);
                     totalCount++;
                 }
 
@@ -76,6 +135,49 @@ namespace Telegram.ViewModels.Settings
             }
 
             return new IncrementalLoadResult(totalCount, hasMoreItems);
+        }
+
+        private void Open(long chatId, long userId)
+        {
+            NavigationService.NavigateToSender(SenderOf(chatId, userId));
+        }
+
+        // The page can't say what type its pointer's position is.
+        private void Menu(long chatId, long userId, LoomValue x, LoomValue y)
+        {
+            var flyout = new MenuFlyout();
+            flyout.CreateFlyoutItem(Unblock, SenderOf(chatId, userId), Strings.Unblock, Icons.SubtractCircle);
+            flyout.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+        }
+
+        // The list holds the senders TDLib gave, so the one removed is found by its id, not by reference.
+        private MessageSender SenderOf(long chatId, long userId)
+        {
+            foreach (var sender in _items)
+            {
+                if (sender is MessageSenderChat chat && chat.ChatId == chatId && userId == 0)
+                {
+                    return sender;
+                }
+                else if (sender is MessageSenderUser user && user.UserId == userId && chatId == 0)
+                {
+                    return sender;
+                }
+            }
+
+            return chatId != 0 ? new MessageSenderChat(chatId) : new MessageSenderUser(userId);
+        }
+
+        // Made on every open, since closing disposes it.
+        protected override void OnOpened()
+        {
+            _senders = new LoomChats(ClientService, Aggregator, _items);
+        }
+
+        protected override void OnClosing()
+        {
+            _senders.Dispose();
+            _senders = null;
         }
     }
 }
