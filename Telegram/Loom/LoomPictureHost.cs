@@ -142,7 +142,17 @@ namespace Telegram.Views
                     return false;
                 }
 
-                key = new LoomPictureKey(LoomPictureOwner.Asset, AssetOf(System.Text.Encoding.UTF8.GetString(path)));
+#if NET9_0_OR_GREATER
+                var asset = System.Text.Encoding.UTF8.GetString(path);
+#else
+                string asset;
+                fixed (byte* bytes = path)
+                {
+                    asset = System.Text.Encoding.UTF8.GetString(bytes, path.Length);
+                }
+#endif
+
+                key = new LoomPictureKey(LoomPictureOwner.Asset, AssetOf(asset));
                 return true;
             }
             else if (name.StartsWith("emoji:"u8))

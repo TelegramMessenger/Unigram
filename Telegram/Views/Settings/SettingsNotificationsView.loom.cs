@@ -26,7 +26,7 @@ using Windows.UI.Xaml.Navigation;
 namespace Telegram.Views.Settings
 {
     [LoomPage("SettingsNotificationsView.loom")]
-    public sealed unsafe partial class SettingsNotificationsView : LoomPageBase<SettingsNotificationsView>, IHandle
+    public sealed partial class SettingsNotificationsView : LoomPageBase<SettingsNotificationsView>, IHandle
     {
         private readonly SettingsNotificationsScope[] _scopes;
 
@@ -265,7 +265,7 @@ namespace Telegram.Views.Settings
             }
         }
 
-        protected override nint MakeContent(LoomItem* item)
+        protected override unsafe nint MakeContent(LoomItem* item)
         {
             if (!item->Content->Name.Is("preview"u8))
             {
@@ -287,7 +287,7 @@ namespace Telegram.Views.Settings
         }
 
         // Asked for the page's check boxes too, which have a size of their own unless one is given here.
-        protected override bool MeasureContent(LoomMeasure* what, out LoomPoint size)
+        protected override unsafe bool MeasureContent(LoomMeasure* what, out LoomPoint size)
         {
             if (what->Kind != LoomItemKind.Content)
             {
