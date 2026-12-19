@@ -22,7 +22,7 @@ using Windows.UI.Xaml.Controls;
 namespace Telegram.Views.Settings
 {
     [LoomPage("SettingsBlockedChatsView.loom")]
-    public sealed unsafe partial class SettingsBlockedChatsView : LoomPageBase<SettingsBlockedChatsView>, IIncrementalCollectionOwner
+    public sealed partial class SettingsBlockedChatsView : LoomPageBase<SettingsBlockedChatsView>, IIncrementalCollectionOwner
     {
         // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
         private const double TitleRest = 136;

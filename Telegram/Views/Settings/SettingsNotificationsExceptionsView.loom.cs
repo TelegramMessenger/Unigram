@@ -26,7 +26,7 @@ using Windows.UI.Xaml.Navigation;
 namespace Telegram.Views.Settings
 {
     [LoomPage("SettingsNotificationsExceptionsView.loom")]
-    public sealed unsafe partial class SettingsNotificationsExceptionsView : LoomPageBase<SettingsNotificationsExceptionsView>
+    public sealed partial class SettingsNotificationsExceptionsView : LoomPageBase<SettingsNotificationsExceptionsView>
     {
         private SettingsNotificationsScope _scope;
         private IncrementalCollection<Chat> _items;
