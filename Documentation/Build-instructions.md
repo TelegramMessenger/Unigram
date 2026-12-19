@@ -9,7 +9,10 @@ The following tools and SDKs are mandatory for the project development:
 	    * Windows 11 SDK (10.0.26100.0)
 * [Rust](https://rustup.rs), through rustup, with `cargo` on PATH. `Telegram.Rust` builds the libraries
   written in it: rustup installs the toolchains they pin and the build adds each platform's target,
-  so the first build of a platform takes a few minutes longer.
+  so the first build of a platform takes a few minutes longer. Loom, the engine some pages are drawn
+  with, is the `Libraries\loom-rs` submodule: it needs the `x86_64-pc-windows-msvc` and
+  `aarch64-pc-windows-msvc` targets and the [.NET SDK](https://dot.net), and `Bootstrap.ps1` packages
+  it into `Libraries\loom`.
  
 ## Getting started
 
@@ -35,7 +38,7 @@ namespace Telegram
 5. Replace `your_api_id` and `your_api_hash` with the data obtained from step 2.
 6. Run `Bootstrap.ps1` from the repository root. It needs [CMake and PHP](#tdlib) and
    [Rust](https://rustup.rs) on PATH, and does everything the sections below describe: it
-   initializes the submodules, finds or clones vcpkg, applies `Libraries\tdjson\tdjson.patch` to
+   initializes the submodules, builds Loom, finds or clones vcpkg, applies `Libraries\tdjson\tdjson.patch` to
    TDLib, builds TDLib for both the UWP and the desktop triplets, and builds
    [the WinUI app's XAML](#winui-xaml).
    ```shell

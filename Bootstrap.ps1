@@ -3,9 +3,9 @@
   Does the first-time work a clone needs before Visual Studio can build it.
 
 .DESCRIPTION
-  Checks the toolchain, initializes the submodules, finds or clones vcpkg, applies the tdjson patch
-  to TDLib, builds TDLib for every requested triplet and, for the windows target, builds our
-  Microsoft.ui.xaml.dll, which the WinUI app cannot run without. Each step is skipped when its output
+  Checks the toolchain, initializes the submodules, builds Loom from Libraries\loom-rs, finds or
+  clones vcpkg, applies the tdjson patch to TDLib, builds TDLib for every requested triplet and, for
+  the windows target, builds our Microsoft.ui.xaml.dll, which the WinUI app cannot run without. Each step is skipped when its output
   is already up to date, so running it again after pulling is cheap; -WhatIf shows what it would do
   without doing any of it.
 
@@ -28,6 +28,8 @@ param (
   # A clone of our WinUI fork to build XAML from; ..\winui next to this repository by default.
   [string]$WinUIRoot,
   [switch]$SkipTdlib,
+  # For whoever packages Loom from their own loom-rs checkout into Libraries\loom.
+  [switch]$SkipLoom,
   # For whoever builds the fork themselves and points TelegramXaml at it.
   [switch]$SkipWinUI,
   # Rebuilds outputs that are up to date, or that were built outside this script and so carry no stamp.
@@ -44,9 +46,16 @@ $WinUICommit = "276a57e627a221d22bc8fc237bcf4ecbb4314e25"
 
 $VcpkgRepository = "https://github.com/microsoft/vcpkg.git"
 
+# The Windows App SDK packages loom-rs's presenter compiles against, which its build looks up in the
+# NuGet cache at exactly this version.
+$LoomWinAppSDKVersion = "2.7.0"
+$LoomWinAppSDKPackages = @("Microsoft.WindowsAppSDK.WinUI", "Microsoft.WindowsAppSDK.Foundation", "Microsoft.WindowsAppSDK.InteractiveExperiences")
+
 $Root = $PSScriptRoot
 $TdlibRoot = Join-Path $Root "Libraries\tdlib"
 $TdjsonRoot = Join-Path $Root "Libraries\tdjson"
+$LoomSourceRoot = Join-Path $Root "Libraries\loom-rs"
+$LoomRoot = Join-Path $Root "Libraries\loom"
 $WinUIOutputRoot = Join-Path $Root "Libraries\winui"
 $StampName = "bootstrap.stamp"
 
@@ -306,6 +315,19 @@ if (-not $SkipTdlib) {
 # Telegram.Rust builds with cargo in every solution.
 if (-not (Get-Command rustup -ErrorAction SilentlyContinue) -or -not (Get-Command cargo -ErrorAction SilentlyContinue)) {
   $missing.Add("Rust, through rustup (https://rustup.rs), with cargo on PATH")
+} elseif (-not $SkipLoom) {
+  # Loom's package holds the presenter for both architectures whatever -Arch asks for.
+  $installed = @((Get-NativeOutput rustup @("target", "list", "--installed")) -split "\r?\n")
+  foreach ($triple in @("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc")) {
+    if ($installed -notcontains $triple) {
+      $missing.Add("The Rust target $triple (rustup target add $triple)")
+    }
+  }
+}
+
+# Loom's source generator is a .NET project.
+if (-not $SkipLoom -and -not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+  $missing.Add("The .NET SDK, with dotnet on PATH")
 }
 
 if ($missing.Count -gt 0) {
@@ -323,6 +345,42 @@ if ($uninitialized.Count -eq 0) {
   Write-Note "All submodules are checked out."
 } elseif ($PSCmdlet.ShouldProcess(($uninitialized -join ", "), "git submodule update --init --recursive")) {
   Invoke-Native git (@("-C", $Root, "submodule", "update", "--init", "--recursive", "--") + $uninitialized)
+}
+
+# ---------------------------------------------------------------------------------------------------
+if (-not $SkipLoom) {
+  Write-Step "Building Loom"
+
+  # package.ps1 writes the commit it built into VERSION, with " with changes" for a dirty tree: that
+  # is a build made by hand from a working copy, and is kept like any other unstamped output.
+  $loomHead = Get-NativeOutput git @("-C", $LoomSourceRoot, "rev-parse", "HEAD")
+  $loomVersion = Join-Path $LoomRoot "VERSION"
+  $loomState = if (-not (Test-Path -LiteralPath $loomVersion)) {
+    "missing"
+  } else {
+    $built = ([System.IO.File]::ReadAllText($loomVersion)).Trim()
+    if ($built -eq $loomHead) { "current" } elseif ($built.EndsWith(" with changes")) { "unstamped" } else { "stale" }
+  }
+
+  if ((Test-ShouldBuild "Loom" $loomState) -and $PSCmdlet.ShouldProcess($LoomRoot, "Libraries\loom-rs\windows\package.ps1")) {
+    $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE ".nuget\packages" }
+    $absent = @($LoomWinAppSDKPackages | Where-Object { -not (Test-Path -LiteralPath (Join-Path $packages "$($_.ToLowerInvariant())\$LoomWinAppSDKVersion")) })
+
+    # A clone that has never restored the WinUI app has none of them yet.
+    if ($absent.Count -gt 0) {
+      $restore = Join-Path ([System.IO.Path]::GetTempPath()) "bootstrap-loom-$PID"
+      New-Item -ItemType Directory -Force $restore | Out-Null
+      try {
+        $downloads = ($absent | ForEach-Object { "    <PackageDownload Include=`"$_`" Version=`"[$LoomWinAppSDKVersion]`" />" }) -join "`r`n"
+        [System.IO.File]::WriteAllText((Join-Path $restore "restore.csproj"), "<Project Sdk=`"Microsoft.NET.Sdk`">`r`n  <PropertyGroup>`r`n    <TargetFramework>net10.0</TargetFramework>`r`n  </PropertyGroup>`r`n  <ItemGroup>`r`n$downloads`r`n  </ItemGroup>`r`n</Project>`r`n")
+        Invoke-Native dotnet @("restore", (Join-Path $restore "restore.csproj"), "-nologo", "-v", "q")
+      } finally {
+        Remove-Item -LiteralPath $restore -Recurse -Force -ErrorAction SilentlyContinue
+      }
+    }
+
+    & (Join-Path $LoomSourceRoot "windows\package.ps1") -Destination $LoomRoot
+  }
 }
 
 # ---------------------------------------------------------------------------------------------------
