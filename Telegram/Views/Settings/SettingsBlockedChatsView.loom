@@ -15,22 +15,11 @@ state rest = 0.0
 state span = 1.0
 state title = ["height": 38.0]
 
-func collapse(y) = clamp((y - rest) / span, 0, 1)
-func fade(y) = clamp((y - rest - span / 2) / (span / 2), 0, 1)
-
 on loadMore(id) { emit("loadSenders") }
 
 ScrollView(offset: $scrolled) {
     VStack(spacing: 0) {
-        ZStack(alignment: .top) { AnimatedAsset(path: "Assets/Animations/BlockedChats.tgs", plays: 1) }.frame(height: 120).margin(top: 16)
-        ZStack(alignment: .top) {
-            Rect().fill(.header).frame(height: 48).fillWidth().opacity(fade(scrolled))
-            Rect().fill(.headerLine).frame(height: 1).fillWidth().margin(top: 47).opacity(fade(scrolled))
-            VStack {
-                Text(l10n("BlockedUsers")).font(.title).padding(h: 1, v: 3).geometry($title).scale(1 - 0.417 * collapse(scrolled)).offset(y: -(20 + title.height / 2 - 24) * collapse(scrolled))
-            }.padding(top: 20, h: 52).maxWidth(1048)
-        }.fillWidth().sticky()
-        Text(spans: info).color(.secondary).textAlign(.center).padding(h: 12).maxWidth(504)
+        HeroHeader(asset: "Assets/Animations/BlockedChats.tgs", title: l10n("BlockedUsers"), scrolled: scrolled, rest: rest, span: span, geometry: $title, infoSpans: info)
         VStack(spacing: 0) {
             Section {
                 SettingsButton(title: l10n("BlockUser"), icon: "HandRight", tint: .danger, chevron: false).onTap { emit("block") }
