@@ -2462,9 +2462,6 @@
     <Compile Include="Views\Settings\SettingsBackgroundsPage.xaml.cs">
       <DependentUpon>SettingsBackgroundsPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsLanguagePage.xaml.cs">
-      <DependentUpon>SettingsLanguagePage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsNetworkPage.xaml.cs">
       <DependentUpon>SettingsNetworkPage.xaml</DependentUpon>
     </Compile>
@@ -5173,10 +5170,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsLanguagePage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Settings\SettingsNetworkPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5411,6 +5404,7 @@
     <LoomPage Include="Views\Settings\Privacy\SettingsPrivacyRulesPage.loom" />
     <LoomPage Include="Views\Settings\SettingsPasswordPage.loom" />
     <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsLanguagePage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />

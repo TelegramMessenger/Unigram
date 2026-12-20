@@ -79,8 +79,10 @@ component SettingsCheckBox(title, isOn, description = "", enabled = true) {
 
 component SettingsCheckBoxItem(title, selected, description = "", enabled = true, locked = false, chevron = false) {
     SettingsRow(enabled: enabled) {
-        if locked {
+        if locked && selected {
             HStack { Image("LockClosed16").foreground(.accentText).frame(width: 16, height: 16) }.padding(2).background(.accent).cornerRadius(4).margin(leading: 18, trailing: 20)
+        } else if locked {
+            Image("LockClosed20").foreground(.secondary).frame(width: 20, height: 20).margin(leading: 18, trailing: 20)
         } else {
             CheckBox(value: selected).padding(leading: 18, trailing: 20)
         }

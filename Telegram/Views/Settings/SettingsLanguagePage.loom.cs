@@ -5,13 +5,14 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
-using System;
+using Loom;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Telegram.Collections;
 using Telegram.Common;
 using Telegram.Controls;
+using Telegram.Controls.Media;
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
@@ -19,25 +20,42 @@ using Telegram.Td;
 using Telegram.Td.Api;
 using Telegram.Views.Host;
 using Telegram.Views.Popups;
+using Windows.Foundation;
 using Windows.Globalization;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
-    public partial class SettingsLanguageViewModel : ViewModelBase, IDiffHandler<LanguagePackInfo>
+    public sealed partial class SettingsLanguagePage : LoomHostedPage
+    {
+        public SettingsLanguagePage()
+        {
+            NavigationMode = HostedNavigationMode.Root;
+            Transition = PageTransition.Entrance;
+            Title = Strings.Language;
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsLanguageView>();
+    }
+
+    [LoomPage("SettingsLanguagePage.loom")]
+    public sealed partial class SettingsLanguageView : LoomPageBase, IDiffHandler<LanguagePackInfo>
     {
         private readonly ILocaleService _localeService;
         private readonly List<LanguagePackInfo> _officialLanguages = new();
         private readonly List<LanguagePackInfo> _languages = new();
+        private readonly DiffObservableCollection<LanguagePackInfo> _items;
 
-        public SettingsLanguageViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, ILocaleService localeService)
+        private LanguagePackInfo _selectedItem;
+        private string _query = string.Empty;
+
+        public SettingsLanguageView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, ILocaleService localeService)
             : base(clientService, settingsService, aggregator)
         {
             _localeService = localeService;
-
-            Items = new DiffObservableCollection<LanguagePackInfo>(this);
+            _items = new DiffObservableCollection<LanguagePackInfo>(this);
         }
 
         protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
@@ -47,8 +65,6 @@ namespace Telegram.ViewModels.Settings
             {
                 var customs = pack.LanguagePacks.Where(x => x.IsInstalled).OrderBy(x => x.IsBeta).ThenBy(k => k.Name).ToList();
                 var results = pack.LanguagePacks.Where(x => !x.IsInstalled).OrderBy(k => k.IsBeta).ThenBy(x => x.Name).ToList();
-
-                var items = new List<LanguagePackInfo>();
 
                 results.InsertRange(0, customs);
 
@@ -76,24 +92,21 @@ namespace Telegram.ViewModels.Settings
                 _officialLanguages.AddRange(pack.LanguagePacks);
                 _languages.AddRange(results);
 
-                SelectedItem = pack.LanguagePacks.FirstOrDefault(x => x.Id == AppSettings.LanguagePackId);
-                Items.AddRange(results);
+                _selectedItem = pack.LanguagePacks.FirstOrDefault(x => x.Id == AppSettings.LanguagePackId);
+                _items.AddRange(results);
 
+                RaisePropertyChanged(nameof(SelectedId));
                 RaisePropertyChanged(nameof(DoNotTranslate));
             }
         }
 
-        public DiffObservableCollection<LanguagePackInfo> Items { get; private set; }
+        #region States
 
-        private LanguagePackInfo _selectedItem;
-        public LanguagePackInfo SelectedItem
-        {
-            get => _selectedItem;
-            set => Set(ref _selectedItem, value);
-        }
+        private DiffObservableCollection<LanguagePackInfo> Languages => _items;
 
-        private string _query;
-        public string Query
+        private string SelectedId => _selectedItem?.Id ?? string.Empty;
+
+        private string Query
         {
             get => _query;
             set => SetQuery(value);
@@ -101,30 +114,30 @@ namespace Telegram.ViewModels.Settings
 
         private void SetQuery(string value)
         {
-            if (Set(ref _query, value))
+            if (Set(ref _query, value ?? string.Empty, nameof(Query)))
             {
-                if (string.IsNullOrWhiteSpace(value))
+                if (string.IsNullOrWhiteSpace(_query))
                 {
-                    Items.ReplaceDiff(_languages);
+                    _items.ReplaceDiff(_languages);
                 }
                 else
                 {
-                    Items.ReplaceDiff(_languages.Where(FilterByQuery));
+                    _items.ReplaceDiff(_languages.Where(FilterByQuery));
                 }
             }
         }
 
         private bool FilterByQuery(LanguagePackInfo language)
         {
-            if (ClientEx.SearchByPrefix(language.Name, Query))
+            if (ClientEx.SearchByPrefix(language.Name, _query))
             {
                 return true;
             }
 
-            return ClientEx.SearchByPrefix(language.NativeName, Query);
+            return ClientEx.SearchByPrefix(language.NativeName, _query);
         }
 
-        public string DoNotTranslate
+        private string DoNotTranslate
         {
             get
             {
@@ -150,7 +163,7 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
-        public bool TranslateMessages
+        private bool TranslateMessages
         {
             get => Settings.Translate.Messages;
             set
@@ -160,21 +173,18 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
-        public bool TranslateChats
-        {
-            get => Settings.Translate.Chats && ClientService.IsPremium;
-            set
-            {
-                Settings.Translate.Chats = value;
-                RaisePropertyChanged(nameof(TranslateChats));
-            }
-        }
+        private bool TranslateChats => Settings.Translate.Chats && ClientService.IsPremium;
 
-        public void ChangeTranslateChat()
+        #endregion
+
+        #region Events
+
+        private void ChangeTranslateChat()
         {
             if (ClientService.IsPremium)
             {
-                TranslateChats = !TranslateChats;
+                Settings.Translate.Chats = !Settings.Translate.Chats;
+                RaisePropertyChanged(nameof(TranslateChats));
             }
             else
             {
@@ -182,7 +192,7 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
-        public async void ChangeDoNotTranslate()
+        private async void ChangeDoNotTranslate()
         {
             var exclude = Settings.Translate.DoNot;
             var popup = new DoNotTranslatePopup(_officialLanguages, exclude);
@@ -195,8 +205,20 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
-        public async void Change(LanguagePackInfo info)
+        private void Change(string id)
         {
+            var info = LanguageOf(id);
+            if (info != null && info != _selectedItem)
+            {
+                SetLanguage(info);
+            }
+        }
+
+        private async void SetLanguage(LanguagePackInfo info)
+        {
+            _selectedItem = info;
+            RaisePropertyChanged(nameof(SelectedId));
+
             IsLoading = true;
 
             var response = await _localeService.SetLanguageAsync(info, true);
@@ -206,10 +228,6 @@ namespace Telegram.ViewModels.Settings
                 {
                     if (window.Content is FrameworkElement frameworkElement)
                     {
-                        //window.CoreWindow.FlowDirection = _localeService.FlowDirection == FlowDirection.RightToLeft
-                        //    ? CoreWindowFlowDirection.RightToLeft
-                        //    : CoreWindowFlowDirection.LeftToRight;
-
                         frameworkElement.FlowDirection = LocaleService.Current.FlowDirection;
                     }
 
@@ -223,7 +241,21 @@ namespace Telegram.ViewModels.Settings
             IsLoading = false;
         }
 
-        public async void Delete(LanguagePackInfo info)
+        // The page can't say what type its pointer's position is. Only a pack added from a link can be deleted.
+        private void Menu(string id, LoomValue x, LoomValue y)
+        {
+            var info = LanguageOf(id);
+            if (info == null || !info.IsInstalled)
+            {
+                return;
+            }
+
+            var flyout = new MenuFlyout();
+            flyout.CreateFlyoutItem(Delete, info, Strings.Delete, Icons.Delete, destructive: true);
+            flyout.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+        }
+
+        private async void Delete(LanguagePackInfo info)
         {
             var confirm = await ShowPopupAsync(Strings.DeleteLocalization, Strings.AppName, Strings.Delete, Strings.Cancel, destructive: true);
             if (confirm != ModalPopupResult.Primary)
@@ -232,18 +264,34 @@ namespace Telegram.ViewModels.Settings
             }
 
             ClientService.Send(new DeleteLanguagePack(info.Id));
-            Items.Remove(info);
+            _languages.Remove(info);
+            _items.Remove(info);
 
             if (info.Id != AppSettings.LanguagePackId)
             {
                 return;
             }
 
-            var fallback = Items.OfType<LanguagePackInfo>().FirstOrDefault(x => x.Id == ApplicationLanguages.Languages[0]);
+            var fallback = _languages.FirstOrDefault(x => x.Id == ApplicationLanguages.Languages[0]);
             if (fallback != null)
             {
-                Change(fallback);
+                SetLanguage(fallback);
             }
+        }
+
+        #endregion
+
+        private LanguagePackInfo LanguageOf(string id)
+        {
+            foreach (var language in _languages)
+            {
+                if (language.Id == id)
+                {
+                    return language;
+                }
+            }
+
+            return null;
         }
 
         public bool CompareItems(LanguagePackInfo oldItem, LanguagePackInfo newItem)
@@ -253,7 +301,6 @@ namespace Telegram.ViewModels.Settings
 
         public void UpdateItem(LanguagePackInfo oldItem, LanguagePackInfo newItem)
         {
-            // Do nothing
         }
     }
 }
