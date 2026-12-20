@@ -50,6 +50,7 @@ namespace Telegram.Views.Settings
 
         private LanguagePackInfo _selectedItem;
         private string _query = string.Empty;
+        private bool _loadingLanguages = true;
 
         public SettingsLanguageView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, ILocaleService localeService)
             : base(clientService, settingsService, aggregator)
@@ -93,11 +94,14 @@ namespace Telegram.Views.Settings
                 _languages.AddRange(results);
 
                 _selectedItem = pack.LanguagePacks.FirstOrDefault(x => x.Id == AppSettings.LanguagePackId);
-                _items.AddRange(results);
+                _items.AddRange(string.IsNullOrWhiteSpace(_query) ? results : results.Where(FilterByQuery));
 
                 RaisePropertyChanged(nameof(SelectedId));
                 RaisePropertyChanged(nameof(DoNotTranslate));
             }
+
+            _loadingLanguages = false;
+            RaisePropertyChanged(nameof(LoadingLanguages));
         }
 
         #region States
@@ -105,6 +109,8 @@ namespace Telegram.Views.Settings
         private DiffObservableCollection<LanguagePackInfo> Languages => _items;
 
         private string SelectedId => _selectedItem?.Id ?? string.Empty;
+
+        private bool LoadingLanguages => _loadingLanguages;
 
         private string Query
         {
