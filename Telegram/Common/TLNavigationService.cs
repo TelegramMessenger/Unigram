@@ -886,10 +886,11 @@ namespace Telegram.Common
                 var confirm = await ShowPopupAsync(popup);
                 if (confirm == ModalPopupResult.Primary)
                 {
-                    var viewModel = Session.Resolve<SettingsPasscodeViewModel>();
-                    viewModel.NavigationService = this;
+                    var view = Session.Resolve<SettingsPasscodeView>();
+                    view.NavigationService = this;
 
-                    if (await viewModel.ToggleAsync())
+                    var enabled = await view.ToggleAsync();
+                    if (enabled)
                     {
                         Navigate(typeof(SettingsPasscodePage));
                     }

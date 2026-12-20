@@ -359,6 +359,7 @@ namespace Telegram.Controls.Media
         public const string Key = "\uE192";
         public const string KeyFilled = "\uEB2E";
         public const string Keyboard = "\uF78F";
+        public const string Dialpad = "\uE98C";
         public const string Record = "\uE903";
 
         public const string AppsListDetails = "\uEA67";
