@@ -1,0 +1,38 @@
+title "Language"
+meta structuralAnimation = 0.167
+
+type Language { id: string, name: string, nativeName: string }
+
+state translateMessages = false
+state translateChats = false
+state isPremium = false
+state doNotTranslate = ""
+state query = ""
+state selectedId = ""
+state languages: [Language] = []
+
+ScrollView {
+    SettingsPage {
+        Section(header: "TranslateMessages", footer: "TranslateMessagesInfo1") {
+            SettingsCheckBox(title: l10n("ShowTranslateButton"), isOn: $translateMessages)
+            SettingsCheckBoxItem(title: l10n("ShowTranslateChatButton"), selected: translateChats && isPremium, locked: !isPremium, chevron: isPremium).onTap { emit("changeTranslateChat") }
+            if translateMessages || translateChats {
+                SettingsButton(title: l10n("DoNotTranslate"), icon: "HandRight", badge: doNotTranslate).onTap { emit("changeDoNotTranslate") }
+            }
+        }
+        Section(header: "Language") {
+            SearchField(l10n("Search"), text: $query).frame(width: 280).alignSelf(.leading).id("search")
+            List(spacing: 4) {
+                for language in languages key language.id {
+                    SettingsRow {
+                        RadioButton(value: language.id == selectedId).padding(leading: 18, trailing: 20)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(language.nativeName).font(.subtitle).lineLimit(1)
+                            Text(language.name).color(.secondary).lineLimit(1)
+                        }.padding(top: 11, bottom: 12, trailing: 12).fillWidth()
+                    }.onTap { emit("change", language.id) }.onMenu { emit("menu", language.id, rootX, rootY) }
+                }
+            }.padding(top: 2)
+        }
+    }
+}
