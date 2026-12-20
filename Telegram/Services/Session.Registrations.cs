@@ -144,8 +144,6 @@ namespace Telegram.Services
             typeof(Telegram.ViewModels.Settings.SettingsProxyViewModel),
             typeof(Telegram.Views.Settings.SettingsPrivacyAndSecurityView),
             typeof(Telegram.ViewModels.Settings.Privacy.SettingsPrivacyShowForwardedViewModel),
-            typeof(Telegram.ViewModels.Settings.Privacy.SettingsPrivacyAllowUnpaidMessagesViewModel),
-            typeof(Telegram.ViewModels.Settings.Privacy.SettingsPrivacyNewChatViewModel),
             typeof(Telegram.ViewModels.Settings.SettingsAutoDeleteViewModel),
             typeof(Telegram.ViewModels.Settings.SettingsProfileViewModel),
             typeof(Telegram.ViewModels.Settings.SettingsProfileColorViewModel),
