@@ -1,23 +1,39 @@
 title "PrivacySettings"
 
-enum PrivacyValue { AllowAll, AllowContacts, DisallowAll }
+type Part { text: string, weight: int, italic: bool, link: string?, image: string? }
 
+enum PrivacyValue { AllowAll, AllowContacts, DisallowAll }
+enum PrivacyRule { Other, LastSeen, Gifts, Birthday, Voice, Calls }
+
+state rule: PrivacyRule = .Other
 state header = ""
 state footer = ""
+state footerSpans: [Part] = []
 state exceptionsFooter = ""
 state alwaysTitle = "AlwaysAllow"
 state neverTitle = "NeverAllow"
 state selectedItem: PrivacyValue = .AllowAll
 state allowedBadge = ""
 state restrictedBadge = ""
-state hasPeerToPeer = false
+state isPremium = false
+state isPremiumAvailable = false
+state hideReadDate = false
+state canSetBirthdate = false
+state birthdateLink: [Part] = []
+state showGiftButton = false
+state giftButtonInfo: [Part] = []
+state limitedGifts = false
+state unlimitedGifts = false
+state upgradedGifts = false
+state giftsFromChannels = false
+state premiumGifts = false
 state peerToPeerBadge = ""
 
 component PrivacyChoices(value, everybody = "LastSeenEverybody", contacts = "LastSeenContacts", nobody = "LastSeenNobody", lockedContacts = false, lockedNobody = false, showNobody = true) {
     SettingsRadioButton(title: l10n(everybody), selected: value == .AllowAll).onTap { value = .AllowAll }
-    SettingsRadioButton(title: l10n(contacts), selected: !lockedContacts && value == .AllowContacts, locked: lockedContacts, chevron: lockedContacts).onTap { if lockedContacts { emit("unlock") } else { value = .AllowContacts } }
+    SettingsRadioButton(title: l10n(contacts), selected: !lockedContacts && value == .AllowContacts, locked: lockedContacts).onTap { if lockedContacts { emit("unlock") } else { value = .AllowContacts } }
     if showNobody {
-        SettingsRadioButton(title: l10n(nobody), selected: !lockedNobody && value == .DisallowAll, locked: lockedNobody, chevron: lockedNobody).onTap { if lockedNobody { emit("unlock") } else { value = .DisallowAll } }
+        SettingsRadioButton(title: l10n(nobody), selected: !lockedNobody && value == .DisallowAll, locked: lockedNobody).onTap { if lockedNobody { emit("unlock") } else { value = .DisallowAll } }
     }
 }
 
@@ -30,15 +46,52 @@ component PrivacyExceptions(value, allowedBadge, restrictedBadge, always, never)
     }
 }
 
+component GiftType(title, isOn, locked) {
+    SettingsCheckBoxItem(title: l10n(title), selected: isOn || locked, locked: locked, chevron: !locked)
+}
+
 ScrollView {
     SettingsPage {
-        Section(header: header, footer: footer) {
-            PrivacyChoices(value: $selectedItem)
+        if rule == .Gifts {
+            Section(footerSpans: giftButtonInfo) {
+                SettingsCheckBox(title: l10n("PrivacyGiftsShowIcon"), isOn: $showGiftButton)
+            }
         }
-        Section(header: "AddExceptions", footer: exceptionsFooter) {
-            PrivacyExceptions(value: selectedItem, allowedBadge: allowedBadge, restrictedBadge: restrictedBadge, always: alwaysTitle, never: neverTitle)
+        if rule == .Birthday && canSetBirthdate {
+            Text(spans: birthdateLink).font(.caption).color(.secondary).fillWidth().padding(top: 16).onLink { emit("setBirthdate") }
         }
-        if hasPeerToPeer {
+        Section(header: header, footer: footer, footerSpans: footerSpans) {
+            PrivacyChoices(value: $selectedItem, lockedContacts: rule == .Voice && !isPremium, lockedNobody: rule == .Voice && !isPremium)
+        }.onLink { emit("openPremium") }
+        if rule != .Voice || isPremium {
+            Section(header: "AddExceptions", footer: exceptionsFooter) {
+                PrivacyExceptions(value: selectedItem, allowedBadge: allowedBadge, restrictedBadge: restrictedBadge, always: alwaysTitle, never: neverTitle)
+            }
+        }
+        if rule == .LastSeen {
+            Section(footer: "HideReadTimeInfo") {
+                SettingsCheckBox(title: l10n("HideReadTime"), isOn: $hideReadDate)
+            }
+            if isPremiumAvailable {
+                Section(footer: isPremium ? "PrivacyLastSeenPremiumInfoForPremium" : "PrivacyLastSeenPremiumInfo") {
+                    SettingsButton(title: l10n(isPremium ? "PrivacyLastSeenPremiumForPremium" : "PrivacyLastSeenPremium")) {
+                        slot leading {
+                            HStack { Image("Premium16").foreground(.accent).frame(width: 24, height: 24) }.padding(leading: 16, trailing: 18)
+                        }
+                    }.onTap { emit("subscribeToPremium") }
+                }
+            }
+        }
+        if rule == .Gifts {
+            Section(header: "PrivacyGiftsTypeHeader", footer: "PrivacyGiftsTypeInfo") {
+                GiftType(title: "PrivacyGiftsTypeLimited", isOn: limitedGifts, locked: !isPremium).onTap { emit("toggleGiftType", 0) }
+                GiftType(title: "PrivacyGiftsTypeUnlimited", isOn: unlimitedGifts, locked: !isPremium).onTap { emit("toggleGiftType", 1) }
+                GiftType(title: "PrivacyGiftsTypeUnique", isOn: upgradedGifts, locked: !isPremium).onTap { emit("toggleGiftType", 2) }
+                GiftType(title: "PrivacyGiftsTypeFromChannels", isOn: giftsFromChannels, locked: !isPremium).onTap { emit("toggleGiftType", 3) }
+                GiftType(title: "PrivacyGiftsTypePremium", isOn: premiumGifts, locked: !isPremium).onTap { emit("toggleGiftType", 4) }
+            }
+        }
+        if rule == .Calls {
             Section(header: "PrivacyP2PHeader") {
                 SettingsButton(title: l10n("PrivacyP2P2"), icon: "ArrowSort", badge: peerToPeerBadge).onTap { emit("openPeerToPeer") }
             }

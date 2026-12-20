@@ -593,6 +593,7 @@ namespace Telegram.Controls.Media
         public const string Gram14 = "\uF7A9";
         public const string Premium16 = "\uE9B5";
         public const string LockClosed16 = "\uE9BE";
+        public const string LockClosed20 = "\uEA25";
         public const string Verified16 = "\uE97A";
         public const string Scam16 = "\uE9FA";
         public const string Fake16 = "\uE9F5";
