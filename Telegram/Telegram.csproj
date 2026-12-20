@@ -994,6 +994,7 @@
     <Compile Include="Common\InactivityHelper.cs" />
     <Compile Include="Common\Locale.cs" />
     <Compile Include="Common\PhoneNumber.cs" />
+    <Compile Include="Common\PrivacyRules.cs" />
     <Compile Include="Common\Direct2D.cs" />
     <Compile Include="Td\Api\TdExtensions.cs" />
     <Compile Include="Common\TextBlockHelper.cs" />

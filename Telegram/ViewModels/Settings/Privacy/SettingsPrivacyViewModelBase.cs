@@ -81,190 +81,20 @@ namespace Telegram.ViewModels.Settings
 
         private void UpdatePrivacyImpl(UserPrivacySettingRules rules)
         {
-            PrivacyValue? primary = null;
-            var badge = string.Empty;
-
-            var restricted = 0;
-            var restrictedBots = false;
-            var allowed = 0;
-            var allowedPremium = false;
-            var allowedBots = false;
-            UserPrivacySettingRuleAllowUsers allowedUsers = null;
-            UserPrivacySettingRuleAllowChatMembers allowedChatMembers = null;
-            UserPrivacySettingRuleRestrictUsers restrictedUsers = null;
-            UserPrivacySettingRuleRestrictChatMembers restrictedChatMembers = null;
-            foreach (var current in rules.Rules)
-            {
-                if (current is UserPrivacySettingRuleAllowAll && primary == null)
-                {
-                    primary = PrivacyValue.AllowAll;
-                    badge = Strings.LastSeenEverybody;
-                }
-                else if (current is UserPrivacySettingRuleAllowContacts && primary == null)
-                {
-                    primary = PrivacyValue.AllowContacts;
-                    badge = Strings.LastSeenContacts;
-                }
-                else if (current is UserPrivacySettingRuleRestrictAll && primary == null)
-                {
-                    primary = PrivacyValue.DisallowAll;
-                    badge = Strings.LastSeenNobody;
-                }
-                else if (current is UserPrivacySettingRuleRestrictUsers disallowUsers)
-                {
-                    restrictedUsers = disallowUsers;
-                    restricted += disallowUsers.UserIds.Count;
-                }
-                else if (current is UserPrivacySettingRuleAllowUsers allowUsers)
-                {
-                    allowedUsers = allowUsers;
-                    allowed += allowUsers.UserIds.Count;
-                }
-                else if (current is UserPrivacySettingRuleAllowPremiumUsers)
-                {
-                    allowedPremium = true;
-                }
-                else if (current is UserPrivacySettingRuleAllowBots)
-                {
-                    allowedBots = true;
-                }
-                else if (current is UserPrivacySettingRuleRestrictBots)
-                {
-                    restrictedBots = true;
-                }
-                else if (current is UserPrivacySettingRuleRestrictChatMembers restrictChatMembers)
-                {
-                    restrictedChatMembers = restrictChatMembers;
-
-                    foreach (var chatId in restrictChatMembers.ChatIds)
-                    {
-                        var chat = ClientService.GetChat(chatId);
-                        if (chat == null)
-                        {
-                            continue;
-                        }
-
-                        if (ClientService.TryGetBasicGroup(chat, out BasicGroup basicGroup))
-                        {
-                            restricted += basicGroup.MemberCount;
-                        }
-                        else if (ClientService.TryGetSupergroup(chat, out Supergroup supergroup))
-                        {
-                            restricted += supergroup.MemberCount;
-                        }
-                    }
-                }
-                else if (current is UserPrivacySettingRuleAllowChatMembers allowChatMembers)
-                {
-                    allowedChatMembers = allowChatMembers;
-
-                    foreach (var chatId in allowChatMembers.ChatIds)
-                    {
-                        var chat = ClientService.GetChat(chatId);
-                        if (chat == null)
-                        {
-                            continue;
-                        }
-
-                        if (ClientService.TryGetBasicGroup(chat, out BasicGroup basicGroup))
-                        {
-                            allowed += basicGroup.MemberCount;
-                        }
-                        else if (ClientService.TryGetSupergroup(chat, out Supergroup supergroup))
-                        {
-                            allowed += supergroup.MemberCount;
-                        }
-                    }
-                }
-            }
-
-            if (primary == null)
-            {
-                primary = PrivacyValue.DisallowAll;
-                badge = allowedPremium
-                    ? Strings.LastSeenNobodyPremium
-                    : allowedBots
-                    ? Strings.PrivacyValueBots
-                    : Strings.LastSeenNobody;
-            }
-            else if (primary == PrivacyValue.AllowContacts && allowedPremium)
-            {
-                badge = Strings.LastSeenContactsPremium;
-            }
-            else if (primary == PrivacyValue.AllowContacts && allowedBots)
-            {
-                badge = Strings.PrivacyContactsAndBotUsers;
-            }
-            else if (primary == PrivacyValue.DisallowAll && allowedPremium)
-            {
-                badge = Strings.LastSeenNobodyPremium;
-            }
-            else if (primary == PrivacyValue.DisallowAll && allowedBots)
-            {
-                badge = Strings.PrivacyValueBots;
-            }
-            else if (primary == PrivacyValue.AllowAll && restrictedBots)
-            {
-                badge = Strings.PrivacyValueEveryoneExceptBots;
-            }
-
-            var list = new List<string>();
-            if (restricted > 0)
-            {
-                list.Add("-" + restricted);
-            }
-            if (allowed > 0)
-            {
-                list.Add("+" + allowed);
-            }
-
-            if (list.Count > 0)
-            {
-                badge = string.Format("{0} ({1})", badge, string.Join(", ", list));
-            }
-
-            _cached = rules;
-
-            _restrictedUsers = restrictedUsers ?? new UserPrivacySettingRuleRestrictUsers(Array.Empty<long>());
-            _restrictedChatMembers = restrictedChatMembers ?? new UserPrivacySettingRuleRestrictChatMembers(Array.Empty<long>());
-
-            _restrictedBots = restrictedBots;
-
-            _allowedUsers = allowedUsers ?? new UserPrivacySettingRuleAllowUsers(Array.Empty<long>());
-            _allowedChatMembers = allowedChatMembers ?? new UserPrivacySettingRuleAllowChatMembers(Array.Empty<long>());
-
-            _allowedPremium = allowedPremium;
-            _allowedBots = allowedBots;
+            var read = PrivacyRules.Read(ClientService, rules);
 
             BeginOnUIThread(() =>
             {
-                SelectedItem = primary ?? PrivacyValue.DisallowAll;
+                _cached = rules;
+                _rules = read;
 
-                Badge = badge;
+                RaisePropertyChanged(nameof(SelectedItem));
+                RaisePropertyChanged(nameof(HasChanged));
 
-                if (restrictedBots)
-                {
-                    RestrictedBadge = restricted > 0 ? string.Format(Strings.PrivacyValueBotsAnd, Locale.Declension(Strings.R.Users, restricted)) : Strings.PrivacyValueBots;
-                }
-                else
-                {
-                    RestrictedBadge = restricted > 0 ? Locale.Declension(Strings.R.Users, restricted) : Strings.EmpryUsersPlaceholder;
-                }
-
-                if (allowedPremium)
-                {
-                    AllowedBadge = allowed > 0 ? string.Format(Strings.PrivacyPremiumAnd, Locale.Declension(Strings.R.Users, allowed)) : Strings.PrivacyPremium;
-                }
-                else if (allowedBots)
-                {
-                    AllowedBadge = allowed > 0 ? string.Format(Strings.PrivacyValueBotsAnd, Locale.Declension(Strings.R.Users, allowed)) : Strings.PrivacyValueBots;
-                }
-                else
-                {
-                    AllowedBadge = allowed > 0 ? Locale.Declension(Strings.R.Users, allowed) : Strings.EmpryUsersPlaceholder;
-                }
+                Badge = read.Badge;
+                AllowedBadge = read.AllowedBadge(ClientService);
+                RestrictedBadge = read.RestrictedBadge(ClientService);
             });
-
         }
 
         private string _badge;
@@ -274,11 +104,20 @@ namespace Telegram.ViewModels.Settings
             set => Set(ref _badge, value);
         }
 
-        private PrivacyValue _selectedItem;
+        private PrivacyRules _rules = new();
+
         public PrivacyValue SelectedItem
         {
-            get => _selectedItem;
-            set => Invalidate(ref _selectedItem, value);
+            get => _rules.Value;
+            set
+            {
+                if (_rules.Value != value)
+                {
+                    _rules.Value = value;
+                    RaisePropertyChanged();
+                    RaisePropertyChanged(nameof(HasChanged));
+                }
+            }
         }
 
         private string _allowedBadge;
@@ -288,14 +127,6 @@ namespace Telegram.ViewModels.Settings
             set => Invalidate(ref _allowedBadge, value);
         }
 
-        private bool _allowedPremium;
-        private bool _allowedBots;
-
-        private UserPrivacySettingRuleAllowUsers _allowedUsers;
-        private UserPrivacySettingRuleAllowChatMembers _allowedChatMembers;
-
-
-
         private string _restrictedBadge;
         public string RestrictedBadge
         {
@@ -303,15 +134,8 @@ namespace Telegram.ViewModels.Settings
             set => Invalidate(ref _restrictedBadge, value);
         }
 
-        private bool _restrictedBots;
-
-        private UserPrivacySettingRuleRestrictUsers _restrictedUsers;
-        private UserPrivacySettingRuleRestrictChatMembers _restrictedChatMembers;
-
-
-
         protected bool _completed;
-        public virtual bool HasChanged => _cached != null && !_cached.AreTheSame(GetSettings());
+        public virtual bool HasChanged => _cached != null && !_cached.AreTheSame(_rules.Write(_inputKey));
 
         protected bool Invalidate<T>(ref T storage, T value, [CallerMemberName] string propertyName = null)
         {
@@ -326,8 +150,8 @@ namespace Telegram.ViewModels.Settings
 
         public async void Always()
         {
-            if (_allowedUsers == null ||
-                _allowedChatMembers == null)
+            if (_rules.AllowedUsers == null ||
+                _rules.AllowedChatMembers == null)
             {
                 return;
             }
@@ -335,7 +159,7 @@ namespace Telegram.ViewModels.Settings
             var chats = new MutableVector<long>();
             var users = new MutableVector<long>();
 
-            foreach (var id in _allowedUsers.UserIds)
+            foreach (var id in _rules.AllowedUsers.UserIds)
             {
                 var chat = await ClientService.SendAsync(new CreatePrivateChat(id, true)) as Chat;
                 if (chat != null)
@@ -344,7 +168,7 @@ namespace Telegram.ViewModels.Settings
                 }
             }
 
-            foreach (var id in _allowedChatMembers.ChatIds)
+            foreach (var id in _rules.AllowedChatMembers.ChatIds)
             {
                 chats.Add(id);
             }
@@ -370,7 +194,7 @@ namespace Telegram.ViewModels.Settings
                     CornerRadius = new CornerRadius(4)
                 };
 
-                allowedPremium = _allowedPremium;
+                allowedPremium = _rules.AllowedPremium;
                 cell.UpdateState(allowedPremium, false, false);
 
                 var button = new Button
@@ -405,7 +229,7 @@ namespace Telegram.ViewModels.Settings
                     CornerRadius = new CornerRadius(4)
                 };
 
-                allowedBots = _allowedBots;
+                allowedBots = _rules.AllowedBots;
                 cell.UpdateState(allowedBots, false, false);
 
                 var button = new Button
@@ -468,18 +292,18 @@ namespace Telegram.ViewModels.Settings
                 }
             }
 
-            _allowedPremium = allowedPremium;
-            _allowedBots = allowedBots;
-            _allowedUsers = new UserPrivacySettingRuleAllowUsers(users);
-            _allowedChatMembers = new UserPrivacySettingRuleAllowChatMembers(chats);
+            _rules.AllowedPremium = allowedPremium;
+            _rules.AllowedBots = allowedBots;
+            _rules.AllowedUsers = new UserPrivacySettingRuleAllowUsers(users);
+            _rules.AllowedChatMembers = new UserPrivacySettingRuleAllowChatMembers(chats);
 
-            AllowedBadge = GetBadge(_allowedUsers.UserIds, _allowedChatMembers.ChatIds, _allowedPremium, _allowedBots);
+            AllowedBadge = _rules.AllowedBadge(ClientService);
         }
 
         public async void Never()
         {
-            if (_restrictedUsers == null ||
-                _restrictedChatMembers == null)
+            if (_rules.RestrictedUsers == null ||
+                _rules.RestrictedChatMembers == null)
             {
                 return;
             }
@@ -487,7 +311,7 @@ namespace Telegram.ViewModels.Settings
             var chats = new MutableVector<long>();
             var users = new MutableVector<long>();
 
-            foreach (var id in _restrictedUsers.UserIds)
+            foreach (var id in _rules.RestrictedUsers.UserIds)
             {
                 var chat = await ClientService.SendAsync(new CreatePrivateChat(id, true)) as Chat;
                 if (chat != null)
@@ -496,7 +320,7 @@ namespace Telegram.ViewModels.Settings
                 }
             }
 
-            foreach (var id in _restrictedChatMembers.ChatIds)
+            foreach (var id in _rules.RestrictedChatMembers.ChatIds)
             {
                 chats.Add(id);
             }
@@ -521,7 +345,7 @@ namespace Telegram.ViewModels.Settings
                     CornerRadius = new CornerRadius(4)
                 };
 
-                restrictedBots = _restrictedBots;
+                restrictedBots = _rules.RestrictedBots;
                 cell.UpdateState(restrictedBots, false, false);
 
                 var button = new Button
@@ -581,11 +405,11 @@ namespace Telegram.ViewModels.Settings
                 }
             }
 
-            _restrictedBots = restrictedBots;
-            _restrictedUsers = new UserPrivacySettingRuleRestrictUsers(users);
-            _restrictedChatMembers = new UserPrivacySettingRuleRestrictChatMembers(chats);
+            _rules.RestrictedBots = restrictedBots;
+            _rules.RestrictedUsers = new UserPrivacySettingRuleRestrictUsers(users);
+            _rules.RestrictedChatMembers = new UserPrivacySettingRuleRestrictChatMembers(chats);
 
-            RestrictedBadge = GetBadge(_restrictedUsers.UserIds, _restrictedChatMembers.ChatIds, false, _restrictedBots);
+            RestrictedBadge = _rules.RestrictedBadge(ClientService);
         }
 
         public void Continue()
@@ -609,95 +433,7 @@ namespace Telegram.ViewModels.Settings
 
         public Task<Object> SendAsync()
         {
-            return ClientService.SendAsync(new SetUserPrivacySettingRules(_inputKey, GetSettings()));
-        }
-
-        private UserPrivacySettingRules GetSettings()
-        {
-            var rules = new MutableVector<UserPrivacySettingRule>();
-
-            if (_allowedPremium && _inputKey is UserPrivacySettingAllowChatInvites && _selectedItem != PrivacyValue.AllowAll)
-            {
-                rules.Add(new UserPrivacySettingRuleAllowPremiumUsers());
-            }
-            else if (_allowedBots && _inputKey is UserPrivacySettingAutosaveGifts && _selectedItem == PrivacyValue.DisallowAll)
-            {
-                rules.Add(new UserPrivacySettingRuleAllowBots());
-            }
-            else if (_restrictedBots && _inputKey is UserPrivacySettingAutosaveGifts && _selectedItem == PrivacyValue.AllowAll)
-            {
-                rules.Add(new UserPrivacySettingRuleRestrictBots());
-            }
-
-            if (_allowedUsers != null && _allowedUsers.UserIds.Count > 0 && _selectedItem != PrivacyValue.AllowAll)
-            {
-                rules.Add(_allowedUsers);
-            }
-            if (_allowedChatMembers != null && _allowedChatMembers.ChatIds.Count > 0 && _selectedItem != PrivacyValue.AllowAll)
-            {
-                rules.Add(_allowedChatMembers);
-            }
-
-            if (_restrictedUsers != null && _restrictedUsers.UserIds.Count > 0 && _selectedItem != PrivacyValue.DisallowAll)
-            {
-                rules.Add(_restrictedUsers);
-            }
-            if (_restrictedChatMembers != null && _restrictedChatMembers.ChatIds.Count > 0 && _selectedItem != PrivacyValue.DisallowAll)
-            {
-                rules.Add(_restrictedChatMembers);
-            }
-
-            switch (_selectedItem)
-            {
-                case PrivacyValue.AllowAll:
-                    rules.Add(new UserPrivacySettingRuleAllowAll());
-                    break;
-                case PrivacyValue.AllowContacts:
-                    rules.Add(new UserPrivacySettingRuleAllowContacts());
-                    break;
-                case PrivacyValue.DisallowAll:
-                    if (rules.Empty())
-                    {
-                        rules.Add(new UserPrivacySettingRuleRestrictAll());
-                    }
-                    break;
-            }
-
-            return new UserPrivacySettingRules(rules);
-        }
-
-        private string GetBadge(Vector<long> userIds, Vector<long> chatIds, bool allowedPremium, bool allowedBots)
-        {
-            var count = userIds.Count;
-
-            foreach (var chatId in chatIds)
-            {
-                var chat = ClientService.GetChat(chatId);
-                if (chat == null)
-                {
-                    continue;
-                }
-
-                if (ClientService.TryGetBasicGroup(chat, out BasicGroup basicGroup))
-                {
-                    count += basicGroup.MemberCount;
-                }
-                else if (ClientService.TryGetSupergroup(chat, out Supergroup supergroup))
-                {
-                    count += supergroup.MemberCount;
-                }
-            }
-
-            if (allowedPremium)
-            {
-                return count > 0 ? string.Format(Strings.PrivacyPremiumAnd, Locale.Declension(Strings.R.Users, count)) : Strings.PrivacyPremium;
-            }
-            else if (allowedBots)
-            {
-                return count > 0 ? string.Format(Strings.PrivacyValueBotsAnd, Locale.Declension(Strings.R.Users, count)) : Strings.PrivacyValueBots;
-            }
-
-            return count > 0 ? Locale.Declension(Strings.R.Users, count) : Strings.EmpryUsersPlaceholder;
+            return ClientService.SendAsync(new SetUserPrivacySettingRules(_inputKey, _rules.Write(_inputKey)));
         }
     }
 

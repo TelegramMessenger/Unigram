@@ -8,7 +8,6 @@
 using Loom;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Controls;
@@ -17,7 +16,6 @@ using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
-using Telegram.ViewModels.Settings.Privacy;
 using Telegram.Views.Popups;
 using Telegram.Views.Settings.LoginEmail;
 using Telegram.Views.Settings.Password;
@@ -38,17 +36,16 @@ namespace Telegram.Views.Settings
 
     public sealed class SettingsPrivacyRule
     {
-        private readonly Func<string> _badge;
         private readonly Func<bool> _premium;
 
-        public SettingsPrivacyRule(int id, string title, string glyph, INotifyPropertyChanged source, Func<string> badge, Type page, Func<bool> premium = null)
+        // A null setting is new chats, which have settings of their own rather than rules.
+        public SettingsPrivacyRule(int id, string title, string glyph, UserPrivacySetting setting, Type page, Func<bool> premium = null)
         {
             Id = id;
             Title = title;
             Glyph = glyph;
-            Source = source;
+            Setting = setting;
             Page = page;
-            _badge = badge;
             _premium = premium;
         }
 
@@ -58,14 +55,14 @@ namespace Telegram.Views.Settings
 
         public string Glyph { get; }
 
-        public string Badge => _badge() ?? string.Empty;
+        public string Badge { get; set; } = string.Empty;
 
         public bool Premium => _premium != null && _premium();
 
         // Shown only while Premium is available.
         public bool IsPremiumOnly => _premium != null;
 
-        public INotifyPropertyChanged Source { get; }
+        public UserPrivacySetting Setting { get; }
 
         public Type Page { get; }
     }
@@ -92,9 +89,6 @@ namespace Telegram.Views.Settings
 
         private readonly string[] _accountTtlTitles;
 
-        // The privacy pages' own view models, which give each rule its badge.
-        private readonly ViewModelBase[] _children;
-
         // Every rule, indexed by its id, and the rules without the Premium ones.
         private readonly SettingsPrivacyRule[] _rules;
         private readonly SettingsPrivacyRule[] _basicRules;
@@ -111,38 +105,22 @@ namespace Telegram.Views.Settings
                 _accountTtlTitles[i] = Locale.Declension(Strings.R.Months, _accountTtlMonths[i]);
             }
 
-            var session = clientService.Session;
-            var showPhone = session.Resolve<SettingsPrivacyShowPhoneViewModel>();
-            var showStatus = session.Resolve<SettingsPrivacyShowStatusViewModel>();
-            var showPhoto = session.Resolve<SettingsPrivacyShowPhotoViewModel>();
-            var showBio = session.Resolve<SettingsPrivacyShowBioViewModel>();
-            var autosaveGifts = session.Resolve<SettingsPrivacyAutosaveGiftsViewModel>();
-            var showBirthdate = session.Resolve<SettingsPrivacyShowBirthdateViewModel>();
-            var showProfileAudio = session.Resolve<SettingsPrivacyShowProfileAudioViewModel>();
-            var showForwarded = session.Resolve<SettingsPrivacyShowForwardedViewModel>();
-            var allowCalls = session.Resolve<SettingsPrivacyAllowCallsViewModel>();
-            var allowVoice = session.Resolve<SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesViewModel>();
-            var newChat = session.Resolve<SettingsPrivacyNewChatViewModel>();
-            var allowChatInvites = session.Resolve<SettingsPrivacyAllowChatInvitesViewModel>();
-
-            _children = new ViewModelBase[] { showPhone, showStatus, showPhoto, showBio, autosaveGifts, showBirthdate, showProfileAudio, showForwarded, allowCalls, allowVoice, newChat, allowChatInvites };
-
             Func<bool> premium = () => IsPremium;
 
             _rules = new SettingsPrivacyRule[]
             {
-                new(0, Strings.PrivacyPhone, Icons.Sim, showPhone, () => showPhone.Badge, typeof(SettingsPrivacyPhonePage)),
-                new(1, Strings.PrivacyLastSeen, Icons.PersonAvailable, showStatus, () => showStatus.Badge, typeof(SettingsPrivacyShowStatusPage)),
-                new(2, Strings.PrivacyProfilePhoto, Icons.PersonCircle, showPhoto, () => showPhoto.Badge, typeof(SettingsPrivacyShowPhotoPage)),
-                new(3, Strings.PrivacyBio, Icons.SlideText, showBio, () => showBio.Badge, typeof(SettingsPrivacyShowBioPage)),
-                new(4, Strings.PrivacyGifts, Icons.GiftPremium, autosaveGifts, () => autosaveGifts.Badge, typeof(SettingsPrivacyAutosaveGiftsPage)),
-                new(5, Strings.PrivacyBirthday, Icons.FoodCake, showBirthdate, () => showBirthdate.Badge, typeof(SettingsPrivacyShowBirthdatePage)),
-                new(6, Strings.PrivacyMusic, Icons.MusicNote2, showProfileAudio, () => showProfileAudio.Badge, typeof(SettingsPrivacyShowProfileAudioPage)),
-                new(7, Strings.PrivacyForwards, Icons.Share, showForwarded, () => showForwarded.Badge, typeof(SettingsPrivacyShowForwardedPage)),
-                new(8, Strings.Calls, Icons.Call, allowCalls, () => allowCalls.Badge, typeof(SettingsPrivacyAllowCallsPage)),
-                new(9, Strings.PrivacyVoiceMessages, Icons.MicOn, allowVoice, () => allowVoice.Badge, typeof(SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage), premium),
-                new(10, Strings.PrivacyMessages, Icons.ChatEmpty, newChat, () => newChat.Badge, typeof(SettingsPrivacyNewChatPage), premium),
-                new(11, Strings.PrivacyInvites, Icons.People, allowChatInvites, () => allowChatInvites.Badge, typeof(SettingsPrivacyAllowChatInvitesPage))
+                new(0, Strings.PrivacyPhone, Icons.Sim, new UserPrivacySettingShowPhoneNumber(), typeof(SettingsPrivacyPhonePage)),
+                new(1, Strings.PrivacyLastSeen, Icons.PersonAvailable, new UserPrivacySettingShowStatus(), typeof(SettingsPrivacyShowStatusPage)),
+                new(2, Strings.PrivacyProfilePhoto, Icons.PersonCircle, new UserPrivacySettingShowProfilePhoto(), typeof(SettingsPrivacyShowPhotoPage)),
+                new(3, Strings.PrivacyBio, Icons.SlideText, new UserPrivacySettingShowBio(), typeof(SettingsPrivacyShowBioPage)),
+                new(4, Strings.PrivacyGifts, Icons.GiftPremium, new UserPrivacySettingAutosaveGifts(), typeof(SettingsPrivacyAutosaveGiftsPage)),
+                new(5, Strings.PrivacyBirthday, Icons.FoodCake, new UserPrivacySettingShowBirthdate(), typeof(SettingsPrivacyShowBirthdatePage)),
+                new(6, Strings.PrivacyMusic, Icons.MusicNote2, new UserPrivacySettingShowProfileAudio(), typeof(SettingsPrivacyShowProfileAudioPage)),
+                new(7, Strings.PrivacyForwards, Icons.Share, new UserPrivacySettingShowLinkInForwardedMessages(), typeof(SettingsPrivacyShowForwardedPage)),
+                new(8, Strings.Calls, Icons.Call, new UserPrivacySettingAllowCalls(), typeof(SettingsPrivacyAllowCallsPage)),
+                new(9, Strings.PrivacyVoiceMessages, Icons.MicOn, new UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages(), typeof(SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage), premium),
+                new(10, Strings.PrivacyMessages, Icons.ChatEmpty, null, typeof(SettingsPrivacyNewChatPage), premium),
+                new(11, Strings.PrivacyInvites, Icons.People, new UserPrivacySettingAllowChatInvites(), typeof(SettingsPrivacyAllowChatInvitesPage))
             };
 
             var basic = new List<SettingsPrivacyRule>(_rules.Length);
@@ -215,29 +193,62 @@ namespace Telegram.Views.Settings
             _hasPasscode = _passcodeService.IsEnabled ? SettingState.On : SettingState.Off;
             RaisePropertyChanged(nameof(HasPasscode));
 
-            var children = new Task[_children.Length];
+            var rules = new Task[_rules.Length];
 
-            for (int i = 0; i < _children.Length; i++)
+            for (int i = 0; i < _rules.Length; i++)
             {
-                _children[i].NavigationService = NavigationService;
-                _children[i].Dispatcher = Dispatcher;
-                children[i] = _children[i].NavigatedToAsync(parameter, mode, state);
+                rules[i] = LoadBadgeAsync(_rules[i]);
             }
 
-            return Task.WhenAll(children);
+            return Task.WhenAll(rules);
         }
 
-        protected override void OnNavigatedFrom(NavigationState suspensionState, bool suspending)
+        private async Task LoadBadgeAsync(SettingsPrivacyRule rule)
         {
-            foreach (var child in _children)
+            if (rule.Setting == null)
             {
-                child.NavigatedFrom(suspensionState, suspending);
+                var response = await ClientService.SendAsync(new GetNewChatPrivacySettings());
+                if (response is NewChatPrivacySettings settings)
+                {
+                    var badge = PrivacyRules.NewChatBadge(settings);
+                    BeginOnUIThread(() => SetBadge(rule, badge));
+                }
             }
+            else
+            {
+                var response = await ClientService.SendAsync(new GetUserPrivacySettingRules(rule.Setting));
+                if (response is UserPrivacySettingRules rules)
+                {
+                    var badge = PrivacyRules.Read(ClientService, rules).Badge;
+                    BeginOnUIThread(() => SetBadge(rule, badge));
+                }
+            }
+        }
+
+        private void SetBadge(SettingsPrivacyRule rule, string badge)
+        {
+            rule.Badge = badge;
+            Update(nameof(Rules));
         }
 
         public override void Subscribe()
         {
-            Aggregator.Subscribe<UpdateOption>(this, Handle);
+            Aggregator.Subscribe<UpdateOption>(this, Handle)
+                .Subscribe<UpdateUserPrivacySettingRules>(Handle);
+        }
+
+        // From TDLib's thread.
+        private void Handle(UpdateUserPrivacySettingRules update)
+        {
+            foreach (var rule in _rules)
+            {
+                if (rule.Setting != null && rule.Setting.TypeEquals(update.Setting))
+                {
+                    var badge = PrivacyRules.Read(ClientService, update.Rules).Badge;
+                    BeginOnUIThread(() => SetBadge(rule, badge));
+                    break;
+                }
+            }
         }
 
         // From TDLib's thread.
@@ -605,31 +616,6 @@ namespace Telegram.Views.Settings
         }
 
         #endregion
-
-        protected override void OnOpened()
-        {
-            foreach (var rule in _rules)
-            {
-                rule.Source.PropertyChanged += OnRuleChanged;
-            }
-        }
-
-        protected override void OnClosing()
-        {
-            foreach (var rule in _rules)
-            {
-                rule.Source.PropertyChanged -= OnRuleChanged;
-            }
-        }
-
-        // The rules' badges arrive after the page has opened.
-        private void OnRuleChanged(object sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(SettingsPrivacyRule.Badge))
-            {
-                Update(nameof(Rules));
-            }
-        }
 
         // What to clear, both chosen at first; clearing needs one.
         private sealed partial class ClearPaymentsPopup : ModalPopup
