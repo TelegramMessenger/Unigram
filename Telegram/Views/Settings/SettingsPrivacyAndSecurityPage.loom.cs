@@ -70,7 +70,19 @@ namespace Telegram.Views.Settings
         public Type Page { get; }
     }
 
-    [LoomPage("SettingsPrivacyAndSecurityView.loom")]
+    public sealed partial class SettingsPrivacyAndSecurityPage : LoomHostedPage
+    {
+        public SettingsPrivacyAndSecurityPage()
+        {
+            NavigationMode = HostedNavigationMode.Root;
+            Transition = PageTransition.Entrance;
+            Title = Strings.PrivacySettings;
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsPrivacyAndSecurityView>();
+    }
+
+    [LoomPage("SettingsPrivacyAndSecurityPage.loom")]
     public sealed partial class SettingsPrivacyAndSecurityView : LoomPageBase<SettingsPrivacyAndSecurityView>, IHandle
     {
         private static readonly int[] _accountTtlDays = new[] { 30, 90, 180, 365, 548, 730 };

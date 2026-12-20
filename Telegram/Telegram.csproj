@@ -1878,9 +1878,6 @@
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowBirthdatePage.xaml.cs">
       <DependentUpon>SettingsPrivacyShowBirthdatePage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsPasswordPage.xaml.cs">
-      <DependentUpon>SettingsPasswordPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsProfileColorPage.xaml.cs">
       <DependentUpon>SettingsProfileColorPage.xaml</DependentUpon>
     </Compile>
@@ -2513,17 +2510,11 @@
     <Compile Include="Views\Settings\SettingsPowerSavingPage.xaml.cs">
       <DependentUpon>SettingsPowerSavingPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsAdvancedPage.xaml.cs">
-      <DependentUpon>SettingsAdvancedPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsAppearancePage.xaml.cs">
       <DependentUpon>SettingsAppearancePage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\SettingsBackgroundsPage.xaml.cs">
       <DependentUpon>SettingsBackgroundsPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\SettingsBlockedChatsPage.xaml.cs">
-      <DependentUpon>SettingsBlockedChatsPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\SettingsLanguagePage.xaml.cs">
       <DependentUpon>SettingsLanguagePage.xaml</DependentUpon>
@@ -2533,9 +2524,6 @@
     </Compile>
     <Compile Include="Views\Settings\SettingsNightModePage.xaml.cs">
       <DependentUpon>SettingsNightModePage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\SettingsNotificationsExceptionsPage.xaml.cs">
-      <DependentUpon>SettingsNotificationsExceptionsPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\SettingsAutoDeletePage.xaml.cs">
       <DependentUpon>SettingsAutoDeletePage.xaml</DependentUpon>
@@ -2757,14 +2745,8 @@
     <Compile Include="Views\Settings\SettingsDataAndStoragePage.xaml.cs">
       <DependentUpon>SettingsDataAndStoragePage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsNotificationsPage.xaml.cs">
-      <DependentUpon>SettingsNotificationsPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsNotificationsPreview.xaml.cs">
       <DependentUpon>SettingsNotificationsPreview.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\SettingsPrivacyAndSecurityPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyAndSecurityPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\SettingsSessionsPage.xaml.cs">
       <DependentUpon>SettingsSessionsPage.xaml</DependentUpon>
@@ -4668,10 +4650,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsPasswordPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\SettingsProfileColorPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5296,19 +5274,11 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsAdvancedPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\SettingsAppearancePage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\Settings\SettingsBackgroundsPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Settings\SettingsBlockedChatsPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -5321,10 +5291,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\Settings\SettingsNightModePage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\Settings\SettingsNotificationsExceptionsPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
@@ -5376,15 +5342,7 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Settings\SettingsNotificationsPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\SettingsNotificationsPreview.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Settings\SettingsPrivacyAndSecurityPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -5557,12 +5515,12 @@
     <LoomPrelude>Loom\Prelude.loom</LoomPrelude>
   </PropertyGroup>
   <ItemGroup>
-    <LoomPage Include="Views\Settings\SettingsNotificationsView.loom" />
-    <LoomPage Include="Views\Settings\SettingsNotificationsExceptionsView.loom" />
-    <LoomPage Include="Views\Settings\SettingsAdvancedView.loom" />
-    <LoomPage Include="Views\Settings\SettingsBlockedChatsView.loom" />
-    <LoomPage Include="Views\Settings\SettingsPasswordView.loom" />
-    <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityView.loom" />
+    <LoomPage Include="Views\Settings\SettingsNotificationsPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsNotificationsExceptionsPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsAdvancedPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsBlockedChatsPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsPasswordPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityPage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />
@@ -5573,12 +5531,12 @@
     <Compile Include="Loom\LoomPictureHost.cs" />
     <Compile Include="Loom\LoomPictures.cs" />
     <Compile Include="Loom\LoomViewBase.cs" />
-    <Compile Include="Views\Settings\SettingsAdvancedView.loom.cs" />
-    <Compile Include="Views\Settings\SettingsBlockedChatsView.loom.cs" />
-    <Compile Include="Views\Settings\SettingsNotificationsView.loom.cs" />
-    <Compile Include="Views\Settings\SettingsNotificationsExceptionsView.loom.cs" />
-    <Compile Include="Views\Settings\SettingsPasswordView.loom.cs" />
-    <Compile Include="Views\Settings\SettingsPrivacyAndSecurityView.loom.cs" />
+    <Compile Include="Views\Settings\SettingsAdvancedPage.loom.cs" />
+    <Compile Include="Views\Settings\SettingsBlockedChatsPage.loom.cs" />
+    <Compile Include="Views\Settings\SettingsNotificationsPage.loom.cs" />
+    <Compile Include="Views\Settings\SettingsNotificationsExceptionsPage.loom.cs" />
+    <Compile Include="Views\Settings\SettingsPasswordPage.loom.cs" />
+    <Compile Include="Views\Settings\SettingsPrivacyAndSecurityPage.loom.cs" />
     <Page Include="Loom\LoomPageRoot.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>

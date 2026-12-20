@@ -25,7 +25,19 @@ using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.Views.Settings
 {
-    [LoomPage("SettingsNotificationsView.loom")]
+    public sealed partial class SettingsNotificationsPage : LoomHostedPage
+    {
+        public SettingsNotificationsPage()
+        {
+            NavigationMode = HostedNavigationMode.Root;
+            Transition = PageTransition.Entrance;
+            Title = Strings.NotificationsAndSounds;
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsNotificationsView>();
+    }
+
+    [LoomPage("SettingsNotificationsPage.loom")]
     public sealed partial class SettingsNotificationsView : LoomPageBase<SettingsNotificationsView>, IHandle
     {
         private readonly SettingsNotificationsScope[] _scopes;

@@ -417,6 +417,36 @@ namespace Telegram
             return Task.CompletedTask;
         }
 
+        public override NavigationPage CreatePage(Type type)
+        {
+            if (type == typeof(SettingsAdvancedPage))
+            {
+                return new SettingsAdvancedPage();
+            }
+            else if (type == typeof(SettingsBlockedChatsPage))
+            {
+                return new SettingsBlockedChatsPage();
+            }
+            else if (type == typeof(SettingsNotificationsPage))
+            {
+                return new SettingsNotificationsPage();
+            }
+            else if (type == typeof(SettingsNotificationsExceptionsPage))
+            {
+                return new SettingsNotificationsExceptionsPage();
+            }
+            else if (type == typeof(SettingsPrivacyAndSecurityPage))
+            {
+                return new SettingsPrivacyAndSecurityPage();
+            }
+            else if (type == typeof(SettingsPasswordPage))
+            {
+                return new SettingsPasswordPage();
+            }
+
+            return null;
+        }
+
         public override ViewModelBase ViewModelForPage(UIElement page, ISession session)
         {
             var sessionId = session.Id;

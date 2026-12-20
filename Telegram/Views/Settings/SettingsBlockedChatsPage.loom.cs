@@ -21,7 +21,19 @@ using Windows.UI.Xaml.Controls;
 
 namespace Telegram.Views.Settings
 {
-    [LoomPage("SettingsBlockedChatsView.loom")]
+    public sealed partial class SettingsBlockedChatsPage : LoomHostedPage
+    {
+        public SettingsBlockedChatsPage()
+        {
+            ShowHeader = false;
+            Title = Strings.BlockedUsers;
+            UseStickyChrome();
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsBlockedChatsView>();
+    }
+
+    [LoomPage("SettingsBlockedChatsPage.loom")]
     public sealed partial class SettingsBlockedChatsView : LoomPageBase<SettingsBlockedChatsView>, IIncrementalCollectionOwner, ILoomRows
     {
         // Where the title rests in the page: the animation's 16 above it and the 120 it takes.

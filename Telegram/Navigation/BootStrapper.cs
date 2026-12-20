@@ -32,6 +32,10 @@ namespace Telegram.Navigation
         /// </summary>
         public virtual ViewModelBase ViewModelForPage(UIElement page, ISession session) => null;
 
+        // A page with no XAML of its own, which the XAML type information has no activator for. Null
+        // for any other type.
+        public virtual NavigationPage CreatePage(Type type) => null;
+
         public static new BootStrapper Current { get; private set; }
 
         /// <summary>

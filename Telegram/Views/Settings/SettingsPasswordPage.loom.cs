@@ -19,7 +19,19 @@ using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.Views.Settings
 {
-    [LoomPage("SettingsPasswordView.loom")]
+    public sealed partial class SettingsPasswordPage : LoomHostedPage
+    {
+        public SettingsPasswordPage()
+        {
+            ShowHeader = false;
+            Title = Strings.TwoStepVerification;
+            UseStickyChrome();
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsPasswordView>();
+    }
+
+    [LoomPage("SettingsPasswordPage.loom")]
     public sealed partial class SettingsPasswordView : LoomPageBase<SettingsPasswordView>
     {
         // Where the title rests in the page: the animation's 16 above it and the 120 it takes.

@@ -23,8 +23,8 @@ namespace Telegram.Views
     // A page whose content is a Loom page: the presenter, the app's colors and fonts for it, and its
     // scroll position kept across navigation. A page only says which Loom page it shows.
     //
-    // A page that derives from this one still needs XAML of its own, even if empty: pages are made
-    // through XAML's type information, which has no activator for a class without it.
+    // A page that derives from this one has no XAML, so App.CreatePage has to make it: without that
+    // the navigation frame cannot activate it in a release build.
     public abstract partial class LoomHostedPage : HostedPage, IActivablePage
     {
         private static string _emojiFont;

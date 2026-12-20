@@ -25,7 +25,19 @@ using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.Views.Settings
 {
-    [LoomPage("SettingsNotificationsExceptionsView.loom")]
+    public sealed partial class SettingsNotificationsExceptionsPage : LoomHostedPage
+    {
+        // The page has its scope by now: it is navigated to before its host.
+        protected override void OnNavigatedTo(Telegram.Navigation.Services.NavigatedEventArgs e)
+        {
+            Title = (DataContext as SettingsNotificationsExceptionsView)?.Title;
+            base.OnNavigatedTo(e);
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsNotificationsExceptionsView>();
+    }
+
+    [LoomPage("SettingsNotificationsExceptionsPage.loom")]
     public sealed partial class SettingsNotificationsExceptionsView : LoomPageBase<SettingsNotificationsExceptionsView>, ILoomRows
     {
         private SettingsNotificationsScope _scope;

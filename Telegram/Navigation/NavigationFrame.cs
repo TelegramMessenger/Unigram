@@ -529,6 +529,14 @@ namespace Telegram.Navigation
 
         private static NavigationPage Create(Type type)
         {
+            // A page with no XAML has no activator in the XAML type information, and the
+            // Activator.CreateInstance below cannot make it in a release build: .NET Native has no
+            // metadata for it and NativeAOT may have trimmed its constructor.
+            if (BootStrapper.Current?.CreatePage(type) is NavigationPage created)
+            {
+                return created;
+            }
+
             // What Frame does: the XAML type information has an activator for every page, and it
             // needs no reflection metadata on .NET Native or NativeAOT.
             if (Application.Current is IXamlMetadataProvider provider && provider.GetXamlType(type) is IXamlType xamlType)
