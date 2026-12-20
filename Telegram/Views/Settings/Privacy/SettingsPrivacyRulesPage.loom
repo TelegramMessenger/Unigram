@@ -1,0 +1,47 @@
+title "PrivacySettings"
+
+enum PrivacyValue { AllowAll, AllowContacts, DisallowAll }
+
+state header = ""
+state footer = ""
+state exceptionsFooter = ""
+state alwaysTitle = "AlwaysAllow"
+state neverTitle = "NeverAllow"
+state selectedItem: PrivacyValue = .AllowAll
+state allowedBadge = ""
+state restrictedBadge = ""
+state hasPeerToPeer = false
+state peerToPeerBadge = ""
+
+component PrivacyChoices(value, everybody = "LastSeenEverybody", contacts = "LastSeenContacts", nobody = "LastSeenNobody", lockedContacts = false, lockedNobody = false, showNobody = true) {
+    SettingsRadioButton(title: l10n(everybody), selected: value == .AllowAll).onTap { value = .AllowAll }
+    SettingsRadioButton(title: l10n(contacts), selected: !lockedContacts && value == .AllowContacts, locked: lockedContacts, chevron: lockedContacts).onTap { if lockedContacts { emit("unlock") } else { value = .AllowContacts } }
+    if showNobody {
+        SettingsRadioButton(title: l10n(nobody), selected: !lockedNobody && value == .DisallowAll, locked: lockedNobody, chevron: lockedNobody).onTap { if lockedNobody { emit("unlock") } else { value = .DisallowAll } }
+    }
+}
+
+component PrivacyExceptions(value, allowedBadge, restrictedBadge, always, never) {
+    if value != .AllowAll {
+        SettingsButton(title: l10n(always), icon: "AddCircle", badge: allowedBadge, chevron: false).onTap { emit("always") }
+    }
+    if value != .DisallowAll {
+        SettingsButton(title: l10n(never), icon: "SubtractCircle", badge: restrictedBadge, chevron: false).onTap { emit("never") }
+    }
+}
+
+ScrollView {
+    SettingsPage {
+        Section(header: header, footer: footer) {
+            PrivacyChoices(value: $selectedItem)
+        }
+        Section(header: "AddExceptions", footer: exceptionsFooter) {
+            PrivacyExceptions(value: selectedItem, allowedBadge: allowedBadge, restrictedBadge: restrictedBadge, always: alwaysTitle, never: neverTitle)
+        }
+        if hasPeerToPeer {
+            Section(header: "PrivacyP2PHeader") {
+                SettingsButton(title: l10n("PrivacyP2P2"), icon: "ArrowSort", badge: peerToPeerBadge).onTap { emit("openPeerToPeer") }
+            }
+        }
+    }
+}

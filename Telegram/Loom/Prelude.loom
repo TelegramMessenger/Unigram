@@ -185,20 +185,3 @@ component ProfileCell(title, subtitle = "", chat = 0, user = 0, community = 0, f
     }.padding(h: 12).fillWidth()
 }
 
-
-component PrivacyChoices(value, everybody = "LastSeenEverybody", contacts = "LastSeenContacts", nobody = "LastSeenNobody", lockedContacts = false, lockedNobody = false, showNobody = true) {
-    SettingsRadioButton(title: l10n(everybody), selected: value == .AllowAll).onTap { value = .AllowAll }
-    SettingsRadioButton(title: l10n(contacts), selected: !lockedContacts && value == .AllowContacts, locked: lockedContacts, chevron: lockedContacts).onTap { if lockedContacts { emit("unlock") } else { value = .AllowContacts } }
-    if showNobody {
-        SettingsRadioButton(title: l10n(nobody), selected: !lockedNobody && value == .DisallowAll, locked: lockedNobody, chevron: lockedNobody).onTap { if lockedNobody { emit("unlock") } else { value = .DisallowAll } }
-    }
-}
-
-component PrivacyExceptions(value, allowedBadge, restrictedBadge, always = "AlwaysShareWith", never = "NeverShareWith") {
-    if value != .AllowAll {
-        SettingsButton(title: l10n(always), icon: "AddCircle", badge: allowedBadge, chevron: false).onTap { emit("always") }
-    }
-    if value != .DisallowAll {
-        SettingsButton(title: l10n(never), icon: "SubtractCircle", badge: restrictedBadge, chevron: false).onTap { emit("never") }
-    }
-}
