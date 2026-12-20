@@ -8,6 +8,7 @@
 using Loom;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Telegram.Common;
@@ -135,6 +136,15 @@ namespace Telegram.Views.Settings.Privacy
         }
     }
 
+    public sealed partial class SettingsPrivacyNewChatPage : SettingsPrivacyRulesPage
+    {
+        // Who may start a chat is a setting of its own; the rule here holds who is spared the fee.
+        public SettingsPrivacyNewChatPage()
+            : base(Strings.PrivacyMessages, new UserPrivacySettingAllowUnpaidMessages())
+        {
+        }
+    }
+
     [LoomPage("SettingsPrivacyRulesPage.loom")]
     public sealed partial class SettingsPrivacyRulesView : LoomPageBase, IHandle
     {
@@ -148,7 +158,8 @@ namespace Telegram.Views.Settings.Privacy
             Voice,
             Calls,
             Phone,
-            Photo
+            Photo,
+            Messages
         }
 
         private UserPrivacySetting _setting;
@@ -182,6 +193,20 @@ namespace Telegram.Views.Settings.Privacy
 
         private ChatPhoto _publicPhoto;
 
+        // New chats: everybody, contacts and Premium users, or anybody else for a fee in Stars, with the
+        // fee's exceptions in the rules. Null until read.
+        private NewChatPrivacySettings _savedNewChat;
+        private PrivacyValue _savedNewChatValue;
+        private PrivacyValue _newChat = PrivacyValue.AllowAll;
+        private int _stars = 10;
+        private UserPrivacySettingRules _savedUnpaid;
+
+        // The fee's slider moves through these, with as many positions again between each two, so that
+        // small fees can be set as finely as large ones.
+        private static readonly int[] PriceStepValues = { 1, 10, 50, 100, 200, 250, 400, 500, 1000, 2500, 5000, 7500, 9000, 10_000 };
+        private const int PriceStepPositions = 20;
+        private int[] _priceSteps = PriceStepValues;
+
         private bool _completed;
 
         public SettingsPrivacyRulesView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
@@ -206,6 +231,7 @@ namespace Telegram.Views.Settings.Privacy
             UserPrivacySettingAllowCalls => PrivacyRule.Calls,
             UserPrivacySettingShowPhoneNumber => PrivacyRule.Phone,
             UserPrivacySettingShowProfilePhoto => PrivacyRule.Photo,
+            UserPrivacySettingAllowUnpaidMessages => PrivacyRule.Messages,
             _ => PrivacyRule.Other
         };
 
@@ -254,6 +280,12 @@ namespace Telegram.Views.Settings.Privacy
                 else if (_setting is UserPrivacySettingShowPhoneNumber && _rules.Value != PrivacyValue.DisallowAll)
                 {
                     return PhoneLinkSpans();
+                }
+                else if (_setting is UserPrivacySettingAllowUnpaidMessages)
+                {
+                    return _newChat == PrivacyValue.DisallowAll
+                        ? new[] { new LoomSpan(Strings.PrivateMessagesChargePriceInfo, 400, false) }
+                        : LoomMarkdown.Spans(Extensions.ReplacePremiumLink(Strings.PrivacyMessagesInfo, null));
                 }
 
                 return Array.Empty<LoomSpan>();
@@ -312,12 +344,20 @@ namespace Telegram.Views.Settings.Privacy
 
         private PrivacyValue SelectedItem
         {
-            get => _rules.Value;
+            get => _setting is UserPrivacySettingAllowUnpaidMessages ? _newChat : _rules.Value;
             set
             {
-                if (_rules.Value != value)
+                if (SelectedItem != value)
                 {
-                    _rules.Value = value;
+                    if (_setting is UserPrivacySettingAllowUnpaidMessages)
+                    {
+                        _newChat = value;
+                    }
+                    else
+                    {
+                        _rules.Value = value;
+                    }
+
                     RaisePropertyChanged();
                     RaisePropertyChanged(nameof(FooterSpans));
                     RaisePropertyChanged(nameof(ExceptionsFooterSpans));
@@ -418,12 +458,138 @@ namespace Telegram.Views.Settings.Privacy
 
         private bool HasPublicPhoto => _publicPhoto != null;
 
+        private bool CanSetNewChat => ClientService.Options.CanSetNewChatPrivacySettings;
+
+        private bool CanChargeForMessages => ClientService.Options.PaidMessageStarCountMax > 0;
+
+        private double PricePosition
+        {
+            get
+            {
+                for (int i = 1; i < _priceSteps.Length; i++)
+                {
+                    int left = _priceSteps[i - 1], right = _priceSteps[i];
+                    if (_stars >= left && _stars <= right)
+                    {
+                        return (i - 1) * PriceStepPositions + Math.Round((_stars - left) / (double)(right - left) * PriceStepPositions);
+                    }
+                }
+
+                return 0;
+            }
+            set
+            {
+                var step = value / PriceStepPositions;
+                var left = Math.Clamp((int)Math.Floor(step), 0, _priceSteps.Length - 1);
+                var right = Math.Clamp((int)Math.Ceiling(step), 0, _priceSteps.Length - 1);
+                var between = Math.Round((step - Math.Floor(step)) * PriceStepPositions) / PriceStepPositions;
+                var stars = (int)Math.Round(_priceSteps[left] + (_priceSteps[right] - _priceSteps[left]) * between);
+
+                if (_stars != stars)
+                {
+                    _stars = stars;
+                    RaisePrice();
+                    ShowDone();
+                }
+            }
+        }
+
+        private double PriceSteps => (_priceSteps.Length - 1) * PriceStepPositions;
+
+        private string MinPrice => _priceSteps[0].ToString("N0");
+
+        private string MaxPrice => _priceSteps[_priceSteps.Length - 1].ToString("N0");
+
+        private bool AtMaxPrice => _stars >= _priceSteps[_priceSteps.Length - 1];
+
+        private string PriceText => Locale.Declension(Strings.R.StarsCount, _stars);
+
+        private string PriceInfo => PriceInfoFor(_stars);
+
+        // What a fee earns after the commission, in dollars cut to the cent.
+        private string PriceInfoFor(long stars)
+        {
+            var permille = ClientService.Options.PaidMessageEarningsPerMille;
+            var cents = (int)(stars * (permille / 1000d) / 1000d * ClientService.Options.ThousandStarToUsdRate);
+            var percent = permille % 10 == 0
+                ? string.Format(CultureInfo.InvariantCulture, "{0}%", permille / 10)
+                : string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", permille / 10d);
+
+            return string.Format(Strings.PrivateMessagesPriceInfo, percent, (cents / 100d).ToString(CultureInfo.InvariantCulture));
+        }
+
+        private void RaisePrice()
+        {
+            RaisePropertyChanged(nameof(PriceText));
+            RaisePropertyChanged(nameof(PriceInfo));
+            RaisePropertyChanged(nameof(AtMaxPrice));
+        }
+
+        // The steps up to the largest fee allowed, which ends them when it falls between two.
+        private static int[] CutPriceSteps(long max)
+        {
+            var count = 0;
+            var hasMax = false;
+
+            foreach (var step in PriceStepValues)
+            {
+                if (step <= max)
+                {
+                    count++;
+                    hasMax |= step == max;
+                }
+            }
+
+            if (!hasMax)
+            {
+                count++;
+            }
+
+            if (count == PriceStepValues.Length)
+            {
+                return PriceStepValues;
+            }
+
+            var steps = new int[count];
+            var j = 0;
+
+            foreach (var step in PriceStepValues)
+            {
+                if (step <= max)
+                {
+                    steps[j++] = step;
+                }
+            }
+
+            if (!hasMax)
+            {
+                steps[j] = (int)max;
+            }
+
+            return steps;
+        }
+
         #endregion
 
         private bool HasChanged
         {
             get
             {
+                if (_setting is UserPrivacySettingAllowUnpaidMessages)
+                {
+                    if (_savedNewChat == null)
+                    {
+                        return false;
+                    }
+                    else if (_savedNewChatValue != _newChat)
+                    {
+                        return true;
+                    }
+
+                    return _newChat == PrivacyValue.DisallowAll
+                        && (_savedNewChat.IncomingPaidMessageStarCount != _stars || (_savedUnpaid != null && !_savedUnpaid.AreTheSame(_rules.Write(_setting))));
+                }
+
                 if (_cached != null && !_cached.AreTheSame(_rules.Write(_setting)))
                 {
                     return true;
@@ -494,6 +660,18 @@ namespace Telegram.Views.Settings.Privacy
                 else
                 {
                     ClientService.Send(new GetUserFullInfo(ClientService.Options.MyId));
+                }
+            }
+
+            if (_setting is UserPrivacySettingAllowUnpaidMessages)
+            {
+                var max = ClientService.Options.PaidMessageStarCountMax;
+                _priceSteps = CutPriceSteps(max > 0 ? max : PriceStepValues[PriceStepValues.Length - 1]);
+
+                var newChat = await ClientService.SendAsync(new GetNewChatPrivacySettings());
+                if (newChat is NewChatPrivacySettings newChatSettings)
+                {
+                    BeginOnUIThread(() => SetNewChat(newChatSettings));
                 }
             }
 
@@ -571,7 +749,7 @@ namespace Telegram.Views.Settings.Privacy
         // From TDLib's thread.
         private void Handle(UpdateOption update)
         {
-            if (update.Name == OptionsService.R.IsPremium || update.Name == OptionsService.R.IsPremiumAvailable)
+            if (update.Name == OptionsService.R.IsPremium || update.Name == OptionsService.R.IsPremiumAvailable || update.Name == OptionsService.R.CanSetNewChatPrivacySettings)
             {
                 BeginOnUIThread(UpdatePremium);
             }
@@ -587,11 +765,19 @@ namespace Telegram.Views.Settings.Privacy
             RaisePropertyChanged(nameof(UpgradedGifts));
             RaisePropertyChanged(nameof(GiftsFromChannels));
             RaisePropertyChanged(nameof(PremiumGifts));
+            RaisePropertyChanged(nameof(CanSetNewChat));
             ShowDone();
         }
 
         private void SetRules(UserPrivacySettingRules rules, PrivacyRules read)
         {
+            // The fee is never asked of contacts, so its rule always starts by allowing them.
+            if (_setting is UserPrivacySettingAllowUnpaidMessages)
+            {
+                read.Value = PrivacyValue.AllowContacts;
+                _savedUnpaid = read.Write(_setting);
+            }
+
             _cached = rules;
             _rules = read;
             _allowedBadge = read.AllowedBadge(ClientService);
@@ -633,6 +819,31 @@ namespace Telegram.Views.Settings.Privacy
             _finding = value;
             RaisePropertyChanged(nameof(FindingItem));
             RaisePropertyChanged(nameof(FindingFooterSpans));
+            ShowDone();
+        }
+
+        // A fee means a price; otherwise contacts and Premium users, or everybody.
+        private void SetNewChat(NewChatPrivacySettings settings)
+        {
+            _savedNewChat = settings;
+            _savedNewChatValue = settings.IncomingPaidMessageStarCount > 0
+                ? PrivacyValue.DisallowAll
+                : settings.AllowNewChatsFromUnknownUsers
+                ? PrivacyValue.AllowAll
+                : PrivacyValue.AllowContacts;
+
+            _newChat = _savedNewChatValue;
+            _stars = settings.IncomingPaidMessageStarCount > 0
+                ? (int)Math.Clamp(settings.IncomingPaidMessageStarCount, _priceSteps[0], _priceSteps[_priceSteps.Length - 1])
+                : 10;
+
+            RaisePropertyChanged(nameof(SelectedItem));
+            RaisePropertyChanged(nameof(FooterSpans));
+            RaisePropertyChanged(nameof(PricePosition));
+            RaisePropertyChanged(nameof(PriceSteps));
+            RaisePropertyChanged(nameof(MinPrice));
+            RaisePropertyChanged(nameof(MaxPrice));
+            RaisePrice();
             ShowDone();
         }
 
@@ -717,6 +928,12 @@ namespace Telegram.Views.Settings.Privacy
 
         private async void Continue(NavigatingEventArgs args)
         {
+            if (_setting is UserPrivacySettingAllowUnpaidMessages)
+            {
+                ContinueNewChat(args);
+                return;
+            }
+
             if (_savedHideReadDate != null && _savedHideReadDate != _hideReadDate)
             {
                 ClientService.Send(new SetReadDatePrivacySettings(new ReadDatePrivacySettings(!_hideReadDate)));
@@ -761,6 +978,91 @@ namespace Telegram.Views.Settings.Privacy
             }
         }
 
+        private async void ContinueNewChat(NavigatingEventArgs args)
+        {
+            if (_newChat == PrivacyValue.DisallowAll && !IsPremium)
+            {
+                NavigationService.ShowPromo(new PremiumFeatureMessagePrivacy());
+                return;
+            }
+
+            if (_newChat == PrivacyValue.DisallowAll && _savedUnpaid != null)
+            {
+                var unpaid = _rules.Write(_setting);
+                if (!_savedUnpaid.AreTheSame(unpaid))
+                {
+                    var saved = await ClientService.SendAsync(new SetUserPrivacySettingRules(_setting, unpaid));
+                    if (saved is Error savedError)
+                    {
+                        ShowToast(savedError);
+                        return;
+                    }
+                }
+            }
+
+            var settings = new NewChatPrivacySettings(_newChat != PrivacyValue.AllowContacts, _newChat == PrivacyValue.DisallowAll ? _stars : 0);
+
+            var response = await ClientService.SendAsync(new SetNewChatPrivacySettings(settings));
+            if (response is Error error)
+            {
+                ShowToast(error);
+                return;
+            }
+
+            _completed = true;
+
+            // Limiting who starts a chat means little while everybody can still invite you or call you.
+            if (_newChat != PrivacyValue.AllowAll)
+            {
+                if (await AllowsEverybodyAsync(new UserPrivacySettingAllowChatInvites()))
+                {
+                    var confirm = await ShowPopupAsync(Strings.CheckPrivacyInviteText, Strings.CheckPrivacyInviteTitle, Strings.CheckPrivacyReview, Strings.Cancel);
+
+                    NavigationService.GoBack(args);
+
+                    if (confirm == ModalPopupResult.Primary)
+                    {
+                        NavigationService.Navigate(typeof(SettingsPrivacyAllowChatInvitesPage));
+                    }
+
+                    return;
+                }
+
+                if (await AllowsEverybodyAsync(new UserPrivacySettingAllowCalls()))
+                {
+                    var confirm = await ShowPopupAsync(Strings.CheckPrivacyCallsText, Strings.CheckPrivacyCallsTitle, Strings.CheckPrivacyReview, Strings.Cancel);
+
+                    NavigationService.GoBack(args);
+
+                    if (confirm == ModalPopupResult.Primary)
+                    {
+                        NavigationService.Navigate(typeof(SettingsPrivacyAllowCallsPage));
+                    }
+
+                    return;
+                }
+            }
+
+            NavigationService.GoBack(args);
+        }
+
+        private async Task<bool> AllowsEverybodyAsync(UserPrivacySetting setting)
+        {
+            var response = await ClientService.SendAsync(new GetUserPrivacySettingRules(setting));
+            if (response is UserPrivacySettingRules rules)
+            {
+                foreach (var rule in rules.Rules)
+                {
+                    if (rule is UserPrivacySettingRuleAllowAll)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         #region Events
 
         private async void Always()
@@ -794,9 +1096,56 @@ namespace Telegram.Views.Settings.Privacy
             }
         }
 
+        // Any fee in the range can be typed, also one between the slider's steps.
+        private async void EnterPrice()
+        {
+            var popup = new InputPopup(InputPopupType.Stars)
+            {
+                Title = Strings.PrivateMessagesChargePrice,
+                Header = Strings.PrivateMessagesPriceHeader,
+                Footer = PriceInfoFor(_stars),
+                Value = _stars,
+                Minimum = _priceSteps[0],
+                Maximum = _priceSteps[_priceSteps.Length - 1],
+                PrimaryButtonText = Strings.OK,
+                SecondaryButtonText = Strings.Cancel
+            };
+
+            popup.ValueChanged += OnPriceTyped;
+
+            var confirm = await ShowPopupAsync(popup);
+
+            popup.ValueChanged -= OnPriceTyped;
+
+            if (confirm == ModalPopupResult.Primary && popup.Value != _stars)
+            {
+                _stars = (int)popup.Value;
+                RaisePropertyChanged(nameof(PricePosition));
+                RaisePrice();
+                ShowDone();
+            }
+        }
+
+        private void OnPriceTyped(object sender, InputPopupValueChangedEventArgs args)
+        {
+            args.Footer = PriceInfoFor(args.Value);
+        }
+
+        private void UnlockPrice()
+        {
+            NavigationService.ShowPromo(new PremiumFeatureMessagePrivacy());
+        }
+
         private void OpenPremium()
         {
-            NavigationService.ShowPromo();
+            if (_setting is UserPrivacySettingAllowUnpaidMessages)
+            {
+                NavigationService.ShowPromo(new PremiumSourceFeature(new PremiumFeatureMessagePrivacy()));
+            }
+            else
+            {
+                NavigationService.ShowPromo();
+            }
         }
 
         private void SubscribeToPremium()
@@ -953,7 +1302,7 @@ namespace Telegram.Views.Settings.Privacy
             popup.ViewModel.Title = setting switch
             {
                 UserPrivacySettingShowStatus => allowed ? Strings.AlwaysShareWithTitle : Strings.NeverShareWithTitle,
-                UserPrivacySettingAllowUnpaidMessages when allowed => Strings.PrivateMessagesExceptions,
+                UserPrivacySettingAllowUnpaidMessages when allowed => Strings.RemoveMessageFeeTitle,
                 _ => allowed ? Strings.AlwaysAllow : Strings.NeverAllow
             };
 

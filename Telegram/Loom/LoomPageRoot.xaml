@@ -28,6 +28,16 @@
                 Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
         <Border Tag="accent"
                 Background="{ThemeResource CheckBoxCheckBackgroundFillChecked}" />
+        <Border Tag="accentOver"
+                Background="{ThemeResource AccentButtonBackgroundPointerOver}" />
+        <Border Tag="accentPressed"
+                Background="{ThemeResource AccentButtonBackgroundPressed}" />
+        <Border Tag="accentLine"
+                Background="{ThemeResource AccentButtonBorderBrush}" />
+        <Border Tag="accentLineOver"
+                Background="{ThemeResource AccentButtonBorderBrushPointerOver}" />
+        <Border Tag="accentLinePressed"
+                Background="{ThemeResource AccentButtonBorderBrushPressed}" />
         <Border Tag="header"
                 Background="{ThemeResource PageSubHeaderBackgroundBrush2}" />
         <Border Tag="headerLine"

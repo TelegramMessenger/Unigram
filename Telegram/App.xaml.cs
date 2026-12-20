@@ -496,6 +496,10 @@ namespace Telegram
             {
                 return new SettingsPrivacyShowPhotoPage();
             }
+            else if (type == typeof(SettingsPrivacyNewChatPage))
+            {
+                return new SettingsPrivacyNewChatPage();
+            }
 
             return null;
         }
@@ -572,7 +576,6 @@ namespace Telegram
                 SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),
                 SettingsPowerSavingPage => session.Resolve<SettingsPowerSavingViewModel>(),
                 SettingsPrivacyShowForwardedPage => session.Resolve<SettingsPrivacyShowForwardedViewModel>(),
-                SettingsPrivacyNewChatPage => session.Resolve<SettingsPrivacyNewChatViewModel>(),
 
                 BusinessPage => session.Resolve<BusinessViewModel>(),
                 BusinessLocationPage => session.Resolve<BusinessLocationViewModel>(),

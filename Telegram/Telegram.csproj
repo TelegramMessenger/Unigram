@@ -1394,7 +1394,6 @@
     <Compile Include="ViewModels\Folders\ShareFolderViewModel.cs" />
     <Compile Include="Td\Api\MessageId.cs" />
     <Compile Include="Collections\Handlers\SearchResultDiffHandler.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyNewChatViewModel.cs" />
     <Compile Include="Views\Settings\SettingsPasskeysPage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsPowerSavingViewModel.cs" />
     <Compile Include="ViewModels\Stars\PayViewModel.cs" />
@@ -1869,9 +1868,6 @@
     </Compile>
     <Compile Include="Views\Settings\Popups\SettingsBirthdatePopup.xaml.cs">
       <DependentUpon>SettingsBirthdatePopup.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyNewChatPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyNewChatPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\SettingsProfileColorPage.xaml.cs">
       <DependentUpon>SettingsProfileColorPage.xaml</DependentUpon>
@@ -4603,10 +4599,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\Settings\Popups\SettingsBirthdatePopup.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyNewChatPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
