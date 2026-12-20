@@ -11,7 +11,7 @@ state chats: [Chat] = []
 ScrollView {
     SettingsPage {
         Section {
-            SettingsCheckBoxItem(title: l10n("Alert"), selected: alert).onTap { emit("toggleAlert", rootX, rootY) }
+            SettingsCheckBoxItem(title: l10n("Alert"), selected: alert).id("alert").onTap { emit("toggleAlert") }
         }
         Section(header: "Settings") {
             SettingsCheckBox(title: l10n("MessagePreview"), isOn: $preview)
