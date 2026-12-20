@@ -22,7 +22,7 @@ using Windows.UI.Xaml.Controls;
 namespace Telegram.Views.Settings
 {
     [LoomPage("SettingsBlockedChatsView.loom")]
-    public sealed partial class SettingsBlockedChatsView : LoomPageBase<SettingsBlockedChatsView>, IIncrementalCollectionOwner
+    public sealed partial class SettingsBlockedChatsView : LoomPageBase<SettingsBlockedChatsView>, IIncrementalCollectionOwner, ILoomRows
     {
         // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
         private const double TitleRest = 136;
@@ -30,7 +30,7 @@ namespace Telegram.Views.Settings
         private readonly IncrementalCollection<MessageSender> _items;
         private readonly IReadOnlyList<LoomSpan> _info = LoomMarkdown.Spans(Strings.BlockedUsersInfo);
         private readonly IReadOnlyList<LoomSpan> _footer = LoomMarkdown.Spans(Strings.UnblockText);
-        private LoomChats _senders;
+        private LoomPeers _peers;
         private double _scrolled;
         private double _progress;
         private bool _loading;
@@ -41,7 +41,27 @@ namespace Telegram.Views.Settings
             _items = new IncrementalCollection<MessageSender>(this);
         }
 
-        private LoomChats Senders => _senders;
+        private IncrementalCollection<MessageSender> Senders => _items;
+
+        private void Write(MessageSender sender, ref SenderRow row)
+        {
+            var peer = LoomPeer.Of(ClientService, sender);
+            row.Key = peer.Key;
+            row.Id = peer.ChatId;
+            row.UserId = peer.UserId;
+            row.Name = peer.Name;
+            row.Fake = peer.Fake;
+            row.Scam = peer.Scam;
+            row.Verified = peer.Verified;
+            row.Premium = peer.Premium;
+            row.EmojiStatus = peer.EmojiStatus;
+            row.EmojiStatusColor = peer.EmojiStatusColor;
+            row.BotVerification = peer.BotVerification;
+        }
+
+        bool ILoomRows.Held(int from, out int first, out int count) => SendersHeld(from, out first, out count);
+
+        void ILoomRows.Changed(int index) => SendersRowChanged(index);
 
         private IReadOnlyList<LoomSpan> Info => _info;
 
@@ -171,13 +191,13 @@ namespace Telegram.Views.Settings
         // Made on every open, since closing disposes it.
         protected override void OnOpened()
         {
-            _senders = new LoomChats(ClientService, Aggregator, _items);
+            _peers = new LoomPeers(ClientService, Aggregator, _items, this);
         }
 
         protected override void OnClosing()
         {
-            _senders.Dispose();
-            _senders = null;
+            _peers.Dispose();
+            _peers = null;
         }
     }
 }
