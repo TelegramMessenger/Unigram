@@ -2248,7 +2248,6 @@
     <Compile Include="ViewModels\Settings\SettingsLanguageViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsNetworkViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsNightModeViewModel.cs" />
-    <Compile Include="ViewModels\Settings\SettingsPasscodeViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsShortcutsViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsThemesViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsWebSessionsViewModel.cs" />
@@ -5535,6 +5534,7 @@
     <Compile Include="Views\Settings\SettingsBlockedChatsPage.loom.cs" />
     <Compile Include="Views\Settings\SettingsNotificationsPage.loom.cs" />
     <Compile Include="Views\Settings\SettingsNotificationsExceptionsPage.loom.cs" />
+    <Compile Include="Views\Settings\SettingsPasscodePage.loom.cs" />
     <Compile Include="Views\Settings\SettingsPasswordPage.loom.cs" />
     <Compile Include="Views\Settings\SettingsPrivacyAndSecurityPage.loom.cs" />
     <Page Include="Loom\LoomPageRoot.xaml">
