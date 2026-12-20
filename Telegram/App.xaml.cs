@@ -451,6 +451,26 @@ namespace Telegram
             {
                 return new SettingsPasskeysPage();
             }
+            else if (type == typeof(SettingsPrivacyAllowCallsPage))
+            {
+                return new SettingsPrivacyAllowCallsPage();
+            }
+            else if (type == typeof(SettingsPrivacyAllowChatInvitesPage))
+            {
+                return new SettingsPrivacyAllowChatInvitesPage();
+            }
+            else if (type == typeof(SettingsPrivacyAllowP2PCallsPage))
+            {
+                return new SettingsPrivacyAllowP2PCallsPage();
+            }
+            else if (type == typeof(SettingsPrivacyShowBioPage))
+            {
+                return new SettingsPrivacyShowBioPage();
+            }
+            else if (type == typeof(SettingsPrivacyShowProfileAudioPage))
+            {
+                return new SettingsPrivacyShowProfileAudioPage();
+            }
 
             return null;
         }
@@ -526,16 +546,11 @@ namespace Telegram
                 SettingsProfilePage settingsProfilePage => session.Resolve<SettingsProfileViewModel, IUserDelegate>(settingsProfilePage),
                 SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),
                 SettingsPowerSavingPage => session.Resolve<SettingsPowerSavingViewModel>(),
-                SettingsPrivacyAllowCallsPage => session.Resolve<SettingsPrivacyAllowCallsViewModel>(),
-                SettingsPrivacyAllowChatInvitesPage => session.Resolve<SettingsPrivacyAllowChatInvitesViewModel>(),
-                SettingsPrivacyAllowP2PCallsPage => session.Resolve<SettingsPrivacyAllowP2PCallsViewModel>(),
                 SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage => session.Resolve<SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesViewModel>(),
                 SettingsPrivacyShowForwardedPage => session.Resolve<SettingsPrivacyShowForwardedViewModel>(),
                 SettingsPrivacyPhonePage => session.Resolve<SettingsPrivacyPhoneViewModel>(),
                 SettingsPrivacyShowPhotoPage privacyShowPhotoPage => session.Resolve<SettingsPrivacyShowPhotoViewModel, IUserDelegate>(privacyShowPhotoPage),
-                SettingsPrivacyShowProfileAudioPage privacyShowProfileAudioPage => session.Resolve<SettingsPrivacyShowProfileAudioViewModel>(),
                 SettingsPrivacyShowStatusPage => session.Resolve<SettingsPrivacyShowStatusViewModel>(),
-                SettingsPrivacyShowBioPage => session.Resolve<SettingsPrivacyShowBioViewModel>(),
                 SettingsPrivacyShowBirthdatePage => session.Resolve<SettingsPrivacyShowBirthdateViewModel>(),
                 SettingsPrivacyNewChatPage => session.Resolve<SettingsPrivacyNewChatViewModel>(),
                 SettingsPrivacyAutosaveGiftsPage => session.Resolve<SettingsPrivacyAutosaveGiftsViewModel>(),

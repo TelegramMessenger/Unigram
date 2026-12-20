@@ -1389,9 +1389,7 @@
     <Compile Include="ViewModels\Folders\ShareFolderViewModel.cs" />
     <Compile Include="Td\Api\MessageId.cs" />
     <Compile Include="Collections\Handlers\SearchResultDiffHandler.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowProfileAudioViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowBirthdateViewModel.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowBioViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyNewChatViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyAutosaveGiftsViewModel.cs" />
     <Compile Include="Views\Settings\SettingsPasskeysPage.loom.cs" />
@@ -1831,9 +1829,6 @@
     <Compile Include="Views\Settings\Popups\SettingsDataAutoView.xaml.cs">
       <DependentUpon>SettingsDataAutoView.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowProfileAudioPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyShowProfileAudioPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsProfileColorNameTabPage.xaml.cs">
       <DependentUpon>SettingsProfileColorNameTabPage.xaml</DependentUpon>
     </Compile>
@@ -2229,10 +2224,7 @@
     <Compile Include="ViewModels\MessageViewModel.cs" />
     <Compile Include="ViewModels\ProfileViewModel.cs" />
     <Compile Include="ViewModels\SendLocationViewModel.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyAllowCallsViewModel.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyAllowChatInvitesViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyAllowFindingByPhoneNumberViewModel.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyAllowP2PCallsViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyPhoneViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowForwardedViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowPhoneViewModel.cs" />
@@ -2477,17 +2469,8 @@
     <Compile Include="Views\Settings\Popups\SettingsUsernamePopup.xaml.cs">
       <DependentUpon>SettingsUsernamePopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyAllowCallsPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyAllowCallsPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage.xaml.cs">
       <DependentUpon>SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyAllowChatInvitesPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyAllowChatInvitesPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyAllowP2PCallsPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyAllowP2PCallsPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowForwardedPage.xaml.cs">
       <DependentUpon>SettingsPrivacyShowForwardedPage.xaml</DependentUpon>
@@ -2497,9 +2480,6 @@
     </Compile>
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowPhotoPage.xaml.cs">
       <DependentUpon>SettingsPrivacyShowPhotoPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowBioPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyShowBioPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowStatusPage.xaml.cs">
       <DependentUpon>SettingsPrivacyShowStatusPage.xaml</DependentUpon>
@@ -4580,10 +4560,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyShowProfileAudioPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\SettingsProfileColorNameTabPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5224,21 +5200,9 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyAllowCallsPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\Privacy\SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyAllowChatInvitesPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyAllowP2PCallsPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\Settings\Privacy\SettingsPrivacyShowForwardedPage.xaml">
       <Generator>MSBuild:Compile</Generator>
@@ -5249,10 +5213,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\Settings\Privacy\SettingsPrivacyShowPhotoPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyShowBioPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -5507,6 +5467,7 @@
     <LoomPage Include="Views\Settings\SettingsBlockedChatsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsPasscodePage.loom" />
     <LoomPage Include="Views\Settings\SettingsPasskeysPage.loom" />
+    <LoomPage Include="Views\Settings\Privacy\SettingsPrivacyRulesPage.loom" />
     <LoomPage Include="Views\Settings\SettingsPasswordPage.loom" />
     <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityPage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
