@@ -38,6 +38,8 @@
                 Background="{ThemeResource AccentButtonBorderBrushPointerOver}" />
         <Border Tag="accentLinePressed"
                 Background="{ThemeResource AccentButtonBorderBrushPressed}" />
+        <Border Tag="shimmer"
+                Background="{ThemeResource MenuFlyoutItemBackgroundPointerOver}" />
         <Border Tag="header"
                 Background="{ThemeResource PageSubHeaderBackgroundBrush2}" />
         <Border Tag="headerLine"
