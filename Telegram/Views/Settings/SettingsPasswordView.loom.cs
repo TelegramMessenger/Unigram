@@ -5,6 +5,7 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+using Loom;
 using System;
 using System.Threading.Tasks;
 using Telegram.Controls;
@@ -16,14 +17,21 @@ using Telegram.Views.Settings.Password;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
-    public partial class SettingsPasswordViewModel : ViewModelBase
+    [LoomPage("SettingsPasswordView.loom")]
+    public sealed partial class SettingsPasswordView : LoomPageBase<SettingsPasswordView>
     {
+        // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
+        private const double TitleRest = 136;
+
         private PasswordState _passwordState;
         private string _password;
 
-        public SettingsPasswordViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+        private double _scrolled;
+        private double _progress;
+
+        public SettingsPasswordView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
         }
@@ -35,21 +43,45 @@ namespace Telegram.ViewModels.Settings
                 _password = password;
             }
 
-            _passwordState = await ClientService.SendAsync(new GetPasswordState()) as PasswordState;
+            var response = await ClientService.SendAsync(new GetPasswordState());
+            _passwordState = response as PasswordState;
         }
 
-        public async void Change()
+        private double Rest => TitleRest;
+
+        private double Span => StickyHeader.CollapseRange;
+
+        // Set by the page on every frame the list moves, so the back button follows the same value as the title.
+        private double Scrolled
+        {
+            get => _scrolled;
+            set
+            {
+                _scrolled = value;
+
+                var progress = Math.Clamp((value - TitleRest) / StickyHeader.CollapseRange, 0, 1);
+                if (progress != _progress)
+                {
+                    _progress = progress;
+                    Host?.Collapse(progress);
+                }
+            }
+        }
+
+        private async void Change()
         {
             var password = new SettingsPasswordCreatePopup();
 
-            if (ModalPopupResult.Primary != await ShowPopupAsync(password))
+            var created = await ShowPopupAsync(password);
+            if (created != ModalPopupResult.Primary)
             {
                 return;
             }
 
             var hint = new SettingsPasswordHintPopup(ClientService, _password, password.Password);
 
-            if (ModalPopupResult.Primary != await ShowPopupAsync(hint))
+            var hinted = await ShowPopupAsync(hint);
+            if (hinted != ModalPopupResult.Primary)
             {
                 return;
             }
@@ -57,7 +89,7 @@ namespace Telegram.ViewModels.Settings
             _password = password.Password;
         }
 
-        public async void ChangeEmail()
+        private async void ChangeEmail()
         {
             var popup = new SettingsPasswordEmailAddressPopup(ClientService, new SetRecoveryEmailAddress(_password, string.Empty));
 
@@ -68,7 +100,7 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
-        public async void Disable()
+        private async void Disable()
         {
             var state = _passwordState;
             if (state == null)
@@ -90,21 +122,10 @@ namespace Telegram.ViewModels.Settings
             }
 
             var response = await ClientService.SendAsync(new SetPassword(_password, string.Empty, string.Empty, false, string.Empty));
-            if (response is PasswordState passwordState)
+            if (response is PasswordState { HasPassword: false })
             {
-                if (passwordState.HasPassword is false)
-                {
-                    NavigationService.GoBack();
-                    NavigationService.ClearForwardStack();
-                }
-                else
-                {
-
-                }
-            }
-            else
-            {
-
+                NavigationService.GoBack();
+                NavigationService.ClearForwardStack();
             }
         }
     }

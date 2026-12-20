@@ -5,18 +5,20 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
-using Telegram.ViewModels.Settings;
+using Loom;
+using Telegram.Services;
 
 namespace Telegram.Views.Settings
 {
-    public sealed partial class SettingsPasswordPage : HostedPage
+    public sealed partial class SettingsPasswordPage : LoomHostedPage
     {
-        public SettingsPasswordViewModel ViewModel => DataContext as SettingsPasswordViewModel;
-
         public SettingsPasswordPage()
         {
             InitializeComponent();
             Title = Strings.TwoStepVerification;
+            UseStickyChrome();
         }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsPasswordView>();
     }
 }

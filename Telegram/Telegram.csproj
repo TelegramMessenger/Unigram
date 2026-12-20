@@ -2252,7 +2252,6 @@
     <Compile Include="ViewModels\Settings\SettingsNetworkViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsNightModeViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsPasscodeViewModel.cs" />
-    <Compile Include="ViewModels\Settings\SettingsPasswordViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsShortcutsViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsThemesViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsWebSessionsViewModel.cs" />
@@ -5562,6 +5561,7 @@
     <LoomPage Include="Views\Settings\SettingsNotificationsExceptionsView.loom" />
     <LoomPage Include="Views\Settings\SettingsAdvancedView.loom" />
     <LoomPage Include="Views\Settings\SettingsBlockedChatsView.loom" />
+    <LoomPage Include="Views\Settings\SettingsPasswordView.loom" />
     <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityView.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
@@ -5577,6 +5577,7 @@
     <Compile Include="Views\Settings\SettingsBlockedChatsView.loom.cs" />
     <Compile Include="Views\Settings\SettingsNotificationsView.loom.cs" />
     <Compile Include="Views\Settings\SettingsNotificationsExceptionsView.loom.cs" />
+    <Compile Include="Views\Settings\SettingsPasswordView.loom.cs" />
     <Compile Include="Views\Settings\SettingsPrivacyAndSecurityView.loom.cs" />
     <Page Include="Loom\LoomPageRoot.xaml">
       <SubType>Designer</SubType>

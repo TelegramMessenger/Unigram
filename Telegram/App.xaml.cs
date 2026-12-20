@@ -479,7 +479,6 @@ namespace Telegram
                 SettingsNetworkPage => session.Resolve<SettingsNetworkViewModel>(),
                 SettingsNightModePage => session.Resolve<SettingsNightModeViewModel>(),
                 SettingsPasscodePage => session.Resolve<SettingsPasscodeViewModel>(),
-                SettingsPasswordPage => session.Resolve<SettingsPasswordViewModel>(),
                 SettingsPasskeysPage => session.Resolve<SettingsPasskeysViewModel>(),
                 SettingsProxyPage => session.Resolve<SettingsProxyViewModel>(),
                 SettingsProxyPopup => session.Resolve<SettingsProxyViewModel>(),
