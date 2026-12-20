@@ -26,11 +26,11 @@ using Windows.UI.Xaml.Navigation;
 namespace Telegram.Views.Settings
 {
     [LoomPage("SettingsNotificationsExceptionsView.loom")]
-    public sealed partial class SettingsNotificationsExceptionsView : LoomPageBase<SettingsNotificationsExceptionsView>
+    public sealed partial class SettingsNotificationsExceptionsView : LoomPageBase<SettingsNotificationsExceptionsView>, ILoomRows
     {
         private SettingsNotificationsScope _scope;
         private IncrementalCollection<Chat> _items;
-        private LoomChats _chats;
+        private LoomPeers _peers;
 
         public SettingsNotificationsExceptionsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
@@ -72,9 +72,26 @@ namespace Telegram.Views.Settings
 
         private string SoundTitle => _scope.SoundTitle;
 
-        private LoomChats Chats => _chats;
+        private IncrementalCollection<Chat> Chats => _items;
 
-        private string Description(LoomChat row) => GetDescription(ClientService, row.Chat);
+        private void Write(Chat chat, ref ChatRow row)
+        {
+            var peer = LoomPeer.Of(ClientService, chat);
+            row.Id = chat.Id;
+            row.Name = peer.Name;
+            row.Description = GetDescription(ClientService, chat);
+            row.Fake = peer.Fake;
+            row.Scam = peer.Scam;
+            row.Verified = peer.Verified;
+            row.Premium = peer.Premium;
+            row.EmojiStatus = peer.EmojiStatus;
+            row.EmojiStatusColor = peer.EmojiStatusColor;
+            row.BotVerification = peer.BotVerification;
+        }
+
+        bool ILoomRows.Held(int from, out int first, out int count) => ChatsHeld(from, out first, out count);
+
+        void ILoomRows.Changed(int index) => ChatsRowChanged(index);
 
         // The page can't say what type its pointer's position is.
         private void ToggleAlert(LoomValue x, LoomValue y)
@@ -103,7 +120,7 @@ namespace Telegram.Views.Settings
         // Made on every open, since closing disposes it.
         protected override void OnOpened()
         {
-            _chats = new LoomChats(ClientService, Aggregator, _items);
+            _peers = new LoomPeers(ClientService, Aggregator, _items, this);
             _scope.PropertyChanged += OnScopeChanged;
 
             Aggregator.Subscribe<UpdateChatNotificationSettings>(this, Handle);
@@ -118,8 +135,8 @@ namespace Telegram.Views.Settings
 
             Aggregator.Unsubscribe(this);
 
-            _chats.Dispose();
-            _chats = null;
+            // Not cleared: an update already on its way from TDLib's thread reaches it, and a disposed one ignores it.
+            _peers.Dispose();
         }
 
         // What an exception changes, as its row says it.
@@ -293,7 +310,7 @@ namespace Telegram.Views.Settings
         // From TDLib's thread.
         private void Handle(UpdateChatNotificationSettings update)
         {
-            _chats.Refresh(update.ChatId);
+            _peers.Refresh(update.ChatId);
         }
 
         private void OnScopeChanged(object sender, PropertyChangedEventArgs e)

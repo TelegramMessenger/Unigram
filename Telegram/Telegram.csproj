@@ -5570,7 +5570,7 @@
     <LoomPage Include="Views\Settings\SettingsNotificationsExceptionsView.loom" />
     <LoomPage Include="Views\Settings\SettingsBlockedChatsView.loom" />
     <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityView.loom" />
-    <Compile Include="Loom\LoomChats.cs" />
+    <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />
     <Compile Include="Loom\LoomPageBase.cs" />
