@@ -472,7 +472,6 @@ namespace Telegram
                 //
                 SettingsThemePage => session.Resolve<SettingsThemeViewModel>(),
                 //
-                SettingsAdvancedPage => session.Resolve<SettingsAdvancedViewModel>(),
                 SettingsAppearancePage => session.Resolve<SettingsAppearanceViewModel>(),
                 SettingsAutoDeletePage => session.Resolve<SettingsAutoDeleteViewModel>(),
                 SettingsBackgroundsPage => session.Resolve<SettingsBackgroundsViewModel>(),

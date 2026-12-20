@@ -1,0 +1,47 @@
+title "PrivacyAdvanced"
+
+state showIntegration = false
+state showTray = false
+state isTrayVisible = false
+state showStartup = false
+state isStartupEnabled = false
+state canChangeStartup = true
+state showLaunchMinimized = false
+state isLaunchMinimized = false
+state startupFooter = ""
+state updateText = ""
+state updateFooter = ""
+state canUpdate = true
+state showBetaUpdates = false
+state installBetaUpdates = false
+state showIds = false
+
+ScrollView {
+    SettingsPage {
+        Section {
+            SettingsButton(title: l10n("ShortcutsTitle"), icon: "Keyboard", chevron: false).onTap { emit("shortcuts") }
+        }
+        if showIntegration {
+            Section(header: "SystemIntegration", footerText: startupFooter) {
+                if showTray {
+                    SettingsCheckBox(title: l10n("ShowTrayIcon"), isOn: $isTrayVisible)
+                }
+                if showStartup {
+                    SettingsCheckBox(title: l10n("AutoStart"), isOn: $isStartupEnabled, enabled: canChangeStartup)
+                }
+                if showLaunchMinimized {
+                    SettingsCheckBox(title: l10n("AutoStartMinized"), isOn: $isLaunchMinimized)
+                }
+            }
+        }
+        Section(header: "VersionAndUpdates", footerText: updateFooter) {
+            SettingsButton(title: updateText, icon: "ArrowSync", chevron: false, enabled: canUpdate).onTap { emit("checkForUpdates") }
+            if showBetaUpdates {
+                SettingsCheckBox(title: l10n("InstallBetaUpdates"), isOn: $installBetaUpdates)
+            }
+        }
+        Section(header: "ExperimentalSettings", footer: "ExperimentalSettingsHint") {
+            SettingsCheckBox(title: l10n("DiagnosticsShowPeerIds"), isOn: $showIds)
+        }
+    }
+}

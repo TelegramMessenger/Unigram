@@ -5,35 +5,21 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
-using Telegram.Common;
+using Loom;
 using Telegram.Navigation;
-using Telegram.ViewModels.Settings;
-using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
+using Telegram.Services;
 
 namespace Telegram.Views.Settings
 {
-    public sealed partial class SettingsAdvancedPage : HostedPage
+    public sealed partial class SettingsAdvancedPage : LoomHostedPage
     {
-        public SettingsAdvancedViewModel ViewModel => DataContext as SettingsAdvancedViewModel;
-
         public SettingsAdvancedPage()
         {
             InitializeComponent();
             Transition = PageTransition.Entrance;
             Title = Strings.PrivacyAdvanced;
-
-            // The Store serves a single channel: the app channel's beta builds are only reachable
-            // by a sideloaded package.
-            if (ApiInfo.IsPackagedRelease)
-            {
-                FindName(nameof(BetaUpdates));
-            }
         }
 
-        private void Shortcuts_Click(object sender, RoutedEventArgs e)
-        {
-            ViewModel.NavigationService.Navigate(typeof(SettingsShortcutsPage));
-        }
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsAdvancedView>();
     }
 }
