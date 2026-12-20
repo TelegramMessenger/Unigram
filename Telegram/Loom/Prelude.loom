@@ -119,6 +119,24 @@ component AnimatedAsset(path, size = 140, plays = 0) {
     Media("asset:\(path):\(plays)").frame(width: size, height: size)
 }
 
+component HeroHeader(asset, title, scrolled, rest, span, geometry, info = "", infoSpans = []) {
+    let collapsed = clamp((scrolled - rest) / span, 0, 1)
+    let shown = clamp((scrolled - rest - span / 2) / (span / 2), 0, 1)
+    ZStack(alignment: .top) { AnimatedAsset(path: asset, plays: 1) }.frame(height: 120).margin(top: 16)
+    ZStack(alignment: .top) {
+        Rect().fill(.header).frame(height: 48).fillWidth().opacity(shown)
+        Rect().fill(.headerLine).frame(height: 1).fillWidth().margin(top: 47).opacity(shown)
+        VStack {
+            Text(title).font(.title).padding(h: 1, v: 3).geometry(geometry).scale(1 - 0.417 * collapsed).offset(y: -(20 + geometry.height / 2 - 24) * collapsed)
+        }.padding(top: 20, h: 52).maxWidth(1048)
+    }.fillWidth().sticky()
+    if !isEmpty(infoSpans) {
+        Text(spans: infoSpans).color(.secondary).textAlign(.center).padding(h: 12).maxWidth(504)
+    } else {
+        if info != "" { Text(info).color(.secondary).textAlign(.center).padding(h: 12).maxWidth(504) }
+    }
+}
+
 component ProfileTitle(title, fake = false, scam = false, verified = false, premium = false, emojiStatus = 0, emojiStatusColor = 0, botVerification = 0) {
     HStack(spacing: 0) {
         if !fake && !scam && botVerification != 0 {
