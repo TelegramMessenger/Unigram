@@ -14,6 +14,7 @@ using Telegram.Common;
 using Telegram.Controls;
 using Telegram.Controls.Cells;
 using Telegram.Controls.Media;
+using Telegram.Converters;
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
@@ -110,6 +111,22 @@ namespace Telegram.Views.Settings.Privacy
         }
     }
 
+    public sealed partial class SettingsPrivacyPhonePage : SettingsPrivacyRulesPage
+    {
+        public SettingsPrivacyPhonePage()
+            : base(Strings.PrivacyPhone, new UserPrivacySettingShowPhoneNumber())
+        {
+        }
+    }
+
+    public sealed partial class SettingsPrivacyShowPhotoPage : SettingsPrivacyRulesPage
+    {
+        public SettingsPrivacyShowPhotoPage()
+            : base(Strings.PrivacyProfilePhoto, new UserPrivacySettingShowProfilePhoto())
+        {
+        }
+    }
+
     public sealed partial class SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage : SettingsPrivacyRulesPage
     {
         public SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage()
@@ -129,7 +146,9 @@ namespace Telegram.Views.Settings.Privacy
             Gifts,
             Birthday,
             Voice,
-            Calls
+            Calls,
+            Phone,
+            Photo
         }
 
         private UserPrivacySetting _setting;
@@ -156,6 +175,13 @@ namespace Telegram.Views.Settings.Privacy
 
         private bool _canSetBirthdate;
 
+        // Phone also saves who can find you by the number, only while nobody sees it: null until read.
+        private PrivacyValue? _savedFinding;
+        private PrivacyValue _finding = PrivacyValue.AllowAll;
+        private string _phoneLink;
+
+        private ChatPhoto _publicPhoto;
+
         private bool _completed;
 
         public SettingsPrivacyRulesView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
@@ -178,6 +204,8 @@ namespace Telegram.Views.Settings.Privacy
             UserPrivacySettingShowBirthdate => PrivacyRule.Birthday,
             UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => PrivacyRule.Voice,
             UserPrivacySettingAllowCalls => PrivacyRule.Calls,
+            UserPrivacySettingShowPhoneNumber => PrivacyRule.Phone,
+            UserPrivacySettingShowProfilePhoto => PrivacyRule.Photo,
             _ => PrivacyRule.Other
         };
 
@@ -192,6 +220,8 @@ namespace Telegram.Views.Settings.Privacy
             UserPrivacySettingAllowCalls => "WhoCanCallMe",
             UserPrivacySettingAllowPeerToPeerCalls => "P2PEnabledWith",
             UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => "PrivacyVoiceMessagesTitle",
+            UserPrivacySettingShowPhoneNumber => "PrivacyPhoneTitle",
+            UserPrivacySettingShowProfilePhoto => "PrivacyProfilePhotoTitle",
             _ => string.Empty
         };
 
@@ -206,13 +236,47 @@ namespace Telegram.Views.Settings.Privacy
             UserPrivacySettingAllowCalls => "WhoCanCallMeInfo",
             UserPrivacySettingAllowPeerToPeerCalls => "PrivacyCallsP2PHelp",
             UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => "PrivacyVoiceMessagesInfo",
+            UserPrivacySettingShowProfilePhoto => "PrivacyProfilePhotoInfo",
             _ => string.Empty
         };
 
-        // Without Premium, voice messages say what Premium unlocks instead, with a link to it.
-        private IReadOnlyList<LoomSpan> FooterSpans => _setting is UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages && !IsPremium
-            ? LoomMarkdown.Spans(Extensions.ReplacePremiumLink(Strings.PrivacyVoiceMessagesPremiumOnly2, null))
-            : Array.Empty<LoomSpan>();
+        // Without Premium, voice messages say what Premium unlocks instead, with a link to it. While the
+        // number is seen by someone, its footer gives the public link; while nobody sees it, the section
+        // for finding you by it does.
+        private IReadOnlyList<LoomSpan> FooterSpans
+        {
+            get
+            {
+                if (_setting is UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages && !IsPremium)
+                {
+                    return LoomMarkdown.Spans(Extensions.ReplacePremiumLink(Strings.PrivacyVoiceMessagesPremiumOnly2, null));
+                }
+                else if (_setting is UserPrivacySettingShowPhoneNumber && _rules.Value != PrivacyValue.DisallowAll)
+                {
+                    return PhoneLinkSpans();
+                }
+
+                return Array.Empty<LoomSpan>();
+            }
+        }
+
+        private IReadOnlyList<LoomSpan> FindingFooterSpans => _finding == PrivacyValue.AllowContacts
+            ? new[] { new LoomSpan(Strings.PrivacyPhoneInfo3, 400, false) }
+            : PhoneLinkSpans();
+
+        private IReadOnlyList<LoomSpan> PhoneLinkSpans()
+        {
+            if (string.IsNullOrEmpty(_phoneLink))
+            {
+                return new[] { new LoomSpan(Strings.PrivacyPhoneInfo, 400, false) };
+            }
+
+            return new[]
+            {
+                new LoomSpan(Strings.PrivacyPhoneInfo + "\n\n" + Strings.PrivacyPhoneInfo4 + "\n", 400, false),
+                new LoomSpan(_phoneLink, 400, false, Link: _phoneLink)
+            };
+        }
 
         private string ExceptionsFooter => _setting switch
         {
@@ -225,11 +289,22 @@ namespace Telegram.Views.Settings.Privacy
             UserPrivacySettingAllowCalls => "CustomCallInfo",
             UserPrivacySettingAllowPeerToPeerCalls => "CustomP2PInfo",
             UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => "PrivacyVoiceMessagesInfo2",
+            UserPrivacySettingShowPhoneNumber => "PrivacyPhoneInfo2",
             _ => string.Empty
         };
 
+        // The photo's says what the exceptions do to the choice made.
+        private IReadOnlyList<LoomSpan> ExceptionsFooterSpans => _setting is UserPrivacySettingShowProfilePhoto
+            ? LoomMarkdown.Spans(_rules.Value switch
+            {
+                PrivacyValue.AllowAll => Strings.PrivacyProfilePhotoInfo3,
+                PrivacyValue.AllowContacts => Strings.PrivacyProfilePhotoInfo5,
+                _ => Strings.PrivacyProfilePhotoInfo4
+            })
+            : Array.Empty<LoomSpan>();
+
         // What the profile shows is shared with people; what they do to you is allowed.
-        private bool IsShared => _setting is UserPrivacySettingShowStatus or UserPrivacySettingShowBio or UserPrivacySettingShowBirthdate or UserPrivacySettingShowProfileAudio;
+        private bool IsShared => _setting is UserPrivacySettingShowStatus or UserPrivacySettingShowProfilePhoto or UserPrivacySettingShowBio or UserPrivacySettingShowProfileAudio;
 
         private string AlwaysTitle => IsShared ? "AlwaysShareWith" : "AlwaysAllow";
 
@@ -244,6 +319,9 @@ namespace Telegram.Views.Settings.Privacy
                 {
                     _rules.Value = value;
                     RaisePropertyChanged();
+                    RaisePropertyChanged(nameof(FooterSpans));
+                    RaisePropertyChanged(nameof(ExceptionsFooterSpans));
+                    RaisePropertyChanged(nameof(HasPhotoForRest));
                     ShowDone();
                 }
             }
@@ -319,6 +397,27 @@ namespace Telegram.Views.Settings.Privacy
 
         private string PeerToPeerBadge => _peerToPeerBadge;
 
+        private PrivacyValue FindingItem
+        {
+            get => _finding;
+            set
+            {
+                if (_finding != value)
+                {
+                    _finding = value;
+                    RaisePropertyChanged();
+                    RaisePropertyChanged(nameof(FindingFooterSpans));
+                    ShowDone();
+                }
+            }
+        }
+
+        // A public photo is for whoever doesn't see the real ones.
+        private bool HasPhotoForRest => _setting is UserPrivacySettingShowProfilePhoto
+            && (_rules.Value != PrivacyValue.AllowAll || _rules.RestrictedUsers?.UserIds.Count > 0 || _rules.RestrictedChatMembers?.ChatIds.Count > 0);
+
+        private bool HasPublicPhoto => _publicPhoto != null;
+
         #endregion
 
         private bool HasChanged
@@ -331,6 +430,11 @@ namespace Telegram.Views.Settings.Privacy
                 }
 
                 if (_savedHideReadDate != null && _savedHideReadDate != _hideReadDate)
+                {
+                    return true;
+                }
+
+                if (_savedFinding != null && _rules.Value == PrivacyValue.DisallowAll && _savedFinding != _finding)
                 {
                     return true;
                 }
@@ -375,6 +479,24 @@ namespace Telegram.Views.Settings.Privacy
                 }
             }
 
+            if (_setting is UserPrivacySettingShowPhoneNumber && ClientService.TryGetUser(ClientService.Options.MyId, out User user))
+            {
+                _phoneLink = MeUrlPrefixConverter.Convert(ClientService, $"+{user.PhoneNumber}");
+                RaisePropertyChanged(nameof(FooterSpans));
+                RaisePropertyChanged(nameof(FindingFooterSpans));
+            }
+            else if (_setting is UserPrivacySettingShowProfilePhoto)
+            {
+                if (ClientService.TryGetUserFull(ClientService.Options.MyId, out UserFullInfo userFull))
+                {
+                    SetPublicPhoto(userFull.PublicPhoto);
+                }
+                else
+                {
+                    ClientService.Send(new GetUserFullInfo(ClientService.Options.MyId));
+                }
+            }
+
             if (_setting is UserPrivacySettingShowStatus)
             {
                 var readDate = await ClientService.SendAsync(new GetReadDatePrivacySettings());
@@ -391,6 +513,15 @@ namespace Telegram.Views.Settings.Privacy
                 BeginOnUIThread(() => SetRules(rules, read));
             }
 
+            if (_setting is UserPrivacySettingShowPhoneNumber)
+            {
+                var finding = await ClientService.SendAsync(new GetUserPrivacySettingRules(new UserPrivacySettingAllowFindingByPhoneNumber()));
+                if (finding is UserPrivacySettingRules findingRules)
+                {
+                    BeginOnUIThread(() => SetFinding(findingRules));
+                }
+            }
+
             if (_setting is UserPrivacySettingAllowCalls)
             {
                 var peerToPeer = await ClientService.SendAsync(new GetUserPrivacySettingRules(new UserPrivacySettingAllowPeerToPeerCalls()));
@@ -405,7 +536,8 @@ namespace Telegram.Views.Settings.Privacy
         public override void Subscribe()
         {
             Aggregator.Subscribe<UpdateUserPrivacySettingRules>(this, Handle)
-                .Subscribe<UpdateOption>(Handle);
+                .Subscribe<UpdateOption>(Handle)
+                .Subscribe<UpdateUserFullInfo>(Handle);
         }
 
         // From TDLib's thread.
@@ -420,6 +552,19 @@ namespace Telegram.Views.Settings.Privacy
             {
                 var badge = PrivacyRules.Read(ClientService, update.Rules).Badge;
                 BeginOnUIThread(() => SetPeerToPeerBadge(badge));
+            }
+            else if (_setting is UserPrivacySettingShowPhoneNumber && update.Setting is UserPrivacySettingAllowFindingByPhoneNumber)
+            {
+                BeginOnUIThread(() => SetFinding(update.Rules));
+            }
+        }
+
+        // From TDLib's thread.
+        private void Handle(UpdateUserFullInfo update)
+        {
+            if (_setting is UserPrivacySettingShowProfilePhoto && update.UserId == ClientService.Options.MyId)
+            {
+                BeginOnUIThread(() => SetPublicPhoto(update.UserFullInfo.PublicPhoto));
             }
         }
 
@@ -455,7 +600,62 @@ namespace Telegram.Views.Settings.Privacy
             RaisePropertyChanged(nameof(SelectedItem));
             RaisePropertyChanged(nameof(AllowedBadge));
             RaisePropertyChanged(nameof(RestrictedBadge));
+            RaisePropertyChanged(nameof(FooterSpans));
+            RaisePropertyChanged(nameof(ExceptionsFooterSpans));
+            RaisePropertyChanged(nameof(HasPhotoForRest));
             ShowDone();
+        }
+
+        // Finding you by the number is everybody or contacts: its first such rule says which, and none is everybody.
+        private void SetFinding(UserPrivacySettingRules rules)
+        {
+            var value = PrivacyValue.AllowAll;
+
+            foreach (var rule in rules.Rules)
+            {
+                if (rule is UserPrivacySettingRuleAllowAll)
+                {
+                    break;
+                }
+                else if (rule is UserPrivacySettingRuleRestrictAll)
+                {
+                    value = PrivacyValue.DisallowAll;
+                    break;
+                }
+                else if (rule is UserPrivacySettingRuleAllowContacts)
+                {
+                    value = PrivacyValue.AllowContacts;
+                    break;
+                }
+            }
+
+            _savedFinding = value;
+            _finding = value;
+            RaisePropertyChanged(nameof(FindingItem));
+            RaisePropertyChanged(nameof(FindingFooterSpans));
+            ShowDone();
+        }
+
+        private void SetPublicPhoto(ChatPhoto photo)
+        {
+            if (_publicPhoto?.Id == photo?.Id)
+            {
+                return;
+            }
+
+            _publicPhoto = photo;
+            RaisePropertyChanged(nameof(HasPublicPhoto));
+            RefreshGivenPicture(0);
+        }
+
+        protected override ProfilePictureSource GetGivenPicture(long key)
+        {
+            if (_publicPhoto != null && ClientService.TryGetUser(ClientService.Options.MyId, out User user))
+            {
+                return ProfilePictureSource.ChatPhoto(ClientService, user, _publicPhoto, false);
+            }
+
+            return null;
         }
 
         private void SetHideReadDate(bool hide)
@@ -536,6 +736,19 @@ namespace Telegram.Views.Settings.Privacy
                 }
             }
 
+            if (_savedFinding != null && _rules.Value == PrivacyValue.DisallowAll)
+            {
+                var rule = _finding == PrivacyValue.AllowAll ? (UserPrivacySettingRule)new UserPrivacySettingRuleAllowAll() : new UserPrivacySettingRuleAllowContacts();
+                var rules = new UserPrivacySettingRules(new MutableVector<UserPrivacySettingRule> { rule });
+
+                var found = await ClientService.SendAsync(new SetUserPrivacySettingRules(new UserPrivacySettingAllowFindingByPhoneNumber(), rules));
+                if (found is Error foundError)
+                {
+                    ShowToast(foundError);
+                    return;
+                }
+            }
+
             var response = await ClientService.SendAsync(new SetUserPrivacySettingRules(_setting, _rules.Write(_setting)));
             if (response is Ok)
             {
@@ -568,6 +781,7 @@ namespace Telegram.Views.Settings.Privacy
             {
                 _restrictedBadge = _rules.RestrictedBadge(ClientService);
                 RaisePropertyChanged(nameof(RestrictedBadge));
+                RaisePropertyChanged(nameof(HasPhotoForRest));
                 ShowDone();
             }
         }
@@ -643,6 +857,41 @@ namespace Telegram.Views.Settings.Privacy
         private void OpenPeerToPeer()
         {
             NavigationService.Navigate(typeof(SettingsPrivacyAllowP2PCallsPage));
+        }
+
+        private void CopyPhoneLink()
+        {
+            if (!string.IsNullOrEmpty(_phoneLink))
+            {
+                MessageHelper.CopyLink(XamlRoot, "https://" + _phoneLink);
+            }
+        }
+
+        private void SetPhotoForRest()
+        {
+            var flyout = new MenuFlyout();
+            flyout.CreateFlyoutItem(ChoosePhotoForRest, Strings.ChoosePhotoOrVideo, Icons.Image);
+            flyout.CreateFlyoutItem(CreatePhotoForRest, Strings.UseEmoji, Icons.Emoji);
+            ShowMenuUnder(flyout, "photoForRest"u8);
+        }
+
+        private async void ChoosePhotoForRest()
+        {
+            await Session.Resolve<IProfilePhotoService>().SetPhotoAsync(NavigationService, null, true);
+        }
+
+        private async void CreatePhotoForRest()
+        {
+            await Session.Resolve<IProfilePhotoService>().CreatePhotoAsync(NavigationService, null, true);
+        }
+
+        private async void RemovePublicPhoto()
+        {
+            var confirm = await ShowPopupAsync(Strings.RemovePhotoForRestDescription, Strings.RemovePublicPhoto, Strings.Remove, Strings.Cancel, destructive: true);
+            if (confirm == ModalPopupResult.Primary && _publicPhoto != null)
+            {
+                ClientService.Send(new DeleteProfilePhoto(_publicPhoto.Id));
+            }
         }
 
         #endregion
