@@ -357,6 +357,7 @@ namespace Telegram.Controls.Media
         public const string Send = "\uE919";
 
         public const string Key = "\uE192";
+        public const string KeyAdd = "\uEAF5";
         public const string KeyFilled = "\uEB2E";
         public const string Keyboard = "\uF78F";
         public const string Dialpad = "\uE98C";

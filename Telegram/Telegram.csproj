@@ -1833,9 +1833,6 @@
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowProfileAudioPage.xaml.cs">
       <DependentUpon>SettingsPrivacyShowProfileAudioPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsPasskeysPage.xaml.cs">
-      <DependentUpon>SettingsPasskeysPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsProfileColorNameTabPage.xaml.cs">
       <DependentUpon>SettingsProfileColorNameTabPage.xaml</DependentUpon>
     </Compile>
@@ -4586,10 +4583,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsPasskeysPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\SettingsProfileColorNameTabPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5512,6 +5505,7 @@
     <LoomPage Include="Views\Settings\SettingsAdvancedPage.loom" />
     <LoomPage Include="Views\Settings\SettingsBlockedChatsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsPasscodePage.loom" />
+    <LoomPage Include="Views\Settings\SettingsPasskeysPage.loom" />
     <LoomPage Include="Views\Settings\SettingsPasswordPage.loom" />
     <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityPage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />

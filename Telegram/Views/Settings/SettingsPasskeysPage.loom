@@ -1,0 +1,43 @@
+title "Passkey"
+meta structuralAnimation = 0.167
+
+type Passkey { id: string, name: string, date: string, emoji: int }
+
+type Part { text: string, weight: int, italic: bool, link: string? }
+
+state passkeys: [Passkey] = []
+state canAdd = false
+state info: [Part] = []
+state footer: [Part] = []
+state scrolled = 0.0
+state rest = 0.0
+state span = 1.0
+state title = ["height": 38.0]
+
+ScrollView(offset: $scrolled) {
+    VStack(spacing: 0) {
+        HeroHeader(asset: "Assets/Animations/Passkey.tgs", title: l10n("Passkey"), scrolled: scrolled, rest: rest, span: span, geometry: $title, infoSpans: info)
+        VStack(spacing: 4) {
+            List(spacing: 4) {
+                for passkey in passkeys key passkey.id {
+                    SettingsRow {
+                        HStack(spacing: 0) {
+                            ZStack {
+                                Image("Key").frame(width: 20, height: 20)
+                                CustomEmoji(id: passkey.emoji, size: 36)
+                            }.frame(width: 36, height: 36).cornerRadius(8).margin(trailing: 10, v: 6)
+                            VStack(alignment: .leading, spacing: 0) {
+                                VStack(alignment: .leading, spacing: 0) { Spacer(); Text(passkey.name).lineLimit(1) }.frame(height: 24)
+                                VStack(alignment: .leading, spacing: 0) { Text(passkey.date).font(.caption).color(.secondary).lineLimit(1); Spacer() }.frame(height: 24)
+                            }.fillWidth()
+                        }.padding(h: 12).fillWidth()
+                    }.onTap { emit("remove", passkey.id) }.onMenu { emit("menu", passkey.id, rootX, rootY) }
+                }
+            }
+            if canAdd {
+                SettingsButton(title: l10n("PasskeyAdd"), icon: "KeyAdd", chevron: false).onTap { emit("create") }
+            }
+            Text(spans: footer).font(.caption).color(.secondary).fillWidth().padding(top: 4).onLink { emit("learnMore") }
+        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
+    }
+}
