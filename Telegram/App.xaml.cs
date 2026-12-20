@@ -448,6 +448,10 @@ namespace Telegram
             {
                 return new SettingsPasscodePage();
             }
+            else if (type == typeof(SettingsPasskeysPage))
+            {
+                return new SettingsPasskeysPage();
+            }
 
             return null;
         }
@@ -513,7 +517,6 @@ namespace Telegram
                 SettingsLanguagePage => session.Resolve<SettingsLanguageViewModel>(),
                 SettingsNetworkPage => session.Resolve<SettingsNetworkViewModel>(),
                 SettingsNightModePage => session.Resolve<SettingsNightModeViewModel>(),
-                SettingsPasskeysPage => session.Resolve<SettingsPasskeysViewModel>(),
                 SettingsProxyPage => session.Resolve<SettingsProxyViewModel>(),
                 SettingsProxyPopup => session.Resolve<SettingsProxyViewModel>(),
                 SettingsShortcutsPage => session.Resolve<SettingsShortcutsViewModel>(),

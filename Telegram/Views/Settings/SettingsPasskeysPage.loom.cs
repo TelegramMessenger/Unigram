@@ -5,26 +5,55 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+using Loom;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Threading.Tasks;
-using Telegram.Collections;
 using Telegram.Common;
 using Telegram.Controls;
+using Telegram.Controls.Media;
+using Telegram.Converters;
 using Telegram.Navigation;
+using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
-using Telegram.Views.Settings;
+using Windows.Foundation;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
-    public partial class SettingsPasskeysViewModel : ViewModelBase, IIncrementalCollectionOwner
+    public sealed partial class SettingsPasskeysPage : LoomHostedPage
     {
-        public SettingsPasskeysViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+        public SettingsPasskeysPage()
+        {
+            ShowHeader = false;
+            Title = Strings.Passkey;
+            UseStickyChrome();
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsPasskeysView>();
+    }
+
+    [LoomPage("SettingsPasskeysPage.loom")]
+    public sealed partial class SettingsPasskeysView : LoomPageBase<SettingsPasskeysView>
+    {
+        // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
+        private const double TitleRest = 136;
+
+        private readonly ObservableCollection<Passkey> _items = new();
+        private readonly IReadOnlyList<LoomSpan> _info = LoomMarkdown.Spans(Strings.PasskeyTopInfo);
+        private readonly IReadOnlyList<LoomSpan> _footer = LoomMarkdown.Spans(Strings.PasskeyInfo, "learnMore");
+        private bool _loaded;
+        private double _scrolled;
+        private double _progress;
+
+        public SettingsPasskeysView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
-            Items = new IncrementalCollection<Passkey>(this);
-            Items.CollectionChanged += OnCollectionChanged;
+            _items.CollectionChanged += OnCollectionChanged;
         }
 
         private void OnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
@@ -32,11 +61,66 @@ namespace Telegram.ViewModels.Settings
             RaisePropertyChanged(nameof(CanAdd));
         }
 
-        public IncrementalCollection<Passkey> Items { get; private set; }
+        private ObservableCollection<Passkey> Passkeys => _items;
 
-        public bool CanAdd => Items.Count < ClientService.Options.LoginPasskeyCountMax;
+        private void Write(Passkey passkey, ref PasskeyRow row)
+        {
+            row.Id = passkey.Id;
+            row.Name = passkey.Name.Length > 0 ? passkey.Name : Strings.PasskeyUnknown;
+            row.Date = passkey.LastUsageDate != 0
+                ? string.Format(Strings.PasskeyLastUsedOn, Formatter.DateAt(passkey.LastUsageDate))
+                : string.Format(Strings.PasskeyCreatedOn, Formatter.DateAt(passkey.AdditionDate));
+            row.Emoji = passkey.SoftwareIconCustomEmojiId;
+        }
 
-        public async void Info()
+        private bool CanAdd => _items.Count < ClientService.Options.LoginPasskeyCountMax;
+
+        private IReadOnlyList<LoomSpan> Info => _info;
+
+        private IReadOnlyList<LoomSpan> Footer => _footer;
+
+        private double Rest => TitleRest;
+
+        private double Span => StickyHeader.CollapseRange;
+
+        // Set by the page on every frame the list moves, so the back button follows the same value as the title.
+        private double Scrolled
+        {
+            get => _scrolled;
+            set
+            {
+                _scrolled = value;
+
+                var progress = Math.Clamp((value - TitleRest) / StickyHeader.CollapseRange, 0, 1);
+                if (progress != _progress)
+                {
+                    _progress = progress;
+                    Host?.Collapse(progress);
+                }
+            }
+        }
+
+        // The view lives as long as its page, which comes back to it from the pages it opens.
+        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        {
+            if (_loaded)
+            {
+                return;
+            }
+
+            _loaded = true;
+
+            var response = await ClientService.SendAsync(new GetLoginPasskeys());
+            if (response is Passkeys passkeys)
+            {
+                foreach (var passkey in passkeys.PasskeysValue)
+                {
+                    _items.Add(passkey);
+                }
+            }
+        }
+
+        private async void LearnMore()
         {
             if (!PasskeyManager.IsSupported())
             {
@@ -51,7 +135,7 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
-        public async void Create()
+        private void Create()
         {
             if (!PasskeyManager.IsSupported())
             {
@@ -67,7 +151,7 @@ namespace Telegram.ViewModels.Settings
             var response = await PasskeyManager.AddLoginAsync(Window, ClientService);
             if (response is Passkey passkey)
             {
-                Items.Insert(0, passkey);
+                _items.Insert(0, passkey);
                 ShowToast(string.Format("**{0}**\n{1}", Strings.PasskeyAddedTitle, string.Format(Strings.PasskeyAddedText, passkey.Name)));
             }
             else if (response is Error { Code: not -2147023673 and not -2146893770 } error)
@@ -76,33 +160,50 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
-        public async void Delete(Passkey passkey)
+        private void Remove(string id)
+        {
+            var passkey = PasskeyOf(id);
+            if (passkey != null)
+            {
+                Delete(passkey);
+            }
+        }
+
+        // The page can't say what type its pointer's position is.
+        private void Menu(string id, LoomValue x, LoomValue y)
+        {
+            var passkey = PasskeyOf(id);
+            if (passkey == null)
+            {
+                return;
+            }
+
+            var flyout = new MenuFlyout();
+            flyout.CreateFlyoutItem(Delete, passkey, Strings.Delete, Icons.Delete, destructive: true);
+            flyout.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+        }
+
+        private async void Delete(Passkey passkey)
         {
             var confirm = await ShowPopupAsync(Strings.PasskeyDeleteText, Strings.PasskeyDeleteTitle, Strings.Delete, Strings.Cancel, destructive: true);
             if (confirm == ModalPopupResult.Primary)
             {
-                Items.Remove(passkey);
+                _items.Remove(passkey);
                 ClientService.Send(new RemoveLoginPasskey(passkey.Id));
             }
         }
 
-        public async Task<IncrementalLoadResult> LoadMoreItemsAsync(uint count)
+        private Passkey PasskeyOf(string id)
         {
-            Logger.Info();
-
-            var totalCount = 0u;
-
-            var response = await ClientService.SendAsync(new GetLoginPasskeys());
-            if (response is Passkeys passkeys)
+            foreach (var passkey in _items)
             {
-                foreach (var passkey in passkeys.PasskeysValue)
+                if (passkey.Id == id)
                 {
-                    Items.Add(passkey);
-                    totalCount++;
+                    return passkey;
                 }
             }
 
-            return new IncrementalLoadResult(totalCount, false);
+            return null;
         }
     }
 }

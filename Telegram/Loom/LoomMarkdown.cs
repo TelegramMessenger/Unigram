@@ -13,8 +13,9 @@ using Telegram.Td.Api;
 
 namespace Telegram.Views
 {
-    // A run of a text, as a page's Text(spans:) reads it: `type Part { text: string, weight: int, italic: bool, spoiler: bool }`.
-    public sealed record LoomSpan(string Text, int Weight, bool Italic, bool Spoiler = false);
+    // A run of a text, as a page's Text(spans:) reads it: `type Part { text: string, weight: int, italic: bool, spoiler: bool, link: string? }`.
+    // Link is null rather than empty when the run is no link: the engine draws a run whose link is "" as a link.
+    public sealed record LoomSpan(string Text, int Weight, bool Italic, bool Spoiler = false, string Link = null);
 
     // Markdown from the language pack, read with the same rules as TextBlockHelper.Markdown.
     public static class LoomMarkdown
@@ -43,6 +44,38 @@ namespace Telegram.Views
             }
 
             return Spans(ClientEx.ParseMarkdown(markdown, entities));
+        }
+
+        // A settings footer that ends in a link: its one bold run is the link, the rule TextBlockHelper.IsLink follows.
+        public static IReadOnlyList<LoomSpan> Spans(string markdown, string link)
+        {
+            var spans = Spans(markdown);
+
+            LoomSpan bold = null;
+            var styled = 0;
+
+            foreach (var span in spans)
+            {
+                if (span.Weight != Regular || span.Italic || span.Spoiler)
+                {
+                    styled++;
+                    bold = span.Weight == SemiBold ? span : null;
+                }
+            }
+
+            if (styled != 1 || bold == null)
+            {
+                return spans;
+            }
+
+            var linked = new List<LoomSpan>(spans.Count);
+
+            foreach (var span in spans)
+            {
+                linked.Add(ReferenceEquals(span, bold) ? span with { Weight = Regular, Link = link } : span);
+            }
+
+            return linked;
         }
 
         public static IReadOnlyList<LoomSpan> Spans(FormattedText formatted)
