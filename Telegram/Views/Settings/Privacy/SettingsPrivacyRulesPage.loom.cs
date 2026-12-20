@@ -24,6 +24,7 @@ using Telegram.ViewModels.Settings;
 using Telegram.Views.Popups;
 using Telegram.Views.Settings.Popups;
 using Telegram.Views.Settings.Privacy;
+using Windows.Foundation;
 using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -52,6 +53,14 @@ namespace Telegram.Views.Settings.Privacy
     {
         public SettingsPrivacyShowBioPage()
             : base(Strings.PrivacyBio, new UserPrivacySettingShowBio())
+        {
+        }
+    }
+
+    public sealed partial class SettingsPrivacyShowForwardedPage : SettingsPrivacyRulesPage
+    {
+        public SettingsPrivacyShowForwardedPage()
+            : base(Strings.PrivacyForwards, new UserPrivacySettingShowLinkInForwardedMessages())
         {
         }
     }
@@ -159,7 +168,8 @@ namespace Telegram.Views.Settings.Privacy
             Calls,
             Phone,
             Photo,
-            Messages
+            Messages,
+            Forwards
         }
 
         private UserPrivacySetting _setting;
@@ -207,6 +217,12 @@ namespace Telegram.Views.Settings.Privacy
         private const int PriceStepPositions = 20;
         private int[] _priceSteps = PriceStepValues;
 
+        // Forwards shows a forwarded message as others would see it, in XAML until pages draw chats.
+        private SettingsPrivacyShowForwardedPreview _forwardsPreview;
+        private StackPanel _forwardsHost;
+        private double _forwardsHeight;
+        private ulong _forwardsItem;
+
         private bool _completed;
 
         public SettingsPrivacyRulesView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
@@ -232,6 +248,7 @@ namespace Telegram.Views.Settings.Privacy
             UserPrivacySettingShowPhoneNumber => PrivacyRule.Phone,
             UserPrivacySettingShowProfilePhoto => PrivacyRule.Photo,
             UserPrivacySettingAllowUnpaidMessages => PrivacyRule.Messages,
+            UserPrivacySettingShowLinkInForwardedMessages => PrivacyRule.Forwards,
             _ => PrivacyRule.Other
         };
 
@@ -248,6 +265,7 @@ namespace Telegram.Views.Settings.Privacy
             UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => "PrivacyVoiceMessagesTitle",
             UserPrivacySettingShowPhoneNumber => "PrivacyPhoneTitle",
             UserPrivacySettingShowProfilePhoto => "PrivacyProfilePhotoTitle",
+            UserPrivacySettingShowLinkInForwardedMessages => "PrivacyForwardsTitle",
             _ => string.Empty
         };
 
@@ -263,6 +281,7 @@ namespace Telegram.Views.Settings.Privacy
             UserPrivacySettingAllowPeerToPeerCalls => "PrivacyCallsP2PHelp",
             UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => "PrivacyVoiceMessagesInfo",
             UserPrivacySettingShowProfilePhoto => "PrivacyProfilePhotoInfo",
+            UserPrivacySettingShowLinkInForwardedMessages => "PrivacyForwardsInfo",
             _ => string.Empty
         };
 
@@ -322,6 +341,7 @@ namespace Telegram.Views.Settings.Privacy
             UserPrivacySettingAllowPeerToPeerCalls => "CustomP2PInfo",
             UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => "PrivacyVoiceMessagesInfo2",
             UserPrivacySettingShowPhoneNumber => "PrivacyPhoneInfo2",
+            UserPrivacySettingShowLinkInForwardedMessages => "PrivacyForwardsInfo2",
             _ => string.Empty
         };
 
@@ -362,6 +382,7 @@ namespace Telegram.Views.Settings.Privacy
                     RaisePropertyChanged(nameof(FooterSpans));
                     RaisePropertyChanged(nameof(ExceptionsFooterSpans));
                     RaisePropertyChanged(nameof(HasPhotoForRest));
+                    _forwardsPreview?.UpdateValue(_rules.Value);
                     ShowDone();
                 }
             }
@@ -789,6 +810,7 @@ namespace Telegram.Views.Settings.Privacy
             RaisePropertyChanged(nameof(FooterSpans));
             RaisePropertyChanged(nameof(ExceptionsFooterSpans));
             RaisePropertyChanged(nameof(HasPhotoForRest));
+            _forwardsPreview?.UpdateValue(_rules.Value);
             ShowDone();
         }
 
@@ -857,6 +879,76 @@ namespace Telegram.Views.Settings.Privacy
             _publicPhoto = photo;
             RaisePropertyChanged(nameof(HasPublicPhoto));
             RefreshGivenPicture(0);
+        }
+
+        protected override unsafe nint MakeContent(LoomItem* item)
+        {
+            if (!item->Content->Name.Is("forwardsPreview"u8))
+            {
+                return 0;
+            }
+
+            EnsureForwardsPreview();
+            _forwardsItem = item->Id;
+
+            return ToNative(_forwardsHost);
+        }
+
+        protected override void DropContent(ulong item)
+        {
+            if (item == _forwardsItem)
+            {
+                _forwardsItem = 0;
+            }
+        }
+
+        protected override unsafe bool MeasureContent(LoomMeasure* what, out LoomPoint size)
+        {
+            if (what->Kind != LoomItemKind.Content || !((LoomContent*)what->As)->Name.Is("forwardsPreview"u8))
+            {
+                size = default;
+                return false;
+            }
+
+            EnsureForwardsPreview();
+            _forwardsPreview.Measure(new Size((float)what->MaxWidth, float.PositiveInfinity));
+            _forwardsHeight = _forwardsPreview.DesiredSize.Height;
+
+            size = new LoomPoint { X = _forwardsPreview.DesiredSize.Width, Y = _forwardsHeight };
+            return true;
+        }
+
+        // The page gives what it places a fixed size, so the preview is in a panel that lets it have
+        // the height it wants.
+        private void EnsureForwardsPreview()
+        {
+            if (_forwardsPreview != null)
+            {
+                return;
+            }
+
+            _forwardsPreview = new SettingsPrivacyShowForwardedPreview();
+            _forwardsPreview.Update(ClientService, Settings, Aggregator, _rules.Value);
+            _forwardsPreview.SizeChanged += OnForwardsPreviewSizeChanged;
+
+            _forwardsHost = new StackPanel();
+            _forwardsHost.Children.Add(_forwardsPreview);
+        }
+
+        private void OnForwardsPreviewSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (_forwardsItem != 0 && e.NewSize.Height != _forwardsHeight)
+            {
+                SizeChanged(_forwardsItem);
+            }
+        }
+
+        protected override void OnClosing()
+        {
+            if (_forwardsPreview != null)
+            {
+                _forwardsPreview.SizeChanged -= OnForwardsPreviewSizeChanged;
+            }
         }
 
         protected override ProfilePictureSource GetGivenPicture(long key)
@@ -1395,171 +1487,6 @@ namespace Telegram.Views.Settings.Privacy
 
 namespace Telegram.ViewModels.Settings
 {
-    public partial class SettingsPrivacyViewModelBase : MultiViewModelBase, IHandle
-    {
-        private readonly UserPrivacySetting _inputKey;
-
-        private UserPrivacySettingRules _cached;
-
-        public SettingsPrivacyViewModelBase(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, UserPrivacySetting inputKey)
-            : base(clientService, settingsService, aggregator)
-        {
-            _inputKey = inputKey;
-        }
-
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
-        {
-            var response = await ClientService.SendAsync(new GetUserPrivacySettingRules(_inputKey));
-            if (response is UserPrivacySettingRules rules)
-            {
-                UpdatePrivacyImpl(rules);
-            }
-        }
-
-        public override async void NavigatingFrom(NavigatingEventArgs args)
-        {
-            if (!_completed && HasChanged)
-            {
-                args.Cancel = true;
-
-                var confirm = await ShowPopupAsync(Strings.PrivacySettingsChangedAlert, Strings.UnsavedChanges, Strings.ApplyTheme, Strings.PassportDiscard);
-                if (confirm == ModalPopupResult.Primary)
-                {
-                    ContinueImpl(args);
-                }
-                else if (confirm == ModalPopupResult.Secondary)
-                {
-                    _completed = true;
-                    NavigationService.GoBack(args);
-                }
-            }
-        }
-
-        public override void Subscribe()
-        {
-            Aggregator.Subscribe<UpdateUserPrivacySettingRules>(this, Handle);
-        }
-
-        public void Handle(UpdateUserPrivacySettingRules update)
-        {
-            if (update.Setting.TypeEquals(_inputKey))
-            {
-                UpdatePrivacyImpl(update.Rules);
-            }
-        }
-
-        private void UpdatePrivacyImpl(UserPrivacySettingRules rules)
-        {
-            var read = PrivacyRules.Read(ClientService, rules);
-
-            BeginOnUIThread(() =>
-            {
-                _cached = rules;
-                _rules = read;
-
-                RaisePropertyChanged(nameof(SelectedItem));
-                RaisePropertyChanged(nameof(HasChanged));
-
-                Badge = read.Badge;
-                AllowedBadge = read.AllowedBadge(ClientService);
-                RestrictedBadge = read.RestrictedBadge(ClientService);
-            });
-        }
-
-        private string _badge;
-        public string Badge
-        {
-            get => _badge;
-            set => Set(ref _badge, value);
-        }
-
-        private PrivacyRules _rules = new();
-
-        public PrivacyValue SelectedItem
-        {
-            get => _rules.Value;
-            set
-            {
-                if (_rules.Value != value)
-                {
-                    _rules.Value = value;
-                    RaisePropertyChanged();
-                    RaisePropertyChanged(nameof(HasChanged));
-                }
-            }
-        }
-
-        private string _allowedBadge;
-        public string AllowedBadge
-        {
-            get => _allowedBadge;
-            set => Invalidate(ref _allowedBadge, value);
-        }
-
-        private string _restrictedBadge;
-        public string RestrictedBadge
-        {
-            get => _restrictedBadge;
-            set => Invalidate(ref _restrictedBadge, value);
-        }
-
-        protected bool _completed;
-        public virtual bool HasChanged => _cached != null && !_cached.AreTheSame(_rules.Write(_inputKey));
-
-        protected bool Invalidate<T>(ref T storage, T value, [CallerMemberName] string propertyName = null)
-        {
-            if (Set(ref storage, value, propertyName))
-            {
-                RaisePropertyChanged(nameof(HasChanged));
-                return true;
-            }
-
-            return false;
-        }
-
-        public async void Always()
-        {
-            var picked = await SettingsPrivacyRulesView.PickExceptionsAsync(Session, NavigationService, XamlRoot, ClientService, _inputKey, _rules, true);
-            if (picked)
-            {
-                AllowedBadge = _rules.AllowedBadge(ClientService);
-            }
-        }
-
-        public async void Never()
-        {
-            var picked = await SettingsPrivacyRulesView.PickExceptionsAsync(Session, NavigationService, XamlRoot, ClientService, _inputKey, _rules, false);
-            if (picked)
-            {
-                RestrictedBadge = _rules.RestrictedBadge(ClientService);
-            }
-        }
-
-        public void Continue()
-        {
-            ContinueImpl(null);
-        }
-
-        protected virtual async void ContinueImpl(NavigatingEventArgs args)
-        {
-            var response = await SendAsync();
-            if (response is Ok)
-            {
-                _completed = true;
-                NavigationService.GoBack(args);
-            }
-            else if (response is Error error)
-            {
-                ShowToast(error);
-            }
-        }
-
-        public Task<Object> SendAsync()
-        {
-            return ClientService.SendAsync(new SetUserPrivacySettingRules(_inputKey, _rules.Write(_inputKey)));
-        }
-    }
-
     public enum PrivacyValue
     {
         AllowAll,

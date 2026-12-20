@@ -3,7 +3,7 @@ title "PrivacySettings"
 type Part { text: string, weight: int, italic: bool, link: string?, image: string? }
 
 enum PrivacyValue { AllowAll, AllowContacts, DisallowAll }
-enum PrivacyRule { Other, LastSeen, Gifts, Birthday, Voice, Calls, Phone, Photo, Messages }
+enum PrivacyRule { Other, LastSeen, Gifts, Birthday, Voice, Calls, Phone, Photo, Messages, Forwards }
 
 state rule: PrivacyRule = .Other
 state header = ""
@@ -66,6 +66,11 @@ component GiftType(title, isOn, locked) {
 
 ScrollView {
     SettingsPage {
+        if rule == .Forwards {
+            Section {
+                Media("forwardsPreview").fillWidth().id("forwardsPreview")
+            }
+        }
         if rule == .Gifts {
             Section(footerSpans: giftButtonInfo) {
                 SettingsCheckBox(title: l10n("PrivacyGiftsShowIcon"), isOn: $showGiftButton)

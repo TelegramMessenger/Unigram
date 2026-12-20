@@ -1,0 +1,25 @@
+<UserControl x:Class="Telegram.Views.Settings.Privacy.SettingsPrivacyShowForwardedPreview"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chats="using:Telegram.Controls.Chats"
+             xmlns:messages="using:Telegram.Controls.Messages"
+             IsTabStop="False"
+             Loaded="OnLoaded">
+
+    <Grid BorderBrush="{ThemeResource SettingsItemBorderBrush}"
+          BorderThickness="1"
+          CornerRadius="4">
+        <!--  Loaded in OnLoaded: the preview can be measured before it is in a window, and the background needs one.  -->
+        <chats:ChatBackgroundControl x:Name="BackgroundControl"
+                                     x:Load="False"
+                                     CornerRadius="4" />
+        <Grid Padding="12,10">
+            <messages:MessageBubble x:Name="MessagePreview"
+                                    HorizontalAlignment="Left" />
+            <ToolTip x:Name="ToolTip"
+                     HorizontalAlignment="Left"
+                     VerticalAlignment="Bottom"
+                     Margin="10,0,0,-6" />
+        </Grid>
+    </Grid>
+</UserControl>

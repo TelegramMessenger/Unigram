@@ -26,7 +26,6 @@ using Telegram.ViewModels.News;
 using Telegram.ViewModels.Payments;
 using Telegram.ViewModels.Premium;
 using Telegram.ViewModels.Settings;
-using Telegram.ViewModels.Settings.Privacy;
 using Telegram.ViewModels.Stars;
 using Telegram.ViewModels.Supergroups;
 using Telegram.ViewModels.Users;
@@ -500,6 +499,10 @@ namespace Telegram
             {
                 return new SettingsPrivacyNewChatPage();
             }
+            else if (type == typeof(SettingsPrivacyShowForwardedPage))
+            {
+                return new SettingsPrivacyShowForwardedPage();
+            }
 
             return null;
         }
@@ -575,7 +578,6 @@ namespace Telegram
                 SettingsProfilePage settingsProfilePage => session.Resolve<SettingsProfileViewModel, IUserDelegate>(settingsProfilePage),
                 SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),
                 SettingsPowerSavingPage => session.Resolve<SettingsPowerSavingViewModel>(),
-                SettingsPrivacyShowForwardedPage => session.Resolve<SettingsPrivacyShowForwardedViewModel>(),
 
                 BusinessPage => session.Resolve<BusinessViewModel>(),
                 BusinessLocationPage => session.Resolve<BusinessLocationViewModel>(),
