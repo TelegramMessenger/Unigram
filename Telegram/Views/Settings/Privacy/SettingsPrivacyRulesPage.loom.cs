@@ -20,6 +20,7 @@ using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.ViewModels.Settings;
 using Telegram.Views.Popups;
+using Telegram.Views.Settings.Popups;
 using Telegram.Views.Settings.Privacy;
 using Windows.UI;
 using Windows.UI.Xaml;
@@ -85,9 +86,52 @@ namespace Telegram.Views.Settings.Privacy
         }
     }
 
+    public sealed partial class SettingsPrivacyShowStatusPage : SettingsPrivacyRulesPage
+    {
+        public SettingsPrivacyShowStatusPage()
+            : base(Strings.PrivacyLastSeen, new UserPrivacySettingShowStatus())
+        {
+        }
+    }
+
+    public sealed partial class SettingsPrivacyAutosaveGiftsPage : SettingsPrivacyRulesPage
+    {
+        public SettingsPrivacyAutosaveGiftsPage()
+            : base(Strings.PrivacyGifts, new UserPrivacySettingAutosaveGifts())
+        {
+        }
+    }
+
+    public sealed partial class SettingsPrivacyShowBirthdatePage : SettingsPrivacyRulesPage
+    {
+        public SettingsPrivacyShowBirthdatePage()
+            : base(Strings.PrivacyBirthday, new UserPrivacySettingShowBirthdate())
+        {
+        }
+    }
+
+    public sealed partial class SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage : SettingsPrivacyRulesPage
+    {
+        public SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage()
+            : base(Strings.PrivacyVoiceMessages, new UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages())
+        {
+        }
+    }
+
     [LoomPage("SettingsPrivacyRulesPage.loom")]
     public sealed partial class SettingsPrivacyRulesView : LoomPageBase<SettingsPrivacyRulesView>, IHandle
     {
+        // The rules whose page shows more than the choice and its exceptions.
+        private enum PrivacyRule
+        {
+            Other,
+            LastSeen,
+            Gifts,
+            Birthday,
+            Voice,
+            Calls
+        }
+
         private UserPrivacySetting _setting;
 
         // The rules as TDLib last gave them, to tell whether there is anything to save.
@@ -97,6 +141,20 @@ namespace Telegram.Views.Settings.Privacy
         private string _allowedBadge = string.Empty;
         private string _restrictedBadge = string.Empty;
         private string _peerToPeerBadge = string.Empty;
+
+        // Last seen also saves whether read times are hidden, and Gifts the gift settings: null until read.
+        private bool? _savedHideReadDate;
+        private bool _hideReadDate;
+
+        private GiftSettings _savedGifts;
+        private bool _showGiftButton;
+        private bool _limitedGifts;
+        private bool _unlimitedGifts;
+        private bool _upgradedGifts;
+        private bool _giftsFromChannels;
+        private bool _premiumGifts;
+
+        private bool _canSetBirthdate;
 
         private bool _completed;
 
@@ -113,38 +171,65 @@ namespace Telegram.Views.Settings.Privacy
 
         #region States
 
+        private PrivacyRule Rule => _setting switch
+        {
+            UserPrivacySettingShowStatus => PrivacyRule.LastSeen,
+            UserPrivacySettingAutosaveGifts => PrivacyRule.Gifts,
+            UserPrivacySettingShowBirthdate => PrivacyRule.Birthday,
+            UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => PrivacyRule.Voice,
+            UserPrivacySettingAllowCalls => PrivacyRule.Calls,
+            _ => PrivacyRule.Other
+        };
+
         private string Header => _setting switch
         {
+            UserPrivacySettingShowStatus => "LastSeenTitle",
             UserPrivacySettingShowBio => "PrivacyBioTitle",
+            UserPrivacySettingAutosaveGifts => "PrivacyGiftsTitle",
+            UserPrivacySettingShowBirthdate => "PrivacyBirthdayTitle",
             UserPrivacySettingShowProfileAudio => "PrivacyMusicTitle",
             UserPrivacySettingAllowChatInvites => "WhoCanAddMe",
             UserPrivacySettingAllowCalls => "WhoCanCallMe",
             UserPrivacySettingAllowPeerToPeerCalls => "P2PEnabledWith",
+            UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => "PrivacyVoiceMessagesTitle",
             _ => string.Empty
         };
 
         private string Footer => _setting switch
         {
+            UserPrivacySettingShowStatus => "CustomHelp",
             UserPrivacySettingShowBio => "PrivacyBioInfo",
+            UserPrivacySettingAutosaveGifts => "PrivacyGiftsInfo",
+            UserPrivacySettingShowBirthdate => "PrivacyBirthdayInfo",
             UserPrivacySettingShowProfileAudio => "PrivacyMusicInfo",
             UserPrivacySettingAllowChatInvites => "WhoCanAddMeInfo",
             UserPrivacySettingAllowCalls => "WhoCanCallMeInfo",
             UserPrivacySettingAllowPeerToPeerCalls => "PrivacyCallsP2PHelp",
+            UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => "PrivacyVoiceMessagesInfo",
             _ => string.Empty
         };
 
+        // Without Premium, voice messages say what Premium unlocks instead, with a link to it.
+        private IReadOnlyList<LoomSpan> FooterSpans => _setting is UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages && !IsPremium
+            ? LoomMarkdown.Spans(Extensions.ReplacePremiumLink(Strings.PrivacyVoiceMessagesPremiumOnly2, null))
+            : Array.Empty<LoomSpan>();
+
         private string ExceptionsFooter => _setting switch
         {
+            UserPrivacySettingShowStatus => "CustomShareSettingsHelp",
             UserPrivacySettingShowBio => "PrivacyBioInfo3",
+            UserPrivacySettingAutosaveGifts => "CustomShareGiftsInfo",
+            UserPrivacySettingShowBirthdate => "PrivacyBirthdayInfo3",
             UserPrivacySettingShowProfileAudio => "PrivacyMusicInfo3",
             UserPrivacySettingAllowChatInvites => "CustomShareInfo",
             UserPrivacySettingAllowCalls => "CustomCallInfo",
             UserPrivacySettingAllowPeerToPeerCalls => "CustomP2PInfo",
+            UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages => "PrivacyVoiceMessagesInfo2",
             _ => string.Empty
         };
 
         // What the profile shows is shared with people; what they do to you is allowed.
-        private bool IsShared => _setting is UserPrivacySettingShowBio or UserPrivacySettingShowProfileAudio;
+        private bool IsShared => _setting is UserPrivacySettingShowStatus or UserPrivacySettingShowBio or UserPrivacySettingShowBirthdate or UserPrivacySettingShowProfileAudio;
 
         private string AlwaysTitle => IsShared ? "AlwaysShareWith" : "AlwaysAllow";
 
@@ -168,21 +253,137 @@ namespace Telegram.Views.Settings.Privacy
 
         private string RestrictedBadge => _restrictedBadge;
 
-        private bool HasPeerToPeer => _setting is UserPrivacySettingAllowCalls;
+        private bool HideReadDate
+        {
+            get => _hideReadDate;
+            set
+            {
+                if (_hideReadDate != value)
+                {
+                    _hideReadDate = value;
+                    RaisePropertyChanged();
+                    ShowDone();
+                }
+            }
+        }
+
+        private bool CanSetBirthdate => _canSetBirthdate;
+
+        private IReadOnlyList<LoomSpan> BirthdateLink => LoomMarkdown.Spans(Strings.PrivacyBirthdaySet, "setBirthdate");
+
+        private bool ShowGiftButton
+        {
+            get => _showGiftButton;
+            set
+            {
+                if (_showGiftButton != value)
+                {
+                    _showGiftButton = value;
+                    RaisePropertyChanged();
+                    ShowDone();
+                }
+            }
+        }
+
+        // The {0} in the text is the gift icon.
+        private IReadOnlyList<LoomSpan> GiftButtonInfo
+        {
+            get
+            {
+                var text = Strings.PrivacyGiftsShowIconInfo;
+                var icon = text.IndexOf("{0}");
+                if (icon < 0)
+                {
+                    return new[] { new LoomSpan(text, 400, false) };
+                }
+
+                return new[]
+                {
+                    new LoomSpan(text.Substring(0, icon), 400, false),
+                    new LoomSpan(string.Empty, 400, false, Image: nameof(Icons.GiftPremium)),
+                    new LoomSpan(text.Substring(icon + 3), 400, false)
+                };
+            }
+        }
+
+        // Without Premium every kind of gift is accepted, and the boxes are locked.
+        private bool LimitedGifts => _limitedGifts || !IsPremium;
+
+        private bool UnlimitedGifts => _unlimitedGifts || !IsPremium;
+
+        private bool UpgradedGifts => _upgradedGifts || !IsPremium;
+
+        private bool GiftsFromChannels => _giftsFromChannels || !IsPremium;
+
+        private bool PremiumGifts => _premiumGifts || !IsPremium;
 
         private string PeerToPeerBadge => _peerToPeerBadge;
 
         #endregion
 
-        private bool HasChanged => _cached != null && !_cached.AreTheSame(_rules.Write(_setting));
+        private bool HasChanged
+        {
+            get
+            {
+                if (_cached != null && !_cached.AreTheSame(_rules.Write(_setting)))
+                {
+                    return true;
+                }
+
+                if (_savedHideReadDate != null && _savedHideReadDate != _hideReadDate)
+                {
+                    return true;
+                }
+
+                return _savedGifts != null && !_savedGifts.AreTheSame(GetGiftSettings());
+            }
+        }
 
         private void ShowDone()
         {
             Host?.ShowAction(HasChanged);
         }
 
+        private GiftSettings GetGiftSettings()
+        {
+            return new GiftSettings
+            {
+                AcceptedGiftTypes = new AcceptedGiftTypes
+                {
+                    LimitedGifts = LimitedGifts,
+                    UnlimitedGifts = UnlimitedGifts,
+                    UpgradedGifts = UpgradedGifts,
+                    GiftsFromChannels = GiftsFromChannels,
+                    PremiumSubscription = PremiumGifts
+                },
+                ShowGiftButton = _showGiftButton
+            };
+        }
+
         protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
         {
+            if (_setting is UserPrivacySettingAutosaveGifts or UserPrivacySettingShowBirthdate && ClientService.TryGetUserFull(ClientService.Options.MyId, out UserFullInfo fullInfo))
+            {
+                if (_setting is UserPrivacySettingAutosaveGifts)
+                {
+                    SetGifts(fullInfo.GiftSettings);
+                }
+                else
+                {
+                    _canSetBirthdate = fullInfo.Birthdate == null;
+                    RaisePropertyChanged(nameof(CanSetBirthdate));
+                }
+            }
+
+            if (_setting is UserPrivacySettingShowStatus)
+            {
+                var readDate = await ClientService.SendAsync(new GetReadDatePrivacySettings());
+                if (readDate is ReadDatePrivacySettings settings)
+                {
+                    BeginOnUIThread(() => SetHideReadDate(!settings.ShowReadDate));
+                }
+            }
+
             var response = await ClientService.SendAsync(new GetUserPrivacySettingRules(_setting));
             if (response is UserPrivacySettingRules rules)
             {
@@ -190,7 +391,7 @@ namespace Telegram.Views.Settings.Privacy
                 BeginOnUIThread(() => SetRules(rules, read));
             }
 
-            if (HasPeerToPeer)
+            if (_setting is UserPrivacySettingAllowCalls)
             {
                 var peerToPeer = await ClientService.SendAsync(new GetUserPrivacySettingRules(new UserPrivacySettingAllowPeerToPeerCalls()));
                 if (peerToPeer is UserPrivacySettingRules peerToPeerRules)
@@ -203,7 +404,8 @@ namespace Telegram.Views.Settings.Privacy
 
         public override void Subscribe()
         {
-            Aggregator.Subscribe<UpdateUserPrivacySettingRules>(this, Handle);
+            Aggregator.Subscribe<UpdateUserPrivacySettingRules>(this, Handle)
+                .Subscribe<UpdateOption>(Handle);
         }
 
         // From TDLib's thread.
@@ -214,11 +416,33 @@ namespace Telegram.Views.Settings.Privacy
                 var read = PrivacyRules.Read(ClientService, update.Rules);
                 BeginOnUIThread(() => SetRules(update.Rules, read));
             }
-            else if (HasPeerToPeer && update.Setting is UserPrivacySettingAllowPeerToPeerCalls)
+            else if (_setting is UserPrivacySettingAllowCalls && update.Setting is UserPrivacySettingAllowPeerToPeerCalls)
             {
                 var badge = PrivacyRules.Read(ClientService, update.Rules).Badge;
                 BeginOnUIThread(() => SetPeerToPeerBadge(badge));
             }
+        }
+
+        // From TDLib's thread.
+        private void Handle(UpdateOption update)
+        {
+            if (update.Name == OptionsService.R.IsPremium || update.Name == OptionsService.R.IsPremiumAvailable)
+            {
+                BeginOnUIThread(UpdatePremium);
+            }
+        }
+
+        private void UpdatePremium()
+        {
+            RaisePropertyChanged(nameof(IsPremium));
+            RaisePropertyChanged(nameof(IsPremiumAvailable));
+            RaisePropertyChanged(nameof(FooterSpans));
+            RaisePropertyChanged(nameof(LimitedGifts));
+            RaisePropertyChanged(nameof(UnlimitedGifts));
+            RaisePropertyChanged(nameof(UpgradedGifts));
+            RaisePropertyChanged(nameof(GiftsFromChannels));
+            RaisePropertyChanged(nameof(PremiumGifts));
+            ShowDone();
         }
 
         private void SetRules(UserPrivacySettingRules rules, PrivacyRules read)
@@ -232,6 +456,32 @@ namespace Telegram.Views.Settings.Privacy
             RaisePropertyChanged(nameof(AllowedBadge));
             RaisePropertyChanged(nameof(RestrictedBadge));
             ShowDone();
+        }
+
+        private void SetHideReadDate(bool hide)
+        {
+            _savedHideReadDate = hide;
+            _hideReadDate = hide;
+            RaisePropertyChanged(nameof(HideReadDate));
+            ShowDone();
+        }
+
+        private void SetGifts(GiftSettings settings)
+        {
+            _savedGifts = settings;
+            _showGiftButton = settings.ShowGiftButton;
+            _limitedGifts = settings.AcceptedGiftTypes.LimitedGifts;
+            _unlimitedGifts = settings.AcceptedGiftTypes.UnlimitedGifts;
+            _upgradedGifts = settings.AcceptedGiftTypes.UpgradedGifts;
+            _giftsFromChannels = settings.AcceptedGiftTypes.GiftsFromChannels;
+            _premiumGifts = settings.AcceptedGiftTypes.PremiumSubscription;
+
+            RaisePropertyChanged(nameof(ShowGiftButton));
+            RaisePropertyChanged(nameof(LimitedGifts));
+            RaisePropertyChanged(nameof(UnlimitedGifts));
+            RaisePropertyChanged(nameof(UpgradedGifts));
+            RaisePropertyChanged(nameof(GiftsFromChannels));
+            RaisePropertyChanged(nameof(PremiumGifts));
         }
 
         private void SetPeerToPeerBadge(string badge)
@@ -267,6 +517,25 @@ namespace Telegram.Views.Settings.Privacy
 
         private async void Continue(NavigatingEventArgs args)
         {
+            if (_savedHideReadDate != null && _savedHideReadDate != _hideReadDate)
+            {
+                ClientService.Send(new SetReadDatePrivacySettings(new ReadDatePrivacySettings(!_hideReadDate)));
+            }
+
+            if (_savedGifts != null)
+            {
+                var gifts = GetGiftSettings();
+                if (!_savedGifts.AreTheSame(gifts))
+                {
+                    var saved = await ClientService.SendAsync(new SetGiftSettings(gifts));
+                    if (saved is Error savedError)
+                    {
+                        ShowToast(savedError);
+                        return;
+                    }
+                }
+            }
+
             var response = await ClientService.SendAsync(new SetUserPrivacySettingRules(_setting, _rules.Write(_setting)));
             if (response is Ok)
             {
@@ -308,6 +577,66 @@ namespace Telegram.Views.Settings.Privacy
             if (IsPremiumAvailable && !IsPremium)
             {
                 ToastPopup.ShowOptionPromo(NavigationService);
+            }
+        }
+
+        private void OpenPremium()
+        {
+            NavigationService.ShowPromo();
+        }
+
+        private void SubscribeToPremium()
+        {
+            NavigationService.ShowPromo(new PremiumSourceFeature(new PremiumFeatureAdvancedChatManagement()));
+        }
+
+        private void ToggleGiftType(int type)
+        {
+            if (!IsPremium)
+            {
+                ToastPopup.ShowFeaturePromo(NavigationService, null);
+                return;
+            }
+
+            switch (type)
+            {
+                case 0:
+                    _limitedGifts = !_limitedGifts;
+                    RaisePropertyChanged(nameof(LimitedGifts));
+                    break;
+                case 1:
+                    _unlimitedGifts = !_unlimitedGifts;
+                    RaisePropertyChanged(nameof(UnlimitedGifts));
+                    break;
+                case 2:
+                    _upgradedGifts = !_upgradedGifts;
+                    RaisePropertyChanged(nameof(UpgradedGifts));
+                    break;
+                case 3:
+                    _giftsFromChannels = !_giftsFromChannels;
+                    RaisePropertyChanged(nameof(GiftsFromChannels));
+                    break;
+                case 4:
+                    _premiumGifts = !_premiumGifts;
+                    RaisePropertyChanged(nameof(PremiumGifts));
+                    break;
+            }
+
+            ShowDone();
+        }
+
+        private async void SetBirthdate()
+        {
+            var popup = new SettingsBirthdatePopup(date: null);
+
+            var confirm = await ShowPopupAsync(popup);
+            if (confirm == ModalPopupResult.Primary)
+            {
+                _canSetBirthdate = false;
+                RaisePropertyChanged(nameof(CanSetBirthdate));
+
+                ClientService.Send(new SetBirthdate(popup.Value));
+                ShowToast(Strings.PrivacyBirthdaySetDone, ToastPopupIcon.Success);
             }
         }
 

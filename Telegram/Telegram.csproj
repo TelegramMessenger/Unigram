@@ -1389,9 +1389,7 @@
     <Compile Include="ViewModels\Folders\ShareFolderViewModel.cs" />
     <Compile Include="Td\Api\MessageId.cs" />
     <Compile Include="Collections\Handlers\SearchResultDiffHandler.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowBirthdateViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyNewChatViewModel.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyAutosaveGiftsViewModel.cs" />
     <Compile Include="Views\Settings\SettingsPasskeysPage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsPowerSavingViewModel.cs" />
     <Compile Include="ViewModels\Stars\PayViewModel.cs" />
@@ -1429,7 +1427,6 @@
     <Compile Include="ViewModels\Payments\PaymentCredentialsViewModel.cs" />
     <Compile Include="ViewModels\Payments\PaymentFormViewModel.cs" />
     <Compile Include="ViewModels\Premium\PromoViewModel.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsAutoDeleteViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsProfileViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsStickersViewModel.cs" />
@@ -1862,14 +1859,8 @@
     <Compile Include="Views\Settings\Popups\SettingsBirthdatePopup.xaml.cs">
       <DependentUpon>SettingsBirthdatePopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyAutosaveGiftsPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyAutosaveGiftsPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyNewChatPage.xaml.cs">
       <DependentUpon>SettingsPrivacyNewChatPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowBirthdatePage.xaml.cs">
-      <DependentUpon>SettingsPrivacyShowBirthdatePage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\SettingsProfileColorPage.xaml.cs">
       <DependentUpon>SettingsProfileColorPage.xaml</DependentUpon>
@@ -2229,7 +2220,6 @@
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowForwardedViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowPhoneViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowPhotoViewModel.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowStatusViewModel.cs" />
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyRulesPage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsAppearanceViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsBackgroundsViewModel.cs" />
@@ -2469,9 +2459,6 @@
     <Compile Include="Views\Settings\Popups\SettingsUsernamePopup.xaml.cs">
       <DependentUpon>SettingsUsernamePopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowForwardedPage.xaml.cs">
       <DependentUpon>SettingsPrivacyShowForwardedPage.xaml</DependentUpon>
     </Compile>
@@ -2480,9 +2467,6 @@
     </Compile>
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowPhotoPage.xaml.cs">
       <DependentUpon>SettingsPrivacyShowPhotoPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowStatusPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyShowStatusPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\SettingsPowerSavingPage.xaml.cs">
       <DependentUpon>SettingsPowerSavingPage.xaml</DependentUpon>
@@ -4604,15 +4588,7 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyAutosaveGiftsPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Settings\Privacy\SettingsPrivacyNewChatPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyShowBirthdatePage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -5200,10 +5176,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\Privacy\SettingsPrivacyShowForwardedPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5213,10 +5185,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\Settings\Privacy\SettingsPrivacyShowPhotoPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyShowStatusPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>

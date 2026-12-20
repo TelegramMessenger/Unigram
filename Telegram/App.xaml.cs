@@ -471,6 +471,22 @@ namespace Telegram
             {
                 return new SettingsPrivacyShowProfileAudioPage();
             }
+            else if (type == typeof(SettingsPrivacyShowStatusPage))
+            {
+                return new SettingsPrivacyShowStatusPage();
+            }
+            else if (type == typeof(SettingsPrivacyAutosaveGiftsPage))
+            {
+                return new SettingsPrivacyAutosaveGiftsPage();
+            }
+            else if (type == typeof(SettingsPrivacyShowBirthdatePage))
+            {
+                return new SettingsPrivacyShowBirthdatePage();
+            }
+            else if (type == typeof(SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage))
+            {
+                return new SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage();
+            }
 
             return null;
         }
@@ -546,14 +562,10 @@ namespace Telegram
                 SettingsProfilePage settingsProfilePage => session.Resolve<SettingsProfileViewModel, IUserDelegate>(settingsProfilePage),
                 SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),
                 SettingsPowerSavingPage => session.Resolve<SettingsPowerSavingViewModel>(),
-                SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage => session.Resolve<SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesViewModel>(),
                 SettingsPrivacyShowForwardedPage => session.Resolve<SettingsPrivacyShowForwardedViewModel>(),
                 SettingsPrivacyPhonePage => session.Resolve<SettingsPrivacyPhoneViewModel>(),
                 SettingsPrivacyShowPhotoPage privacyShowPhotoPage => session.Resolve<SettingsPrivacyShowPhotoViewModel, IUserDelegate>(privacyShowPhotoPage),
-                SettingsPrivacyShowStatusPage => session.Resolve<SettingsPrivacyShowStatusViewModel>(),
-                SettingsPrivacyShowBirthdatePage => session.Resolve<SettingsPrivacyShowBirthdateViewModel>(),
                 SettingsPrivacyNewChatPage => session.Resolve<SettingsPrivacyNewChatViewModel>(),
-                SettingsPrivacyAutosaveGiftsPage => session.Resolve<SettingsPrivacyAutosaveGiftsViewModel>(),
 
                 BusinessPage => session.Resolve<BusinessViewModel>(),
                 BusinessLocationPage => session.Resolve<BusinessLocationViewModel>(),

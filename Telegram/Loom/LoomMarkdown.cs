@@ -15,7 +15,7 @@ namespace Telegram.Views
 {
     // A run of a text, as a page's Text(spans:) reads it: `type Part { text: string, weight: int, italic: bool, spoiler: bool, link: string? }`.
     // Link is null rather than empty when the run is no link: the engine draws a run whose link is "" as a link.
-    public sealed record LoomSpan(string Text, int Weight, bool Italic, bool Spoiler = false, string Link = null);
+    public sealed record LoomSpan(string Text, int Weight, bool Italic, bool Spoiler = false, string Link = null, string Image = null);
 
     // Markdown from the language pack, read with the same rules as TextBlockHelper.Markdown.
     public static class LoomMarkdown
@@ -108,6 +108,7 @@ namespace Telegram.Views
                     TextEntityTypeBold => new LoomSpan(substring, SemiBold, false),
                     TextEntityTypeItalic => new LoomSpan(substring, Regular, true),
                     TextEntityTypeSpoiler => new LoomSpan(substring, Regular, false, true),
+                    TextEntityTypeTextUrl url => new LoomSpan(substring, Regular, false, Link: url.Url),
                     _ => new LoomSpan(substring, Regular, false)
                 });
 
