@@ -38,7 +38,7 @@ namespace Telegram.Views.Settings
     }
 
     [LoomPage("SettingsNotificationsPage.loom")]
-    public sealed partial class SettingsNotificationsView : LoomPageBase<SettingsNotificationsView>, IHandle
+    public sealed partial class SettingsNotificationsView : LoomPageBase, IHandle
     {
         private readonly SettingsNotificationsScope[] _scopes;
 

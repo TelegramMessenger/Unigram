@@ -34,7 +34,7 @@ namespace Telegram.Views.Settings
     }
 
     [LoomPage("SettingsBlockedChatsPage.loom")]
-    public sealed partial class SettingsBlockedChatsView : LoomPageBase<SettingsBlockedChatsView>, IIncrementalCollectionOwner, ILoomRows
+    public sealed partial class SettingsBlockedChatsView : LoomPageBase, IIncrementalCollectionOwner, ILoomRows
     {
         // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
         private const double TitleRest = 136;

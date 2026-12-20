@@ -34,7 +34,7 @@ namespace Telegram.Views.Settings
     }
 
     [LoomPage("SettingsAdvancedPage.loom")]
-    public sealed partial class SettingsAdvancedView : LoomPageBase<SettingsAdvancedView>, IHandle
+    public sealed partial class SettingsAdvancedView : LoomPageBase, IHandle
     {
         private readonly ICloudUpdateService _cloudUpdateService;
         private CloudUpdate _update;

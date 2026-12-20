@@ -33,16 +33,14 @@ namespace Telegram.Views
 
     // A Loom page that is its own view model, with ViewModelBase's members copied, since the class
     // already derives from LoomView. The host sets it as its DataContext, so navigation drives it
-    // through INavigable. T is the class itself: the generator finds the states on it, so
-    // LoomView's view model is null.
-    public abstract class LoomPageBase<T> : LoomViewBase<T>, INavigable, INotifyPropertyChanged, ILoomHosted where T : LoomPageBase<T>
+    // through INavigable.
+    public abstract class LoomPageBase : LoomViewBase, INavigable, INotifyPropertyChanged, ILoomHosted
     {
         private readonly IClientService _clientService;
         private readonly ISettingsService _settingsService;
         private readonly IEventAggregator _aggregator;
 
         protected LoomPageBase(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
-            : base(null)
         {
             _clientService = clientService;
             _settingsService = settingsService;

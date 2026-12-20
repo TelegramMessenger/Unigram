@@ -38,7 +38,7 @@ namespace Telegram.Views.Settings
     }
 
     [LoomPage("SettingsNotificationsExceptionsPage.loom")]
-    public sealed partial class SettingsNotificationsExceptionsView : LoomPageBase<SettingsNotificationsExceptionsView>, ILoomRows
+    public sealed partial class SettingsNotificationsExceptionsView : LoomPageBase, ILoomRows
     {
         private SettingsNotificationsScope _scope;
         private IncrementalCollection<Chat> _items;

@@ -80,7 +80,7 @@ namespace Telegram.Views.Settings
     }
 
     [LoomPage("SettingsPrivacyAndSecurityPage.loom")]
-    public sealed partial class SettingsPrivacyAndSecurityView : LoomPageBase<SettingsPrivacyAndSecurityView>, IHandle
+    public sealed partial class SettingsPrivacyAndSecurityView : LoomPageBase, IHandle
     {
         private static readonly int[] _accountTtlDays = new[] { 30, 90, 180, 365, 548, 730 };
         private static readonly int[] _accountTtlMonths = new[] { 1, 3, 6, 12, 18, 24 };

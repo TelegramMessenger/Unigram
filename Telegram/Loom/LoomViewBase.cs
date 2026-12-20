@@ -7,7 +7,6 @@
 
 using Loom;
 using Telegram.Controls;
-using Telegram.Navigation;
 using Telegram.Services;
 
 namespace Telegram.Views
@@ -19,16 +18,11 @@ namespace Telegram.Views
     //
     // Pages override the methods below and never implement ILoomContents themselves: an interface
     // implemented again in a derived class replaces this one.
-    public abstract unsafe class LoomViewBase<T> : LoomView<T>, ILoomContents where T : class
+    public abstract unsafe class LoomViewBase : LoomView, ILoomContents
     {
         private LoomPictureHost _pictures;
 
-        protected LoomViewBase(T viewModel)
-            : base(viewModel)
-        {
-        }
-
-        public virtual IClientService ClientService => (ViewModel as ViewModelBase)?.ClientService;
+        public abstract IClientService ClientService { get; }
 
         protected sealed override ILoomContents Contents => this;
 
