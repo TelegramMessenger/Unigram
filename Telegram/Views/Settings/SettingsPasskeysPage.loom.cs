@@ -38,7 +38,7 @@ namespace Telegram.Views.Settings
     }
 
     [LoomPage("SettingsPasskeysPage.loom")]
-    public sealed partial class SettingsPasskeysView : LoomPageBase<SettingsPasskeysView>
+    public sealed partial class SettingsPasskeysView : LoomPageBase
     {
         // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
         private const double TitleRest = 136;

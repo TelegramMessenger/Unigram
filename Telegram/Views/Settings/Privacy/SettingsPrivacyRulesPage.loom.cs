@@ -119,7 +119,7 @@ namespace Telegram.Views.Settings.Privacy
     }
 
     [LoomPage("SettingsPrivacyRulesPage.loom")]
-    public sealed partial class SettingsPrivacyRulesView : LoomPageBase<SettingsPrivacyRulesView>, IHandle
+    public sealed partial class SettingsPrivacyRulesView : LoomPageBase, IHandle
     {
         // The rules whose page shows more than the choice and its exceptions.
         private enum PrivacyRule
