@@ -2211,7 +2211,6 @@
     <Compile Include="ViewModels\MessageViewModel.cs" />
     <Compile Include="ViewModels\ProfileViewModel.cs" />
     <Compile Include="ViewModels\SendLocationViewModel.cs" />
-    <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowForwardedViewModel.cs" />
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyRulesPage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsAppearanceViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsBackgroundsViewModel.cs" />
@@ -2451,8 +2450,8 @@
     <Compile Include="Views\Settings\Popups\SettingsUsernamePopup.xaml.cs">
       <DependentUpon>SettingsUsernamePopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowForwardedPage.xaml.cs">
-      <DependentUpon>SettingsPrivacyShowForwardedPage.xaml</DependentUpon>
+    <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowForwardedPreview.xaml.cs">
+      <DependentUpon>SettingsPrivacyShowForwardedPreview.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\SettingsPowerSavingPage.xaml.cs">
       <DependentUpon>SettingsPowerSavingPage.xaml</DependentUpon>
@@ -5158,7 +5157,7 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\Privacy\SettingsPrivacyShowForwardedPage.xaml">
+    <Page Include="Views\Settings\Privacy\SettingsPrivacyShowForwardedPreview.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
