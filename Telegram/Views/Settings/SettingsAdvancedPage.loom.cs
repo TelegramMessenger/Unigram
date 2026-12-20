@@ -21,7 +21,19 @@ using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.Views.Settings
 {
-    [LoomPage("SettingsAdvancedView.loom")]
+    public sealed partial class SettingsAdvancedPage : LoomHostedPage
+    {
+        public SettingsAdvancedPage()
+        {
+            NavigationMode = HostedNavigationMode.Root;
+            Transition = PageTransition.Entrance;
+            Title = Strings.PrivacyAdvanced;
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsAdvancedView>();
+    }
+
+    [LoomPage("SettingsAdvancedPage.loom")]
     public sealed partial class SettingsAdvancedView : LoomPageBase<SettingsAdvancedView>, IHandle
     {
         private readonly ICloudUpdateService _cloudUpdateService;
