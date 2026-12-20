@@ -105,10 +105,9 @@ namespace Telegram.Views.Settings
 
         void ILoomRows.Changed(int index) => ChatsRowChanged(index);
 
-        // The page can't say what type its pointer's position is.
-        private void ToggleAlert(LoomValue x, LoomValue y)
+        private void ToggleAlert()
         {
-            CreateAlertMenu()?.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+            ShowMenuUnder(CreateAlertMenu(), "alert"u8);
         }
 
         private void Open(long chatId)

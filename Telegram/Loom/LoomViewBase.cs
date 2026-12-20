@@ -6,8 +6,12 @@
 //
 
 using Loom;
+using System;
 using Telegram.Controls;
 using Telegram.Services;
+using Windows.Foundation;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls.Primitives;
 
 namespace Telegram.Views
 {
@@ -42,6 +46,31 @@ namespace Telegram.Views
         }
 
         protected virtual ProfilePictureSource GetGivenPicture(long key) => null;
+
+        // Under the view with .id(id), as a XAML menu opens under its button. A view has no element of
+        // its own, so the menu can't morph out of it the way MenuFlyoutHelper's do.
+        protected bool ShowMenuUnder(MenuFlyout flyout, ReadOnlySpan<byte> id)
+        {
+            if (flyout == null || flyout.Items.Count == 0 || !Bounds(id, out var bounds))
+            {
+                return false;
+            }
+
+            try
+            {
+                flyout.ShowAt(Presenter.Element, new FlyoutShowOptions
+                {
+                    Position = new Point((float)bounds.X, (float)(bounds.Y + bounds.Height)),
+                    Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft
+                });
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
 
         // A given picture is drawn again when its source is no longer the one it was drawn from.
         public void RefreshGivenPicture(long key)
