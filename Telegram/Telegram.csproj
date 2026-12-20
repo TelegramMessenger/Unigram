@@ -1325,9 +1325,6 @@
     <Compile Include="Controls\SelectListView.cs" />
     <Compile Include="Controls\SelfDestructTimer.cs" />
     <Compile Include="Controls\AspectView.cs" />
-    <Compile Include="Controls\StartupSwitch.xaml.cs">
-      <DependentUpon>StartupSwitch.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Controls\StickerPanel.xaml.cs">
       <DependentUpon>StickerPanel.xaml</DependentUpon>
     </Compile>
@@ -2247,7 +2244,6 @@
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowPhotoViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyShowStatusViewModel.cs" />
     <Compile Include="ViewModels\Settings\Privacy\SettingsPrivacyViewModelBase.cs" />
-    <Compile Include="Views\Settings\SettingsAdvancedView.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsAppearanceViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsBackgroundsViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsDataAndStorageViewModel.cs" />
@@ -3969,10 +3965,6 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Controls\StartupSwitch.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Controls\StickerPanel.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -5568,6 +5560,7 @@
   <ItemGroup>
     <LoomPage Include="Views\Settings\SettingsNotificationsView.loom" />
     <LoomPage Include="Views\Settings\SettingsNotificationsExceptionsView.loom" />
+    <LoomPage Include="Views\Settings\SettingsAdvancedView.loom" />
     <LoomPage Include="Views\Settings\SettingsBlockedChatsView.loom" />
     <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityView.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
@@ -5580,6 +5573,7 @@
     <Compile Include="Loom\LoomPictureHost.cs" />
     <Compile Include="Loom\LoomPictures.cs" />
     <Compile Include="Loom\LoomViewBase.cs" />
+    <Compile Include="Views\Settings\SettingsAdvancedView.loom.cs" />
     <Compile Include="Views\Settings\SettingsBlockedChatsView.loom.cs" />
     <Compile Include="Views\Settings\SettingsNotificationsView.loom.cs" />
     <Compile Include="Views\Settings\SettingsNotificationsExceptionsView.loom.cs" />
