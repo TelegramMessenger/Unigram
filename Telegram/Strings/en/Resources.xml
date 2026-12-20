@@ -9847,6 +9847,9 @@
     <string name="PrivacyPayments">Payments</string>
 
     <string name="PrivacyProfilePhotoInfo2">You can add users or entire groups as exceptions that will override the settings above.</string>
+    <string name="PrivacyProfilePhotoInfo3">You can add users or entire groups that will **not** see your profile photo.</string>
+    <string name="PrivacyProfilePhotoInfo4">Add users or entire groups that will still see your profile photo.</string>
+    <string name="PrivacyProfilePhotoInfo5">Add users or entire groups as exceptions that will override the settings above.</string>
     <string name="ProfileBirthdayTodayValueYear_one"></string>
     <string name="ProfileBirthdayValueYear_one"></string>
 

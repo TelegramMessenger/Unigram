@@ -3,13 +3,14 @@ title "PrivacySettings"
 type Part { text: string, weight: int, italic: bool, link: string?, image: string? }
 
 enum PrivacyValue { AllowAll, AllowContacts, DisallowAll }
-enum PrivacyRule { Other, LastSeen, Gifts, Birthday, Voice, Calls }
+enum PrivacyRule { Other, LastSeen, Gifts, Birthday, Voice, Calls, Phone, Photo }
 
 state rule: PrivacyRule = .Other
 state header = ""
 state footer = ""
 state footerSpans: [Part] = []
 state exceptionsFooter = ""
+state exceptionsFooterSpans: [Part] = []
 state alwaysTitle = "AlwaysAllow"
 state neverTitle = "NeverAllow"
 state selectedItem: PrivacyValue = .AllowAll
@@ -28,6 +29,10 @@ state upgradedGifts = false
 state giftsFromChannels = false
 state premiumGifts = false
 state peerToPeerBadge = ""
+state findingItem: PrivacyValue = .AllowAll
+state findingFooterSpans: [Part] = []
+state hasPhotoForRest = false
+state hasPublicPhoto = false
 
 component PrivacyChoices(value, everybody = "LastSeenEverybody", contacts = "LastSeenContacts", nobody = "LastSeenNobody", lockedContacts = false, lockedNobody = false, showNobody = true) {
     SettingsRadioButton(title: l10n(everybody), selected: value == .AllowAll).onTap { value = .AllowAll }
@@ -62,10 +67,27 @@ ScrollView {
         }
         Section(header: header, footer: footer, footerSpans: footerSpans) {
             PrivacyChoices(value: $selectedItem, lockedContacts: rule == .Voice && !isPremium, lockedNobody: rule == .Voice && !isPremium)
-        }.onLink { emit("openPremium") }
+        }.onLink { if rule == .Phone { emit("copyPhoneLink") } else { emit("openPremium") } }
+        if rule == .Phone && selectedItem == .DisallowAll {
+            Section(header: "PrivacyPhoneTitle2", footerSpans: findingFooterSpans) {
+                PrivacyChoices(value: $findingItem, showNobody: false)
+            }.onLink { emit("copyPhoneLink") }
+        }
         if rule != .Voice || isPremium {
-            Section(header: "AddExceptions", footer: exceptionsFooter) {
+            Section(header: "AddExceptions", footer: exceptionsFooter, footerSpans: exceptionsFooterSpans) {
                 PrivacyExceptions(value: selectedItem, allowedBadge: allowedBadge, restrictedBadge: restrictedBadge, always: alwaysTitle, never: neverTitle)
+            }
+        }
+        if rule == .Photo && hasPhotoForRest {
+            Section(footer: "PhotoForRestDescription") {
+                SettingsButton(title: l10n(hasPublicPhoto ? "UpdatePhotoForRest" : "SetPhotoForRest"), icon: "CameraAdd", chevron: false).id("photoForRest").onTap { emit("setPhotoForRest") }
+                if hasPublicPhoto {
+                    SettingsButton(title: l10n("RemovePublicPhoto"), tint: .danger, chevron: false) {
+                        slot leading {
+                            HStack { Media("given:0").frame(width: 28, height: 28) }.padding(leading: 14, trailing: 16)
+                        }
+                    }.onTap { emit("removePublicPhoto") }
+                }
             }
         }
         if rule == .LastSeen {

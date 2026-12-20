@@ -487,6 +487,14 @@ namespace Telegram
             {
                 return new SettingsPrivacyAllowPrivateVoiceAndVideoNoteMessagesPage();
             }
+            else if (type == typeof(SettingsPrivacyPhonePage))
+            {
+                return new SettingsPrivacyPhonePage();
+            }
+            else if (type == typeof(SettingsPrivacyShowPhotoPage))
+            {
+                return new SettingsPrivacyShowPhotoPage();
+            }
 
             return null;
         }
@@ -563,8 +571,6 @@ namespace Telegram
                 SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),
                 SettingsPowerSavingPage => session.Resolve<SettingsPowerSavingViewModel>(),
                 SettingsPrivacyShowForwardedPage => session.Resolve<SettingsPrivacyShowForwardedViewModel>(),
-                SettingsPrivacyPhonePage => session.Resolve<SettingsPrivacyPhoneViewModel>(),
-                SettingsPrivacyShowPhotoPage privacyShowPhotoPage => session.Resolve<SettingsPrivacyShowPhotoViewModel, IUserDelegate>(privacyShowPhotoPage),
                 SettingsPrivacyNewChatPage => session.Resolve<SettingsPrivacyNewChatViewModel>(),
 
                 BusinessPage => session.Resolve<BusinessViewModel>(),
