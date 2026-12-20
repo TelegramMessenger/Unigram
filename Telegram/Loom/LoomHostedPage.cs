@@ -198,14 +198,29 @@ namespace Telegram.Views
                 text = name;
             }
 
-            var digits = name.Length;
-            while (digits > 0 && name[digits - 1] >= '0' && name[digits - 1] <= '9')
+            return new LoomGlyph(text, "Telegram", SizeOf(name));
+        }
+
+        // Only the font's sizes count, as two digits: MusicNote2 and TextHeader1 end in digits that are part of the
+        // name, and Rewind524 is Rewind5 at 24.
+        private static int SizeOf(string name)
+        {
+            if (name.Length > 2)
             {
-                digits--;
+                var tens = name[name.Length - 2] - '0';
+                var ones = name[name.Length - 1] - '0';
+
+                if (tens is >= 0 and <= 9 && ones is >= 0 and <= 9)
+                {
+                    var size = tens * 10 + ones;
+                    if (size is 12 or 14 or 16 or 20 or 24 or 28 or 32 or 48)
+                    {
+                        return size;
+                    }
+                }
             }
 
-            var size = digits < name.Length && int.TryParse(name.Substring(digits), out var points) ? points : 24;
-            return new LoomGlyph(text, "Telegram", size);
+            return 24;
         }
 
         // Both emoji sets are fonts of the same name, and the page finds fonts by name, so only the
