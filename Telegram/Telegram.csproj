@@ -2527,9 +2527,6 @@
     <Compile Include="Views\Settings\SettingsAutoDeletePage.xaml.cs">
       <DependentUpon>SettingsAutoDeletePage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsPasscodePage.xaml.cs">
-      <DependentUpon>SettingsPasscodePage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsProfilePage.xaml.cs">
       <DependentUpon>SettingsProfilePage.xaml</DependentUpon>
     </Compile>
@@ -5297,10 +5294,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsPasscodePage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\SettingsProfilePage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -5518,6 +5511,7 @@
     <LoomPage Include="Views\Settings\SettingsNotificationsExceptionsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsAdvancedPage.loom" />
     <LoomPage Include="Views\Settings\SettingsBlockedChatsPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsPasscodePage.loom" />
     <LoomPage Include="Views\Settings\SettingsPasswordPage.loom" />
     <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityPage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />

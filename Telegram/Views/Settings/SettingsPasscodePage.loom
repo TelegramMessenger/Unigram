@@ -1,0 +1,31 @@
+title "Passcode"
+
+state isEnabled = false
+state biometricsAvailable = false
+state isBiometricsEnabled = false
+state autolockTitles: [string] = []
+state autolockTimeout = 0
+state scrolled = 0.0
+state rest = 0.0
+state span = 1.0
+state title = ["height": 38.0]
+
+ScrollView(offset: $scrolled) {
+    VStack(spacing: 0) {
+        HeroHeader(asset: "Assets/Animations/Passcode.tgs", title: l10n("Passcode"), scrolled: scrolled, rest: rest, span: span, geometry: $title)
+        VStack(spacing: 16) {
+            Section(footer: "ChangePasscodeInfo") {
+                SettingsButton(title: l10n("DisablePasscode"), icon: "EyeOff", tint: .danger, chevron: false).onTap { emit("toggle") }
+                SettingsButton(title: l10n("ChangePasscode"), icon: "Dialpad", chevron: false, enabled: isEnabled).onTap { emit("edit") }
+            }
+            if isEnabled {
+                Section(footer: "AutoLockInfo") {
+                    if biometricsAvailable {
+                        SettingsCheckBox(title: l10n("UnlockWindowsHello"), isOn: $isBiometricsEnabled)
+                    }
+                    SettingsComboBox(title: l10n("AutoLock"), titles: autolockTitles, chosen: $autolockTimeout, icon: "Timer")
+                }
+            }
+        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
+    }
+}

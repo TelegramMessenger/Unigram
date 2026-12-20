@@ -5,31 +5,89 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+using Loom;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Controls;
 using Telegram.Navigation;
+using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Services.Updates;
 using Telegram.Services.Wallet;
 using Telegram.Views.Popups;
 using Telegram.Views.Settings.Popups;
+using Windows.Security.Credentials.UI;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
-    public partial class SettingsPasscodeViewModel : ViewModelBase, IHandle
+    public sealed partial class SettingsPasscodePage : LoomHostedPage
     {
+        public SettingsPasscodePage()
+        {
+            ShowHeader = false;
+            Title = Strings.Passcode;
+            UseStickyChrome();
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsPasscodeView>();
+    }
+
+    [LoomPage("SettingsPasscodePage.loom")]
+    public sealed partial class SettingsPasscodeView : LoomPageBase<SettingsPasscodeView>, IHandle
+    {
+        // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
+        private const double TitleRest = 136;
+
+        private static readonly int[] _autolockTimeouts = new[]
+        {
+            0,
+            1 * 60,
+            5 * 60,
+            1 * 60 * 60,
+            5 * 60 * 60
+        };
+
         private readonly IPasscodeService _passcodeService;
         private readonly ILifetimeService _lifetimeService;
 
-        public SettingsPasscodeViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, IPasscodeService passcodeService, ILifetimeService lifetimeService)
+        private readonly string[] _autolockTitles;
+        private bool _biometricsAvailable;
+
+        private double _scrolled;
+        private double _progress;
+
+        public SettingsPasscodeView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, IPasscodeService passcodeService, ILifetimeService lifetimeService)
             : base(clientService, settingsService, aggregator)
         {
             _passcodeService = passcodeService;
             _lifetimeService = lifetimeService;
+
+            _autolockTitles = new string[_autolockTimeouts.Length];
+
+            for (int i = 0; i < _autolockTimeouts.Length; i++)
+            {
+                _autolockTitles[i] = Locale.FormatAutoLock(_autolockTimeouts[i]);
+            }
+        }
+
+        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        {
+            UserConsentVerifierAvailability availability;
+            try
+            {
+                availability = await UserConsentVerifier.CheckAvailabilityAsync();
+            }
+            catch
+            {
+                // All the remote procedure calls must be wrapped in a try-catch block
+                availability = UserConsentVerifierAvailability.DeviceBusy;
+            }
+
+            Set(ref _biometricsAvailable, availability == UserConsentVerifierAvailability.Available, nameof(BiometricsAvailable));
         }
 
         public override void Subscribe()
@@ -47,60 +105,57 @@ namespace Telegram.ViewModels.Settings
             });
         }
 
-        public bool IsEnabled
-        {
-            get
-            {
-                return _passcodeService.IsEnabled;
-            }
-        }
+        private double Rest => TitleRest;
 
-        public int AutolockTimeout
+        private double Span => StickyHeader.CollapseRange;
+
+        // Set by the page on every frame the list moves, so the back button follows the same value as the title.
+        private double Scrolled
         {
-            get => Array.IndexOf(_autolockTimeoutIndexer, _passcodeService.AutolockTimeout);
+            get => _scrolled;
             set
             {
-                if (value >= 0 && value < _autolockTimeoutIndexer.Length && _passcodeService.AutolockTimeout != _autolockTimeoutIndexer[value])
+                _scrolled = value;
+
+                var progress = Math.Clamp((value - TitleRest) / StickyHeader.CollapseRange, 0, 1);
+                if (progress != _progress)
                 {
-                    InactivityHelper.Initialize(_passcodeService.AutolockTimeout = _autolockTimeoutIndexer[value]);
-                    RaisePropertyChanged();
+                    _progress = progress;
+                    Host?.Collapse(progress);
                 }
             }
         }
 
-        private readonly int[] _autolockTimeoutIndexer = new[]
-        {
-            0,
-            1 * 60,
-            5 * 60,
-            1 * 60 * 60,
-            5 * 60 * 60
-        };
+        private bool IsEnabled => _passcodeService.IsEnabled;
 
-        public List<SettingsOptionItem<int>> AutolockTimeoutOptions { get; } = new()
-        {
-                new SettingsOptionItem<int>(0,           Locale.FormatAutoLock(0)),
-                new SettingsOptionItem<int>(1 * 60,      Locale.FormatAutoLock(1 * 60)),
-                new SettingsOptionItem<int>(5 * 60,      Locale.FormatAutoLock(5 * 60)),
-                new SettingsOptionItem<int>(1 * 60 * 60, Locale.FormatAutoLock(1 * 60 * 60)),
-                new SettingsOptionItem<int>(5 * 60 * 60, Locale.FormatAutoLock(5 * 60 * 60))
-        };
+        private bool BiometricsAvailable => _biometricsAvailable;
 
-        public bool IsBiometricsEnabled
+        private IReadOnlyList<string> AutolockTitles => _autolockTitles;
+
+        private int AutolockTimeout
         {
-            get => _passcodeService.IsBiometricsEnabled;
+            get => Array.IndexOf(_autolockTimeouts, _passcodeService.AutolockTimeout);
             set
             {
-                _passcodeService.IsBiometricsEnabled = value;
-                RaisePropertyChanged();
+                if (value >= 0 && value < _autolockTimeouts.Length && _passcodeService.AutolockTimeout != _autolockTimeouts[value])
+                {
+                    InactivityHelper.Initialize(_passcodeService.AutolockTimeout = _autolockTimeouts[value]);
+                }
             }
         }
 
-        public void Toggle()
+        private bool IsBiometricsEnabled
+        {
+            get => _passcodeService.IsBiometricsEnabled;
+            set => _passcodeService.IsBiometricsEnabled = value;
+        }
+
+        private void Toggle()
         {
             _ = ToggleAsync();
         }
 
+        // Also how navigation turns the passcode on before it opens the page, on an instance no page shows.
         public async Task<bool> ToggleAsync()
         {
             if (_passcodeService.IsEnabled)
@@ -115,7 +170,13 @@ namespace Telegram.ViewModels.Settings
                 // by before it goes - and the user may answer that by keeping the passcode, which
                 // is a refusal to disable it rather than a failure.
                 using var guard = await WalletPasscodeGuard.OpenAsync(NavigationService, _lifetimeService);
-                if (guard == null || !await guard.ReleaseAsync(NavigationService))
+                if (guard == null)
+                {
+                    return false;
+                }
+
+                var released = await guard.ReleaseAsync(NavigationService);
+                if (!released)
                 {
                     return false;
                 }
@@ -144,7 +205,7 @@ namespace Telegram.ViewModels.Settings
             return false;
         }
 
-        public async void Edit()
+        private async void Edit()
         {
             var timeout = _passcodeService.AutolockTimeout + 0;
 
