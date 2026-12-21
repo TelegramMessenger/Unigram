@@ -117,6 +117,19 @@ component SettingsRadioButton(title, selected, description = "", enabled = true,
     }
 }
 
+component GlyphButton(icon, label = "", name = "", tint = .text) {
+    HStack(spacing: 0) {
+        HStack { Image(icon).foreground(tint).frame(width: 20, height: 20) }.frame(width: 40, height: 40)
+        if label != "" {
+            Text(label).color(tint).lineLimit(1).padding(leading: 2, trailing: 12)
+        }
+    }.background(.clear).hoverColor(.subtleOver).pressColor(.subtlePressed).cornerRadius(20).colorAnimation(duration: 0.083).help(label != "" ? "" : name).accessibilityLabel(label != "" ? label : name)
+}
+
+component ManagePanel {
+    HStack(spacing: 0) { HStack(spacing: 0) { content }.fillWidth().padding(h: 4) }.fillWidth().frame(height: 48).background(.header).cornerRadius(24).border(.stroke, width: 1, background: .inner).shadow(color: "#0000001a|#00000042", radius: 3.33, y: 2, opacity: 1)
+}
+
 component Badge(name) {
     Image(name).foreground(.accent).padding(leading: 4)
 }

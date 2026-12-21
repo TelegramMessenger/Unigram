@@ -14,6 +14,16 @@
                 Background="{ThemeResource SystemControlForegroundBaseLowBrush}" />
         <Border Tag="danger"
                 Background="{ThemeResource DangerButtonForeground}" />
+        <Border Tag="call"
+                Background="{ThemeResource MessageCallForegroundBrush}" />
+        <Border Tag="callMissed"
+                Background="{ThemeResource MessageCallMissedForegroundBrush}" />
+        <Border Tag="subtleOver"
+                Background="{ThemeResource NavigationViewItemBackgroundPointerOver}" />
+        <Border Tag="subtlePressed"
+                Background="{ThemeResource NavigationViewItemBackgroundPressed}" />
+        <Border Tag="stroke"
+                Background="{ThemeResource ControlStrokeColorDefaultBrush}" />
         <Border Tag="card"
                 Background="{ThemeResource SettingsItemBackground}" />
         <Border Tag="cardOver"
