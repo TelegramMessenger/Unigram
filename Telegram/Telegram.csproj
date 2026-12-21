@@ -2234,7 +2234,7 @@
     <Compile Include="ViewModels\Settings\SettingsNightModeViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsShortcutsViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsThemesViewModel.cs" />
-    <Compile Include="ViewModels\Settings\SettingsWebSessionsViewModel.cs" />
+    <Compile Include="Views\Settings\SettingsWebSessionsPage.loom.cs" />
     <Compile Include="ViewModels\StandaloneGalleryViewModel.cs" />
     <Compile Include="ViewModels\Delegates\IMemberPopupDelegate.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupChooseMemberViewModel.cs" />
@@ -2673,7 +2673,7 @@
     <Compile Include="ViewModels\MainViewModel.Suggestions.cs" />
     <Compile Include="ViewModels\SettingsViewModel.cs" />
     <Compile Include="ViewModels\SettingsViewModel.Suggestion.cs" />
-    <Compile Include="ViewModels\Settings\SettingsSessionsViewModel.cs" />
+    <Compile Include="Views\Settings\SettingsSessionsPage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsStorageViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsUsernameViewModel.cs" />
     <Compile Include="ViewModels\Users\UserPhotosViewModel.cs" />
