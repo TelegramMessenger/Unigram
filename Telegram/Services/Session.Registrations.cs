@@ -141,6 +141,7 @@ namespace Telegram.Services
             typeof(Telegram.Views.Settings.SettingsAutoDeleteView),
             typeof(Telegram.Views.Settings.SettingsSessionsView),
             typeof(Telegram.Views.Settings.SettingsWebSessionsView),
+            typeof(Telegram.Views.Settings.SettingsProxyView),
             typeof(Telegram.Views.Settings.Privacy.SettingsPrivacyRulesView),
             typeof(Telegram.Views.Settings.SettingsPasswordView),
             typeof(Telegram.Views.Settings.SettingsNotificationsExceptionsView),

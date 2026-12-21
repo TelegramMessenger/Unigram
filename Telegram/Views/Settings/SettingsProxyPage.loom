@@ -1,0 +1,82 @@
+title "ProxySettings"
+meta structuralAnimation = 0.167
+
+type Connection { id: int, name: string, status: string, tone: int, enabled: bool, selected: bool }
+
+state isDisabled = false
+state isSystem = false
+state connections: [Connection] = []
+state selecting = false
+state selectedCount = 0
+state canCopy = false
+
+on key(name, modifiers) {
+    if name == "escape" && selecting {
+        emit("clearSelection")
+    } else if name == "a" && modifiers.contains("ctrl") && count(connections) > 0 {
+        emit("selectAll")
+    } else if name == "c" && modifiers.contains("ctrl") && selecting && canCopy {
+        emit("copySelected")
+    } else if name == "forwardDelete" && selecting {
+        emit("deleteSelected")
+    }
+}
+
+component ConnectionCell(name, status, tone, enabled, selected, selecting) {
+    SettingsRow {
+        if selecting {
+            CheckBox(value: selected).padding(leading: 18, trailing: 20)
+        } else {
+            RadioButton(value: enabled).padding(leading: 18, trailing: 20)
+        }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).fontWeight(.semibold).lineLimit(1)
+            Text(status).font(.caption).color(tone == 1 ? .call : tone == 2 ? .callMissed : .secondary).lineLimit(1)
+        }.padding(top: 11, bottom: 12, trailing: 12).fillWidth()
+    }
+}
+
+ZStack(alignment: .bottom) {
+    ScrollView {
+        SettingsPage {
+            Section {
+                SettingsRadioButton(title: l10n("DisableProxy"), selected: isDisabled).onTap { emit("disable") }
+                SettingsRadioButton(title: l10n("UseSystemProxySettings"), selected: isSystem).onTap { emit("useSystem") }
+            }
+            Section {
+                SettingsButton(title: l10n("AddProxy"), icon: "Add", chevron: false).onTap { emit("add") }
+            }
+            if count(connections) > 0 {
+                Section(header: "ProxyConnections") {
+                    List(spacing: 3) {
+                        for connection in connections key connection.id {
+                            ConnectionCell(name: connection.name, status: connection.status, tone: connection.tone, enabled: connection.enabled, selected: connection.selected, selecting: selecting)
+                                .onTap { emit("tap", connection.id, modifiers.contains("ctrl"), modifiers.contains("shift")) }
+                                .onLongPress { emit("select", connection.id) }
+                                .onMenu { emit("menu", connection.id, rootX, rootY) }
+                        }
+                    }
+                }
+            }
+            if selecting {
+                Rect().frame(height: 64)
+            }
+        }
+    }
+    if selecting {
+        VStack {
+            VStack {
+                ManagePanel {
+                    GlyphButton(icon: "Dismiss", name: l10n("Cancel")).onTap { emit("clearSelection") }
+                    Text("\(selectedCount)").fontWeight(.semibold).padding(leading: 4).contentTransition("pushNumeric")
+                    Spacer()
+                    if canCopy {
+                        GlyphButton(icon: "Copy", label: l10n("Copy")).onTap { emit("copySelected") }
+                        GlyphButton(icon: "Share", label: l10n("ShareFile")).onTap { emit("shareSelected") }
+                    }
+                    GlyphButton(icon: "Delete", label: l10n("Delete"), tint: .danger).onTap { emit("deleteSelected") }
+                }
+            }.padding(h: 24, bottom: 8).maxWidth(1048)
+        }.fillWidth().transition("slideBottomFade@24/0.167/easeOut|slideBottomFade@24/0.167/easeOut")
+    }
+}

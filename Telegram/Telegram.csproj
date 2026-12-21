@@ -2459,9 +2459,6 @@
     <Compile Include="Views\Settings\SettingsProfilePage.xaml.cs">
       <DependentUpon>SettingsProfilePage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsProxyPage.xaml.cs">
-      <DependentUpon>SettingsProxyPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsShortcutsPage.xaml.cs">
       <DependentUpon>SettingsShortcutsPage.xaml</DependentUpon>
     </Compile>
@@ -5142,10 +5139,6 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Settings\SettingsProxyPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\SettingsShortcutsPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -5354,6 +5347,7 @@
     <LoomPage Include="Views\Settings\SettingsAutoDeletePage.loom" />
     <LoomPage Include="Views\Settings\SettingsSessionsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsWebSessionsPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsProxyPage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />
