@@ -115,7 +115,7 @@ namespace Telegram.Views.Settings
             ShowPopup(new ChatNotificationsPopup(), chatId);
         }
 
-        private void Menu(long chatId, LoomValue x, LoomValue y)
+        private void Menu(long chatId, double x, double y)
         {
             var chat = ClientService.GetChat(chatId);
             if (chat == null)
@@ -125,7 +125,7 @@ namespace Telegram.Views.Settings
 
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(Remove, chat, Strings.Delete, Icons.Delete, destructive: true);
-            flyout.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
         }
 
         // Made on every open, since closing disposes it.

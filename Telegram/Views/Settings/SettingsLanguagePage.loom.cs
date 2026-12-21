@@ -248,7 +248,7 @@ namespace Telegram.Views.Settings
         }
 
         // The page can't say what type its pointer's position is. Only a pack added from a link can be deleted.
-        private void Menu(string id, LoomValue x, LoomValue y)
+        private void Menu(string id, double x, double y)
         {
             var info = LanguageOf(id);
             if (info == null || !info.IsInstalled)
@@ -258,7 +258,7 @@ namespace Telegram.Views.Settings
 
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(Delete, info, Strings.Delete, Icons.Delete, destructive: true);
-            flyout.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
         }
 
         private async void Delete(LanguagePackInfo info)

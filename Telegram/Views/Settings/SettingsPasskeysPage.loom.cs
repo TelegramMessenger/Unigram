@@ -170,7 +170,7 @@ namespace Telegram.Views.Settings
         }
 
         // The page can't say what type its pointer's position is.
-        private void Menu(string id, LoomValue x, LoomValue y)
+        private void Menu(string id, double x, double y)
         {
             var passkey = PasskeyOf(id);
             if (passkey == null)
@@ -180,7 +180,7 @@ namespace Telegram.Views.Settings
 
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(Delete, passkey, Strings.Delete, Icons.Delete, destructive: true);
-            flyout.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
         }
 
         private async void Delete(Passkey passkey)

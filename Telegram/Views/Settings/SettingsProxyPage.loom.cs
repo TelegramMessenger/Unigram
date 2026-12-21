@@ -459,7 +459,7 @@ namespace Telegram.Views.Settings
             return selection;
         }
 
-        private void Menu(long id, LoomValue x, LoomValue y)
+        private void Menu(long id, double x, double y)
         {
             var connection = Find(id);
             if (connection == null)
@@ -498,7 +498,7 @@ namespace Telegram.Views.Settings
                 }
             }
 
-            flyout.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
         }
 
         private async void Edit(ProxyViewModel connection)

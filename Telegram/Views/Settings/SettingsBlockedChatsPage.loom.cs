@@ -175,11 +175,11 @@ namespace Telegram.Views.Settings
         }
 
         // The page can't say what type its pointer's position is.
-        private void Menu(long chatId, long userId, LoomValue x, LoomValue y)
+        private void Menu(long chatId, long userId, double x, double y)
         {
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(Unblock, SenderOf(chatId, userId), Strings.Unblock, Icons.SubtractCircle);
-            flyout.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
         }
 
         // The list holds the senders TDLib gave, so the one removed is found by its id, not by reference.

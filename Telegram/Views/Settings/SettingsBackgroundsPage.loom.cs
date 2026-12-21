@@ -214,7 +214,7 @@ namespace Telegram.Views.Settings
             }
         }
 
-        private void Menu(long id, LoomValue x, LoomValue y)
+        private void Menu(long id, double x, double y)
         {
             var background = Find(id);
             if (background == null || background.Id == Constants.WallpaperLocalId)
@@ -225,7 +225,7 @@ namespace Telegram.Views.Settings
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(Share, background, Strings.ShareFile, Icons.Share);
             flyout.CreateFlyoutItem(Delete, background, Strings.Delete, Icons.Delete, destructive: true);
-            flyout.ShowAt(Presenter.Element, new Point((float)x.ToDouble(), (float)y.ToDouble()));
+            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
         }
 
         private async void Share(Background background)
