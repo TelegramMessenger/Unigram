@@ -2205,7 +2205,7 @@
     <Compile Include="ViewModels\SendLocationViewModel.cs" />
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyRulesPage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsAppearanceViewModel.cs" />
-    <Compile Include="ViewModels\Settings\SettingsBackgroundsViewModel.cs" />
+    <Compile Include="Views\Settings\SettingsBackgroundsPage.loom.cs" />
     <Compile Include="Views\Settings\SettingsDataAndStoragePage.loom.cs" />
     <Compile Include="Views\Settings\SettingsLanguagePage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsNetworkViewModel.cs" />
