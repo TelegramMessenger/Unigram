@@ -45,6 +45,26 @@ namespace Telegram.Common
         // active at that moment, so the other theme's dictionary keeps this theme's colours for good.
         private readonly ResourceDictionary _overrides = new();
 
+        // Each theme's brushes by key, for code that has no element to resolve one: the instances the
+        // theme dictionaries hold, recoloured in place, and the few Theme builds for nobody else. Not
+        // a ResourceDictionary, whose lookup falls through to the active theme for a key it lacks.
+        private readonly Dictionary<string, Brush> _lightBrushes = new();
+        private readonly Dictionary<string, Brush> _darkBrushes = new();
+
+        // What App.xaml and MUXC alias with StaticResource, to brushes in the tables above.
+        private static readonly (string Key, string Target)[] _aliases =
+        {
+            ("SettingsItemBorderBrush", "CardStrokeColorDefaultBrush"),
+            ("SettingsItemBorderBrushPointerOver", "ControlElevationBorderBrush"),
+            ("SettingsItemBackground", "CardBackgroundFillColorDefaultBrush"),
+            ("SettingsItemBackgroundPointerOver", "ControlFillColorSecondaryBrush"),
+            ("SettingsItemBackgroundPressed", "ControlFillColorTertiaryBrush"),
+            ("SettingsPageBackground", "SystemControlTransparentBrush"),
+            ("SplitMenuFlyoutItemButtonDividerBrush", "DividerStrokeColorDefaultBrush"),
+            ("AccentButtonBorderBrush", "AccentControlElevationBorderBrush"),
+            ("AccentButtonBorderBrushPointerOver", "AccentControlElevationBorderBrush"),
+        };
+
         public Theme()
         {
             _isPrimary = Current == null;
@@ -205,6 +225,39 @@ namespace Telegram.Common
         /// whoever copies the colors instead.
         /// </summary>
         public event EventHandler Updated;
+
+        /// <summary>
+        /// A brush of the theme by its resource key, as {ThemeResource} resolves it in this window.
+        /// The theme the window is not showing is as current as the last time it showed it.
+        /// </summary>
+        public bool TryGetBrush(string key, ElementTheme theme, out Brush brush)
+        {
+            return (theme == ElementTheme.Light ? _lightBrushes : _darkBrushes).TryGetValue(key, out brush);
+        }
+
+        /// <summary>
+        /// The one colour of a brush of the theme: a solid brush's, or the colour an acrylic or another
+        /// composition brush falls back to.
+        /// </summary>
+        public bool TryGetColor(string key, ElementTheme theme, out Color color)
+        {
+            if (TryGetBrush(key, theme, out Brush brush))
+            {
+                if (brush is SolidColorBrush solid)
+                {
+                    color = solid.Color;
+                    return true;
+                }
+                else if (brush is XamlCompositionBrushBase composition)
+                {
+                    color = composition.FallbackColor;
+                    return true;
+                }
+            }
+
+            color = default;
+            return false;
+        }
 
         public void Update(ElementTheme requested)
         {
@@ -465,6 +518,8 @@ namespace Telegram.Common
                     target[item.Key] = item.Value;
                 }
 
+                UpdateBrushes(requested, target, lookup);
+
                 if (create)
                 {
                     _overrides.ThemeDictionaries.Add(requested == TelegramTheme.Light ? "Light" : "Dark", target);
@@ -631,6 +686,97 @@ namespace Telegram.Common
                     brush.GradientStops[1].Color = stroke;
                 }
             });
+        }
+
+        // Enumerating target is safe where enumerating MUXC's dictionaries is not: it is built in
+        // code, so nothing in it is deferred.
+        private void UpdateBrushes(TelegramTheme requested, ResourceDictionary target, ThemeLookup lookup)
+        {
+            var light = requested == TelegramTheme.Light;
+            var brushes = light ? _lightBrushes : _darkBrushes;
+
+            foreach (var item in target)
+            {
+                if (item.Key is string key && item.Value is Brush brush)
+                {
+                    brushes[key] = brush;
+                }
+            }
+
+            // MUXC's, which XAML controls keep using. Their stops are MUXC's default colours, not the
+            // theme's, as XAML draws them.
+            UpdateElevationBorderBrush(brushes, lookup, "ControlElevationBorderBrush", "ControlStrokeColorSecondaryBrush", "ControlStrokeColorDefaultBrush", light);
+            UpdateElevationBorderBrush(brushes, lookup, "AccentControlElevationBorderBrush", "ControlStrokeColorOnAccentSecondaryBrush", "ControlStrokeColorOnAccentDefaultBrush", true);
+
+            // App.xaml's and Accent.xaml's, which hold one value per theme.
+            if (!brushes.ContainsKey("PageSubHeaderBackgroundBrush2"))
+            {
+                brushes["PageSubHeaderBackgroundBrush2"] = new Microsoft.UI.Xaml.Media.AcrylicBrush
+                {
+                    TintColor = light ? Color.FromArgb(0xFF, 0xFC, 0xFC, 0xFC) : Color.FromArgb(0xFF, 0x2C, 0x2C, 0x2C),
+                    TintOpacity = light ? 0 : 0.15,
+                    TintLuminosityOpacity = 1,
+                    FallbackColor = light ? Color.FromArgb(0xFF, 0xF9, 0xF9, 0xF9) : Color.FromArgb(0xFF, 0x2C, 0x2C, 0x2C)
+                };
+            }
+
+            if (!brushes.ContainsKey("MessageServiceBackgroundBrush"))
+            {
+                brushes["MessageServiceBackgroundBrush"] = new Telegram.Controls.Media.SolidGaussianBrush
+                {
+                    TintColor = light ? Color.FromArgb(0x34, 0x00, 0x00, 0x00) : Color.FromArgb(0x78, 0x78, 0x78, 0x78),
+                    FallbackColor = Color.FromArgb(0x66, 0x7A, 0x8A, 0x96)
+                };
+            }
+
+            foreach (var (key, alias) in _aliases)
+            {
+                if (brushes.TryGetValue(alias, out Brush brush))
+                {
+                    brushes[key] = brush;
+                }
+            }
+        }
+
+        private static void UpdateElevationBorderBrush(Dictionary<string, Brush> brushes, ThemeLookup lookup, string key, string secondary, string primary, bool flipped)
+        {
+            if (!brushes.TryGetValue(key, out Brush value) || value is not LinearGradientBrush brush)
+            {
+                brush = new LinearGradientBrush
+                {
+                    MappingMode = BrushMappingMode.Absolute,
+                    StartPoint = new Windows.Foundation.Point(0, 0),
+                    EndPoint = new Windows.Foundation.Point(0, 3),
+                    GradientStops = new GradientStopCollection
+                    {
+                        new GradientStop
+                        {
+                            Offset = 0.33
+                        },
+                        new GradientStop
+                        {
+                            Offset = 1.0
+                        }
+                    }
+                };
+
+                if (flipped)
+                {
+                    brush.RelativeTransform = new ScaleTransform
+                    {
+                        ScaleY = -1,
+                        CenterY = 0.5
+                    };
+                }
+
+                brushes[key] = brush;
+            }
+
+            if (lookup.TryGetColor(secondary, out Color start) && lookup.TryGetColor(primary, out Color end))
+            {
+                brush.GradientStops[0].Color = start;
+                brush.GradientStops[1].Color = end;
+            }
         }
 
         private void AddOrUpdate<T>(ResourceDictionary target, string key, bool create, Action<T> callback) where T : new()

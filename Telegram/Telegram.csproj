@@ -5352,9 +5352,6 @@
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />
     <Compile Include="Loom\LoomPageBase.cs" />
-    <Compile Include="Loom\LoomPageRoot.xaml.cs">
-      <DependentUpon>LoomPageRoot.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Loom\LoomPictureHost.cs" />
     <Compile Include="Loom\LoomWallpaperHost.cs" />
     <Compile Include="Loom\LoomPictures.cs" />
@@ -5366,10 +5363,6 @@
     <Compile Include="Views\Settings\SettingsPasscodePage.loom.cs" />
     <Compile Include="Views\Settings\SettingsPasswordPage.loom.cs" />
     <Compile Include="Views\Settings\SettingsPrivacyAndSecurityPage.loom.cs" />
-    <Page Include="Loom\LoomPageRoot.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <ReferenceCopyLocalPaths Include="$(ProjectDir)\..\Libraries\loom\$(TelegramVcpkgTriplet)\loom_presenter.dll" />
     <ReferenceCopyLocalPaths Include="$(ProjectDir)\..\Libraries\loom\$(TelegramVcpkgTriplet)\loom_presenter.pdb" />
   </ItemGroup>
