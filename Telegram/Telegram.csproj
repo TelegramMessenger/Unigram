@@ -1822,9 +1822,6 @@
     <Compile Include="Views\Settings\Passkey\SettingsPasskeysIntroPopup.xaml.cs">
       <DependentUpon>SettingsPasskeysIntroPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\Popups\SettingsDataAutoView.xaml.cs">
-      <DependentUpon>SettingsDataAutoView.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsProfileColorNameTabPage.xaml.cs">
       <DependentUpon>SettingsProfileColorNameTabPage.xaml</DependentUpon>
     </Compile>
@@ -2215,7 +2212,6 @@
     <Compile Include="ViewModels\Settings\SettingsAppearanceViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsBackgroundsViewModel.cs" />
     <Compile Include="Views\Settings\SettingsDataAndStoragePage.loom.cs" />
-    <Compile Include="ViewModels\Settings\SettingsDataAutoViewModel.cs" />
     <Compile Include="Views\Settings\SettingsLanguagePage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsNetworkViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsNightModeViewModel.cs" />
@@ -2681,9 +2677,6 @@
     </Compile>
     <Compile Include="Views\SettingsPage.xaml.cs">
       <DependentUpon>SettingsPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\SettingsDataAndStoragePage.xaml.cs">
-      <DependentUpon>SettingsDataAndStoragePage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\SettingsNotificationsPreview.xaml.cs">
       <DependentUpon>SettingsNotificationsPreview.xaml</DependentUpon>
@@ -4522,10 +4515,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\Popups\SettingsDataAutoView.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\SettingsProfileColorNameTabPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5218,10 +5207,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsDataAndStoragePage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Settings\SettingsNotificationsPreview.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5405,6 +5390,7 @@
     <LoomPage Include="Views\Settings\SettingsPasswordPage.loom" />
     <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityPage.loom" />
     <LoomPage Include="Views\Settings\SettingsLanguagePage.loom" />
+    <LoomPage Include="Views\Settings\SettingsDataAndStoragePage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />

@@ -51,12 +51,14 @@ component SettingsButton(title, icon = "", description = "", badge = "", badgeSp
     }
 }
 
-component SettingsExpander(title, expanded, icon = "", description = "", badge = "", enabled = true) {
+component SettingsExpander(title, expanded, icon = "", description = "", badge = "", enabled = true, inset = true) {
     VStack(spacing: 0) {
         SettingsButton(title: title, icon: icon, description: description, badge: badge, chevronIcon: expanded ? "ChevronUp16" : "ChevronDown16", enabled: enabled, squareBottom: expanded).onTap { withAnimation(0.167) { expanded = !expanded } }
-        if expanded {
-            VStack(alignment: .leading, spacing: 0) { content }.padding(leading: 16).fillWidth().background(.card).border(.cardLine, leading: 1, trailing: 1, bottom: 1).cornerRadius(topLeading: 0, topTrailing: 0, bottomLeading: 4, bottomTrailing: 4).clip().transition("slideTopFade@44/0.167/easeOut|slideTopFade@44/0.167/easeOut")
-        }
+        VStack(spacing: 0) {
+            if expanded {
+                VStack(alignment: .leading, spacing: 0) { content }.padding(leading: inset ? 17 : 1, trailing: 1, bottom: 1).fillWidth().background(inset ? .card : .clear).disabled(!enabled).border(.cardLine, leading: 1, trailing: 1, bottom: 1).cornerRadius(topLeading: 0, topTrailing: 0, bottomLeading: 4, bottomTrailing: 4).clip().transition("slideTopFade@44/0.167/easeOut|slideTopFade@44/0.167/easeOut")
+            }
+        }.fillWidth().clip()
     }
 }
 
