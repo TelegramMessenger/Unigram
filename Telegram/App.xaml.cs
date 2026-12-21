@@ -446,6 +446,14 @@ namespace Telegram
             {
                 return new SettingsAutoDeletePage();
             }
+            else if (type == typeof(SettingsSessionsPage))
+            {
+                return new SettingsSessionsPage();
+            }
+            else if (type == typeof(SettingsWebSessionsPage))
+            {
+                return new SettingsWebSessionsPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -584,8 +592,6 @@ namespace Telegram
                 SettingsProxyPopup => session.Resolve<SettingsProxyViewModel>(),
                 SettingsShortcutsPage => session.Resolve<SettingsShortcutsViewModel>(),
                 SettingsThemesPage => session.Resolve<SettingsThemesViewModel>(),
-                SettingsWebSessionsPage => session.Resolve<SettingsWebSessionsViewModel>(),
-                SettingsSessionsPage => session.Resolve<SettingsSessionsViewModel>(),
                 SettingsStoragePage => session.Resolve<SettingsStorageViewModel>(),
                 SettingsProfilePage settingsProfilePage => session.Resolve<SettingsProfileViewModel, IUserDelegate>(settingsProfilePage),
                 SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),

@@ -76,7 +76,7 @@ using WinRT;
 // the group type needs a vtable of its own and not just the collection holding it. TG1001 cannot
 // see those sites: nothing in source converts a group, the framework does it while enumerating.
 // Without one the list comes up empty rather than failing - the QI just yields no children.
-[assembly: GeneratedWinRTExposedExternalType(typeof(Telegram.Collections.KeyedList<Telegram.ViewModels.Settings.KeyedGroup, Telegram.Td.Api.Session>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Telegram.Collections.KeyedList<Telegram.ViewModels.Settings.KeyedGroup, Telegram.Td.Api.Chat>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(Telegram.Collections.KeyedList<string, object>))]
 #elif CSWINRT3_0
 // CsWinRT 3 renamed the attribute; the alias lets the 2.x spelling drive its generator, which
