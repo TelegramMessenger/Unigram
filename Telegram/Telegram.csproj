@@ -1426,7 +1426,7 @@
     <Compile Include="ViewModels\Payments\PaymentCredentialsViewModel.cs" />
     <Compile Include="ViewModels\Payments\PaymentFormViewModel.cs" />
     <Compile Include="ViewModels\Premium\PromoViewModel.cs" />
-    <Compile Include="ViewModels\Settings\SettingsAutoDeleteViewModel.cs" />
+    <Compile Include="Views\Settings\SettingsAutoDeletePage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsProfileViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsStickersViewModel.cs" />
     <Compile Include="ViewModels\Settings\SettingsThemeViewModel.cs" />
