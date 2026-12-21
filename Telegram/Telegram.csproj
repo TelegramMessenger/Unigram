@@ -1390,7 +1390,7 @@
     <Compile Include="Td\Api\MessageId.cs" />
     <Compile Include="Collections\Handlers\SearchResultDiffHandler.cs" />
     <Compile Include="Views\Settings\SettingsPasskeysPage.loom.cs" />
-    <Compile Include="ViewModels\Settings\SettingsPowerSavingViewModel.cs" />
+    <Compile Include="Views\Settings\SettingsPowerSavingPage.loom.cs" />
     <Compile Include="ViewModels\Stars\PayViewModel.cs" />
     <Compile Include="ViewModels\Stars\StarsViewModel.cs" />
     <Compile Include="ViewModels\Stars\GiftMarketViewModel.cs" />
