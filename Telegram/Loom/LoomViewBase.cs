@@ -20,11 +20,17 @@ namespace Telegram.Views
     // page has at hand. The page makes anything
     // else itself, and is asked first.
     //
+    // A chat wallpaper is wallpaper:default, the account's for the theme in force, which follows the
+    // account and the theme, or wallpaper:given:<key>, which GetGivenWallpaper answers for either
+    // theme and RefreshGivenWallpaper shows again. Either is the size the page gives it, and is
+    // rounded by the page's .clip(). A gift theme's symbol and model are left out.
+    //
     // Pages override the methods below and never implement ILoomContents themselves: an interface
     // implemented again in a derived class replaces this one.
     public abstract unsafe class LoomViewBase : LoomView, ILoomContents
     {
         private LoomPictureHost _pictures;
+        private LoomWallpaperHost _wallpapers;
 
         public abstract IClientService ClientService { get; }
 
@@ -46,6 +52,9 @@ namespace Telegram.Views
         }
 
         protected virtual ProfilePictureSource GetGivenPicture(long key) => null;
+
+        // Nothing is shown while the background is null.
+        protected virtual LoomWallpaper GetGivenWallpaper(long key, bool dark) => default;
 
         // Under the view with .id(id), as a XAML menu opens under its button. A view has no element of
         // its own, so the menu can't morph out of it the way MenuFlyoutHelper's do.
@@ -78,10 +87,16 @@ namespace Telegram.Views
             _pictures?.Changed(new LoomPictureKey(LoomPictureOwner.Given, key));
         }
 
+        public void RefreshGivenWallpaper(long key)
+        {
+            _wallpapers?.Refresh(key);
+        }
+
         protected override void Release()
         {
             base.Release();
             _pictures?.Dispose();
+            _wallpapers?.Dispose();
         }
 
         nint ILoomContents.Make(LoomView view, LoomItem* item)
@@ -93,7 +108,22 @@ namespace Telegram.Views
             }
 
             var content = item->Content;
-            if (content == null || !LoomPictureHost.TryParse(content->Name.Span, out var key))
+            if (content == null)
+            {
+                return 0;
+            }
+
+            if (LoomWallpaperHost.TryParse(content->Name.Span, out bool given, out long wallpaper))
+            {
+                if (_wallpapers == null || _wallpapers.IsClosed)
+                {
+                    _wallpapers = new LoomWallpaperHost(ClientService, Presenter.Element, GetGivenWallpaper);
+                }
+
+                return _wallpapers.Make(item, given, wallpaper);
+            }
+
+            if (!LoomPictureHost.TryParse(content->Name.Span, out var key))
             {
                 return 0;
             }
@@ -113,12 +143,17 @@ namespace Telegram.Views
                 return _pictures.Change(item);
             }
 
+            if (_wallpapers != null && _wallpapers.Has(item->Id))
+            {
+                return _wallpapers.Change(item);
+            }
+
             return ChangeContent(item);
         }
 
         void ILoomContents.Drop(LoomView view, ulong item)
         {
-            if (_pictures == null || !_pictures.Drop(item))
+            if ((_pictures == null || !_pictures.Drop(item)) && (_wallpapers == null || !_wallpapers.Drop(item)))
             {
                 DropContent(item);
             }
@@ -129,10 +164,10 @@ namespace Telegram.Views
             _pictures?.Playable(item, playable);
         }
 
-        // A picture is the size the page gives it.
+        // A picture or a wallpaper is the size the page gives it.
         bool ILoomContents.Measure(LoomMeasure* what, out LoomPoint size)
         {
-            if (what->Kind == LoomItemKind.Content && LoomPictureHost.TryParse(((LoomContent*)what->As)->Name.Span, out _))
+            if (what->Kind == LoomItemKind.Content && (LoomPictureHost.TryParse(((LoomContent*)what->As)->Name.Span, out _) || LoomWallpaperHost.TryParse(((LoomContent*)what->As)->Name.Span, out _, out _)))
             {
                 size = default;
                 return false;

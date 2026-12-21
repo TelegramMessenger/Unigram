@@ -5356,6 +5356,7 @@
       <DependentUpon>LoomPageRoot.xaml</DependentUpon>
     </Compile>
     <Compile Include="Loom\LoomPictureHost.cs" />
+    <Compile Include="Loom\LoomWallpaperHost.cs" />
     <Compile Include="Loom\LoomPictures.cs" />
     <Compile Include="Loom\LoomViewBase.cs" />
     <Compile Include="Views\Settings\SettingsAdvancedPage.loom.cs" />
