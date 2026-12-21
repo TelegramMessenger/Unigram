@@ -5,6 +5,8 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
 using Loom;
 using System;
 using System.Collections.Generic;

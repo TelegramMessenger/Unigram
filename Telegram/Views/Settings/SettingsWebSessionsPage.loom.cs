@@ -5,6 +5,8 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
 using Loom;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -128,8 +130,13 @@ namespace Telegram.Views.Settings
 
         private sealed class WebsiteComparer : IComparer<ConnectedWebsite>
         {
-            public int Compare(ConnectedWebsite x, ConnectedWebsite y)
+            public int Compare(ConnectedWebsite? x, ConnectedWebsite? y)
             {
+                if (x == null || y == null)
+                {
+                    return x == y ? 0 : x == null ? -1 : 1;
+                }
+
                 var epoch = y.LastActiveDate.CompareTo(x.LastActiveDate);
                 if (epoch == 0)
                 {

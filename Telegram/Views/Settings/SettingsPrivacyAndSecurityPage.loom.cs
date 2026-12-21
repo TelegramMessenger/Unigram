@@ -5,6 +5,8 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
 using Loom;
 using System;
 using System.Collections.Generic;
@@ -36,10 +38,10 @@ namespace Telegram.Views.Settings
 
     public sealed class SettingsPrivacyRule
     {
-        private readonly Func<bool> _premium;
+        private readonly Func<bool>? _premium;
 
         // A null setting is new chats, which have settings of their own rather than rules.
-        public SettingsPrivacyRule(int id, string title, string glyph, UserPrivacySetting setting, Type page, Func<bool> premium = null)
+        public SettingsPrivacyRule(int id, string title, string glyph, UserPrivacySetting setting, Type page, Func<bool>? premium = null)
         {
             Id = id;
             Title = title;
