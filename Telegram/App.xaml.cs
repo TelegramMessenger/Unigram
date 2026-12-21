@@ -443,6 +443,10 @@ namespace Telegram
             {
                 return new SettingsPowerSavingPage();
             }
+            else if (type == typeof(SettingsAutoDeletePage))
+            {
+                return new SettingsAutoDeletePage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -574,7 +578,6 @@ namespace Telegram
                 SettingsThemePage => session.Resolve<SettingsThemeViewModel>(),
                 //
                 SettingsAppearancePage => session.Resolve<SettingsAppearanceViewModel>(),
-                SettingsAutoDeletePage => session.Resolve<SettingsAutoDeleteViewModel>(),
                 SettingsBackgroundsPage => session.Resolve<SettingsBackgroundsViewModel>(),
                 SettingsNetworkPage => session.Resolve<SettingsNetworkViewModel>(),
                 SettingsNightModePage => session.Resolve<SettingsNightModeViewModel>(),

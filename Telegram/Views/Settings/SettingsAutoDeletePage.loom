@@ -1,0 +1,28 @@
+title "AutoDeleteMessages"
+meta structuralAnimation = 0.167
+
+type Lifetime { value: int, text: string }
+
+type Part { text: string, weight: int, italic: bool }
+
+state lifetimes: [Lifetime] = []
+state selected = 0
+state info: [Part] = []
+state scrolled = 0.0
+state rest = 0.0
+state span = 1.0
+state title = ["height": 38.0]
+
+ScrollView(offset: $scrolled) {
+    VStack(spacing: 0) {
+        HeroHeader(asset: "Assets/Animations/AutoDelete.tgs", title: l10n("AutoDeleteMessages"), scrolled: scrolled, rest: rest, span: span, geometry: $title, infoSpans: info)
+        VStack(spacing: 0) {
+            Section(header: "MessageLifetime") {
+                for lifetime in slice(lifetimes, 0, 5) key lifetime.value {
+                    SettingsRadioButton(title: lifetime.text, selected: lifetime.value == selected).onTap { emit("choose", lifetime.value) }
+                }
+                SettingsButton(title: l10n("SetCustomTime"), icon: "Timer", chevron: false).onTap { emit("setCustomTime") }
+            }
+        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
+    }
+}
