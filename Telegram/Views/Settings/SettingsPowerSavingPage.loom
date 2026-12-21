@@ -1,0 +1,59 @@
+title "Power Saving"
+meta structuralAnimation = 0.167
+
+type Part { text: string, weight: int, italic: bool, link: string? }
+
+state isAutoSupported = false
+state isAutoEnabled = false
+state isAutoDisabled = true
+state autoPlayStickers = false
+state autoPlayStickersInChats = false
+state autoPlayEmoji = false
+state autoPlayEmojiInChats = false
+state autoPlayVideos = false
+state autoPlayAnimations = false
+state areCallsAnimated = false
+state areMaterialsEnabled = false
+state areAnimationsEnabled = true
+state areSmoothTransitionsEnabled = false
+state animationsFooter: [Part] = []
+state expanded = [false, false]
+
+component PowerSavingRow(title, isOn, enabled, separated = false) {
+    HStack(spacing: 0) {
+        CheckBox(value: isOn).padding(leading: 18, trailing: 20)
+        SettingsText(title: title, enabled: enabled)
+        Spacer()
+    }.fillWidth().frame(minHeight: 48).hoverColor(.cardOver).pressColor(.cardPressed).colorAnimation(duration: 0.083).border(.cardLine, bottom: separated ? 1 : 0).onTap { isOn = !isOn }
+}
+
+component PowerSavingExpander(title, expanded, keyboard, chats, enabled) {
+    SettingsExpander(title: title, expanded: expanded, count: "\((keyboard ? 1 : 0) + (chats ? 1 : 0))/2", enabled: enabled) {
+        slot leading {
+            CheckBox(value: keyboard && chats, mixed: keyboard != chats).onChange { keyboard = newValue; chats = newValue }.accessibilityLabel(title).padding(leading: 18, trailing: 20)
+        }
+        PowerSavingRow(title: l10n("LiteOptionsAutoplayKeyboard"), isOn: keyboard, enabled: enabled, separated: true)
+        PowerSavingRow(title: l10n("LiteOptionsAutoplayChat"), isOn: chats, enabled: enabled)
+    }
+}
+
+ScrollView {
+    SettingsPage {
+        if isAutoSupported {
+            Section(footer: "LitePowerSaverInfo") {
+                SettingsCheckBox(title: l10n("LitePowerSaver"), isOn: $isAutoEnabled)
+            }
+        }
+        Section(header: "LiteOptionsTitle") {
+            PowerSavingExpander(title: l10n("LiteOptionsStickers"), expanded: $expanded[0], keyboard: $autoPlayStickers, chats: $autoPlayStickersInChats, enabled: isAutoDisabled)
+            PowerSavingExpander(title: l10n("LiteOptionsEmoji"), expanded: $expanded[1], keyboard: $autoPlayEmoji, chats: $autoPlayEmojiInChats, enabled: isAutoDisabled)
+            SettingsCheckBox(title: l10n("LiteOptionsAutoplayVideo"), isOn: $autoPlayVideos, enabled: isAutoDisabled)
+            SettingsCheckBox(title: l10n("LiteOptionsAutoplayGifs"), isOn: $autoPlayAnimations, enabled: isAutoDisabled)
+            SettingsCheckBox(title: l10n("LiteOptionsCalls"), isOn: $areCallsAnimated, enabled: isAutoDisabled)
+            SettingsCheckBox(title: l10n("LiteOptionsTransparencyEffects"), isOn: $areMaterialsEnabled, enabled: isAutoDisabled)
+        }
+        Section(footerSpans: animationsFooter) {
+            SettingsCheckBox(title: l10n("LiteOptionsAnimationEffects"), isOn: $areSmoothTransitionsEnabled, enabled: areAnimationsEnabled)
+        }.onLink { emit("openVisualEffects") }
+    }
+}

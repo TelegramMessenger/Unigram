@@ -2449,9 +2449,6 @@
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowForwardedPreview.xaml.cs">
       <DependentUpon>SettingsPrivacyShowForwardedPreview.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsPowerSavingPage.xaml.cs">
-      <DependentUpon>SettingsPowerSavingPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsAppearancePage.xaml.cs">
       <DependentUpon>SettingsAppearancePage.xaml</DependentUpon>
     </Compile>
@@ -5147,10 +5144,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsPowerSavingPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\SettingsAppearancePage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -5391,6 +5384,7 @@
     <LoomPage Include="Views\Settings\SettingsPrivacyAndSecurityPage.loom" />
     <LoomPage Include="Views\Settings\SettingsLanguagePage.loom" />
     <LoomPage Include="Views\Settings\SettingsDataAndStoragePage.loom" />
+    <LoomPage Include="Views\Settings\SettingsPowerSavingPage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />
