@@ -435,6 +435,10 @@ namespace Telegram
             {
                 return new SettingsLanguagePage();
             }
+            else if (type == typeof(SettingsDataAndStoragePage))
+            {
+                return new SettingsDataAndStoragePage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -568,7 +572,6 @@ namespace Telegram
                 SettingsAppearancePage => session.Resolve<SettingsAppearanceViewModel>(),
                 SettingsAutoDeletePage => session.Resolve<SettingsAutoDeleteViewModel>(),
                 SettingsBackgroundsPage => session.Resolve<SettingsBackgroundsViewModel>(),
-                SettingsDataAndStoragePage => session.Resolve<SettingsDataAndStorageViewModel>(),
                 SettingsNetworkPage => session.Resolve<SettingsNetworkViewModel>(),
                 SettingsNightModePage => session.Resolve<SettingsNightModeViewModel>(),
                 SettingsProxyPage => session.Resolve<SettingsProxyViewModel>(),
