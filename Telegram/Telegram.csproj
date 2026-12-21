@@ -2461,9 +2461,6 @@
     <Compile Include="Views\Settings\SettingsNightModePage.xaml.cs">
       <DependentUpon>SettingsNightModePage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsAutoDeletePage.xaml.cs">
-      <DependentUpon>SettingsAutoDeletePage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsProfilePage.xaml.cs">
       <DependentUpon>SettingsProfilePage.xaml</DependentUpon>
     </Compile>
@@ -5160,10 +5157,6 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Settings\SettingsAutoDeletePage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\SettingsProfilePage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -5385,6 +5378,7 @@
     <LoomPage Include="Views\Settings\SettingsLanguagePage.loom" />
     <LoomPage Include="Views\Settings\SettingsDataAndStoragePage.loom" />
     <LoomPage Include="Views\Settings\SettingsPowerSavingPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsAutoDeletePage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />
