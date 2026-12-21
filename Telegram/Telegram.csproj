@@ -1400,7 +1400,7 @@
     <Compile Include="ViewModels\Supergroups\SupergroupProfileColorViewModel.cs" />
     <Compile Include="ViewModels\Settings\KeyedGroup.cs" />
     <Compile Include="ViewModels\Settings\SettingsProfileColorViewModel.cs" />
-    <Compile Include="ViewModels\Settings\SettingsProxyViewModel.cs" />
+    <Compile Include="Views\Settings\SettingsProxyPage.loom.cs" />
     <Compile Include="ViewModels\Stories\ActiveStoriesViewModel.cs" />
     <Compile Include="ViewModels\Stories\StoryListViewModel.cs" />
     <Compile Include="ViewModels\Stories\StoryViewModel.cs" />
