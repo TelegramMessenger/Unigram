@@ -7,6 +7,7 @@
 
 using Loom;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Telegram.Common;
 using Telegram.Controls;
@@ -17,6 +18,7 @@ using Telegram.Services;
 using Windows.UI.Composition;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
 
 namespace Telegram.Views
 {
@@ -30,7 +32,7 @@ namespace Telegram.Views
         private static string _emojiFont;
 
         private readonly LoomPresenter _presenter = new();
-        private readonly LoomPageRoot _root = new();
+        private readonly Grid _root = new();
         private Theme _theme;
         private double _position;
 
@@ -248,11 +250,49 @@ namespace Telegram.Views
             UpdateTheme();
         }
 
+        // The page's colors by name, and the app's brushes they are.
+        private static readonly (string Name, string Key)[] _colors =
+        {
+            ("text", "TextFillColorPrimaryBrush"),
+            ("secondary", "SystemControlDisabledChromeDisabledLowBrush"),
+            ("disabled", "SystemControlForegroundBaseLowBrush"),
+            ("danger", "DangerButtonForeground"),
+            ("call", "MessageCallForegroundBrush"),
+            ("callMissed", "MessageCallMissedForegroundBrush"),
+            ("subtleOver", "NavigationViewItemBackgroundPointerOver"),
+            ("subtlePressed", "NavigationViewItemBackgroundPressed"),
+            ("stroke", "ControlStrokeColorDefaultBrush"),
+            ("service", "MessageServiceBackgroundBrush"),
+            ("card", "SettingsItemBackground"),
+            ("cardOver", "SettingsItemBackgroundPointerOver"),
+            ("cardPressed", "SettingsItemBackgroundPressed"),
+            ("cardLine", "SettingsItemBorderBrush"),
+            ("cardLineOver", "SettingsItemBorderBrushPointerOver"),
+            ("cardLinePressed", "ControlStrokeColorDefaultBrush"),
+            ("accent", "CheckBoxCheckBackgroundFillChecked"),
+            ("accentOver", "AccentButtonBackgroundPointerOver"),
+            ("accentPressed", "AccentButtonBackgroundPressed"),
+            ("accentLine", "AccentButtonBorderBrush"),
+            ("accentLineOver", "AccentButtonBorderBrushPointerOver"),
+            ("accentLinePressed", "AccentButtonBorderBrushPressed"),
+            ("shimmer", "MenuFlyoutItemBackgroundPointerOver"),
+            ("header", "PageSubHeaderBackgroundBrush2"),
+            ("headerLine", "NavigationViewContentGridBorderBrush"),
+            // The engine's defaults: a titled Button's text, links, Divider and border, a text field's background.
+            ("accentText", "AccentButtonForeground"),
+            ("link", "SystemControlHyperlinkTextBrush"),
+            ("separator", "DividerStrokeColorDefaultBrush"),
+            ("surface", "TextControlBackground")
+        };
+
         private void UpdateTheme()
         {
+            var theme = _theme ?? Theme.Current;
             var family = GetTextFont();
 
-            _presenter.Theme(ActualTheme == ElementTheme.Dark, _root.GetColors(),
+            _root.Background = theme.TryGetBrush("SettingsPageBackground", ActualTheme, out Brush background) ? background : null;
+
+            _presenter.Theme(ActualTheme == ElementTheme.Dark, GetColors(theme),
             [
                 new("body", family, 14),
                 new("subtitle", family, 14, 600),
@@ -261,6 +301,32 @@ namespace Telegram.Views
                 new("icon", "Telegram", 25),
                 new("iconSmall", "Telegram", 16)
             ]);
+        }
+
+        private LoomThemeColor[] GetColors(Theme theme)
+        {
+            var colors = new List<LoomThemeColor>(_colors.Length);
+
+            foreach (var (name, key) in _colors)
+            {
+                if (!theme.TryGetBrush(key, ActualTheme, out Brush brush))
+                {
+                    continue;
+                }
+
+                // An acrylic brush is drawn as its fallback color, as XAML draws it with transparency off: Loom has no materials yet.
+                if (brush is XamlCompositionBrushBase composition)
+                {
+                    var color = composition.FallbackColor;
+                    colors.Add((name, ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B));
+                }
+                else
+                {
+                    colors.Add(LoomThemeColor.From(name, brush));
+                }
+            }
+
+            return colors.ToArray();
         }
 
         // XAML names a font in a file by its path, and the page by its name alone. Without a font of
