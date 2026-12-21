@@ -458,6 +458,10 @@ namespace Telegram
             {
                 return new SettingsProxyPage();
             }
+            else if (type == typeof(SettingsBackgroundsPage))
+            {
+                return new SettingsBackgroundsPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -589,7 +593,6 @@ namespace Telegram
                 SettingsThemePage => session.Resolve<SettingsThemeViewModel>(),
                 //
                 SettingsAppearancePage => session.Resolve<SettingsAppearanceViewModel>(),
-                SettingsBackgroundsPage => session.Resolve<SettingsBackgroundsViewModel>(),
                 SettingsNetworkPage => session.Resolve<SettingsNetworkViewModel>(),
                 SettingsNightModePage => session.Resolve<SettingsNightModeViewModel>(),
                 SettingsProxyPopup => session.Resolve<SettingsProxyViewModel>(),

@@ -1,0 +1,32 @@
+title "ChatBackground"
+meta structuralAnimation = 0.167
+
+type Wallpaper { id: int, selected: bool }
+
+state wallpapers: [Wallpaper] = []
+state grid = ["width": 0, "height": 0]
+
+ScrollView {
+    SettingsPage {
+        Section {
+            SettingsButton(title: l10n("SelectFromGallery"), icon: "Image", chevron: false).onTap { emit("changeToLocal") }
+            SettingsButton(title: l10n("SetColor"), icon: "Color", chevron: false).onTap { emit("changeToColor") }
+        }
+        LazyGrid(columns: grid.width >= 792 ? 5 : grid.width >= 592 ? 4 : 3, spacing: 8) {
+            for wallpaper in wallpapers key wallpaper.id {
+                ZStack {
+                    Media("wallpaper:given:\(wallpaper.id)").fillWidth().fillHeight()
+                    if wallpaper.selected {
+                        HStack { Image("Checkmark").foreground("#ffffff").frame(width: 20, height: 20) }.frame(width: 36, height: 36).background(.service).cornerRadius(18)
+                    }
+                }.frame(width: 100%).aspect(9 / 16).cornerRadius(4).clip()
+                    .onTap { emit("change", wallpaper.id) }
+                    .onMenu { emit("menu", wallpaper.id, rootX, rootY) }
+                    .accessibilityLabel(l10n("ChatBackground"))
+            }
+        }.fillWidth().geometry($grid)
+        Section(footer: "ResetChatBackgroundsInfo") {
+            SettingsButton(title: l10n("ResetChatBackgrounds"), tint: .danger, chevron: false).onTap { emit("reset") }
+        }
+    }
+}
