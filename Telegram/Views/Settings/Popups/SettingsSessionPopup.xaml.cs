@@ -9,10 +9,10 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Controls;
-using Telegram.Controls.Cells;
 using Telegram.Converters;
 using Telegram.Streams;
 using Telegram.Td.Api;
+using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Media;
 
@@ -24,7 +24,7 @@ namespace Telegram.Views.Settings.Popups
         {
             InitializeComponent();
 
-            var icon = SessionCell.IconForSession(session);
+            var icon = IconForSession(session);
 
             IconBackground.Background = new SolidColorBrush(icon.Background);
 
@@ -92,6 +92,30 @@ namespace Telegram.Views.Settings.Popups
         private void AcceptSecretChatsPanel_Click(object sender, RoutedEventArgs e)
         {
             AcceptSecretChats.IsChecked = AcceptSecretChats.IsChecked != true;
+        }
+
+        public static (string Glyph, Color Background, string Animation) IconForSession(Session session)
+        {
+            return session.DeviceType switch
+            {
+                SessionDeviceTypeXbox => ("", Color.FromArgb(0xff, 0x35, 0xc7, 0x59), null),
+                SessionDeviceTypeChrome => ("\uE96D", Color.FromArgb(0xFF, 0x35, 0xC7, 0x59), "Chrome"),
+                SessionDeviceTypeBrave => ("", Color.FromArgb(0xFF, 0xFF, 0x95, 0x00), null),
+                SessionDeviceTypeVivaldi => ("", Color.FromArgb(0xFF, 0xFF, 0x3C, 0x30), null),
+                SessionDeviceTypeSafari => ("\uE974", Color.FromArgb(0xFF, 0x00, 0x79, 0xFF), "Safari"),
+                SessionDeviceTypeApple => ("\uE974", Color.FromArgb(0xFF, 0x00, 0x79, 0xFF), "Safari"),
+                SessionDeviceTypeFirefox => ("\uE96F", Color.FromArgb(0xFF, 0xFF, 0x95, 0x00), "Firefox"),
+                SessionDeviceTypeOpera => ("", Color.FromArgb(0xFF, 0xFF, 0x3C, 0x30), null),
+                SessionDeviceTypeAndroid => ("\uE96C", Color.FromArgb(0xFF, 0x35, 0xC7, 0x59), "Android"),
+                SessionDeviceTypeIphone => ("\uE971", Color.FromArgb(0xFF, 0x00, 0x79, 0xFF), "Iphone"),
+                SessionDeviceTypeIpad => ("\uE970", Color.FromArgb(0xFF, 0x00, 0x79, 0xFF), "Ipad"),
+                SessionDeviceTypeMac => ("\uE973", Color.FromArgb(0xFF, 0x00, 0x79, 0xFF), "Mac"),
+                SessionDeviceTypeUbuntu => ("\uE976", Color.FromArgb(0xFF, 0xFF, 0x95, 0x00), "Ubuntu"),
+                SessionDeviceTypeLinux => ("\uE972", Color.FromArgb(0xFF, 0x8E, 0x8E, 0x93), "Linux"),
+                SessionDeviceTypeWindows => ("\uE977", Color.FromArgb(0xFF, 0x00, 0x79, 0xFF), "Windows"),
+                SessionDeviceTypeEdge => ("\uE96E", Color.FromArgb(0xFF, 0x00, 0x79, 0xFF), "Edge"),
+                _ => ("", Color.FromArgb(0xFF, 0x8E, 0x8E, 0x93), null)
+            };
         }
     }
 }

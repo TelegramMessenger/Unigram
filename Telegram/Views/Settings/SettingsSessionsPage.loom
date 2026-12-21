@@ -1,0 +1,67 @@
+title "SessionsTitle"
+meta structuralAnimation = 0.167
+
+type Device { id: int, name: string, app: string, place: string, glyph: string, color: string }
+
+state current: [Device] = []
+state pending: [Device] = []
+state others: [Device] = []
+state sessionTtlTitles: [string] = []
+state sessionTtl = 0
+
+component DeviceCell(name, app, place, glyph, color) {
+    HStack(alignment: .top, spacing: 0) {
+        ZStack {
+            if glyph != "" { Image(glyph).foreground("#ffffff").frame(width: 30, height: 30) }
+        }.frame(width: 36, height: 36).background(color).cornerRadius(18).margin(trailing: 10)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).fontWeight(.semibold).lineLimit(1)
+            Text(app).lineLimit(1)
+            Text(place).color(.secondary).lineLimit(1)
+        }.fillWidth()
+    }.padding(leading: 12, top: 8, trailing: 12, bottom: 12).fillWidth()
+}
+
+ScrollView {
+    SettingsPage {
+        VStack(alignment: .leading, spacing: 0) {
+            Text { Span(l10n("CurrentSession") + " • "); Span(l10n("Rename")).link("rename") }.font(.subtitle).padding(bottom: 8).onLink { emit("rename") }
+            VStack(spacing: 3) {
+                List {
+                    for device in current key device.id {
+                        SettingsRow { DeviceCell(name: device.name, app: device.app, place: device.place, glyph: device.glyph, color: device.color) }.onTap { emit("terminate", device.id) }
+                    }
+                }
+                if count(pending) + count(others) > 0 {
+                    SettingsButton(title: l10n("TerminateAllSessions"), icon: "HandRight", tint: .danger, chevron: false).onTap { emit("terminateOthers") }
+                }
+            }.fillWidth()
+            if count(pending) + count(others) > 0 {
+                Text(l10n("ClearOtherSessionsHelp")).font(.caption).color(.secondary).padding(top: 8)
+            }
+        }.padding(top: 16)
+        if count(pending) > 0 {
+            Section(header: "LoginAttempts", footer: "LoginAttemptsInfo") {
+                List(spacing: 3) {
+                    for device in pending key device.id {
+                        SettingsRow { DeviceCell(name: device.name, app: device.app, place: device.place, glyph: device.glyph, color: device.color) }.onTap { emit("terminate", device.id) }
+                    }
+                }
+            }
+        }
+        if count(others) > 0 {
+            Section(header: "OtherSessions", footer: "SessionsListInfo") {
+                List(spacing: 3) {
+                    for device in others key device.id {
+                        SettingsRow { DeviceCell(name: device.name, app: device.app, place: device.place, glyph: device.glyph, color: device.color) }.onTap { emit("terminate", device.id) }
+                    }
+                }
+            }
+        }
+        if count(pending) + count(others) > 0 {
+            Section(header: "TerminateOldSessionHeader") {
+                SettingsComboBox(title: l10n("IfInactiveFor"), titles: sessionTtlTitles, chosen: $sessionTtl)
+            }
+        }
+    }
+}
