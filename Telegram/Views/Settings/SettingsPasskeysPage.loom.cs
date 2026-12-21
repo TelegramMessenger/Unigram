@@ -68,8 +68,8 @@ namespace Telegram.Views.Settings
             row.Id = passkey.Id;
             row.Name = passkey.Name.Length > 0 ? passkey.Name : Strings.PasskeyUnknown;
             row.Date = passkey.LastUsageDate != 0
-                ? string.Format(Strings.PasskeyLastUsedOn, Formatter.DateAt(passkey.LastUsageDate))
-                : string.Format(Strings.PasskeyCreatedOn, Formatter.DateAt(passkey.AdditionDate));
+                ? string.Format(Strings.PasskeyLastUsedOn, Converters.Formatter.DateAt(passkey.LastUsageDate))
+                : string.Format(Strings.PasskeyCreatedOn, Converters.Formatter.DateAt(passkey.AdditionDate));
             row.Emoji = passkey.SoftwareIconCustomEmojiId;
         }
 
