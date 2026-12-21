@@ -5,22 +5,39 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+using Loom;
 using System;
-using System.Runtime.CompilerServices;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Telegram.Common;
+using Telegram.Controls;
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
+using Telegram.Views.Host;
 using Windows.Foundation.Metadata;
+using Windows.System;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
-    public partial class SettingsPowerSavingViewModel : ViewModelBase
+    public sealed partial class SettingsPowerSavingPage : LoomHostedPage
     {
-        public SettingsPowerSavingViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+        public SettingsPowerSavingPage()
+        {
+            NavigationMode = HostedNavigationMode.Root;
+            Transition = PageTransition.Entrance;
+            Title = Strings.PowerUsage;
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsPowerSavingView>();
+    }
+
+    [LoomPage("SettingsPowerSavingPage.loom")]
+    public sealed partial class SettingsPowerSavingView : LoomPageBase
+    {
+        public SettingsPowerSavingView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
         }
@@ -76,34 +93,18 @@ namespace Telegram.ViewModels.Settings
 
         private void OnAnimationsEnabledChanged(UISettings sender, UISettingsAnimationsEnabledChangedEventArgs args)
         {
-            BeginOnUIThread(() =>
-            {
-                RaisePropertyChanged(nameof(AreAnimationsEnabled));
-            });
+            BeginOnUIThread(RaiseAnimationsEnabled);
         }
 
         private void OnWindowActivated(object sender, WindowActivatedEventArgs e)
         {
-            RaisePropertyChanged(nameof(AreAnimationsEnabled));
+            RaiseAnimationsEnabled();
         }
 
-        #region Stickers
-
-        public bool? AutoPlayStickersAll
+        private void RaiseAnimationsEnabled()
         {
-            get => PowerSavingPolicy.AutoPlayStickers && PowerSavingPolicy.AutoPlayStickersInChats ? true : PowerSavingPolicy.AutoPlayStickers || PowerSavingPolicy.AutoPlayStickersInChats ? null : false;
-            set
-            {
-                if (PowerSavingPolicy.Status == PowerSavingStatus.On || value == null)
-                {
-                    return;
-                }
-
-                PowerSavingPolicy.AutoPlayStickers = PowerSavingPolicy.AutoPlayStickersInChats = value ?? false;
-                RaiseStickersPropertyChanged();
-                RaisePropertyChanged(nameof(AutoPlayStickers));
-                RaisePropertyChanged(nameof(AutoPlayStickersInChats));
-            }
+            RaisePropertyChanged(nameof(AreAnimationsEnabled));
+            RaisePropertyChanged(nameof(AnimationsFooter));
         }
 
         public bool AutoPlayStickers
@@ -117,8 +118,7 @@ namespace Telegram.ViewModels.Settings
                 }
 
                 PowerSavingPolicy.AutoPlayStickers = value;
-                RaiseStickersPropertyChanged();
-                RaisePropertyChanged(nameof(AutoPlayStickersAll));
+                RaisePropertyChanged();
             }
         }
 
@@ -133,49 +133,7 @@ namespace Telegram.ViewModels.Settings
                 }
 
                 PowerSavingPolicy.AutoPlayStickersInChats = value;
-                RaiseStickersPropertyChanged();
-                RaisePropertyChanged(nameof(AutoPlayStickersAll));
-            }
-        }
-
-        public string AutoPlayStickersCount
-        {
-            get
-            {
-                var count = 0;
-                if (AutoPlayStickers)
-                    count++;
-                if (AutoPlayStickersInChats)
-                    count++;
-
-                return $"{count}/2";
-            }
-        }
-
-        private void RaiseStickersPropertyChanged([CallerMemberName] string propertyName = null)
-        {
-            RaisePropertyChanged(propertyName);
-            RaisePropertyChanged(nameof(AutoPlayStickersCount));
-        }
-
-        #endregion
-
-        #region Emoji
-
-        public bool? AutoPlayEmojiAll
-        {
-            get => PowerSavingPolicy.AutoPlayEmoji && PowerSavingPolicy.AutoPlayEmojiInChats ? true : PowerSavingPolicy.AutoPlayEmoji || PowerSavingPolicy.AutoPlayEmojiInChats ? null : false;
-            set
-            {
-                if (PowerSavingPolicy.Status == PowerSavingStatus.On || value == null)
-                {
-                    return;
-                }
-
-                PowerSavingPolicy.AutoPlayEmoji = PowerSavingPolicy.AutoPlayEmojiInChats = value ?? false;
-                RaiseEmojiPropertyChanged();
-                RaisePropertyChanged(nameof(AutoPlayEmoji));
-                RaisePropertyChanged(nameof(AutoPlayEmojiInChats));
+                RaisePropertyChanged();
             }
         }
 
@@ -190,8 +148,7 @@ namespace Telegram.ViewModels.Settings
                 }
 
                 PowerSavingPolicy.AutoPlayEmoji = value;
-                RaiseEmojiPropertyChanged();
-                RaisePropertyChanged(nameof(AutoPlayEmojiAll));
+                RaisePropertyChanged();
             }
         }
 
@@ -206,32 +163,9 @@ namespace Telegram.ViewModels.Settings
                 }
 
                 PowerSavingPolicy.AutoPlayEmojiInChats = value;
-                RaiseEmojiPropertyChanged();
-                RaisePropertyChanged(nameof(AutoPlayEmojiAll));
+                RaisePropertyChanged();
             }
         }
-
-        public string AutoPlayEmojiCount
-        {
-            get
-            {
-                var count = 0;
-                if (AutoPlayEmoji)
-                    count++;
-                if (AutoPlayEmojiInChats)
-                    count++;
-
-                return $"{count}/2";
-            }
-        }
-
-        private void RaiseEmojiPropertyChanged([CallerMemberName] string propertyName = null)
-        {
-            RaisePropertyChanged(propertyName);
-            RaisePropertyChanged(nameof(AutoPlayEmojiCount));
-        }
-
-        #endregion
 
         public bool AutoPlayAnimations
         {
@@ -286,6 +220,15 @@ namespace Telegram.ViewModels.Settings
         public bool AreAnimationsEnabled
         {
             get => BootStrapper.Current.UISettings.AnimationsEnabled;
+        }
+
+        private IReadOnlyList<LoomSpan> AnimationsFooter => AreAnimationsEnabled
+            ? LoomMarkdown.Spans(Strings.LiteOptionsAnimationEffectsInfo)
+            : LoomMarkdown.Spans(Strings.LiteOptionsAnimationEffectsDisabled, "openVisualEffects");
+
+        private async void OpenVisualEffects()
+        {
+            await Launcher.LaunchUriAsync(new Uri("ms-settings://easeofaccess-visualeffects"));
         }
 
         public bool AreSmoothTransitionsEnabled

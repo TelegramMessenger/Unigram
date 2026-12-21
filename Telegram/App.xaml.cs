@@ -439,6 +439,10 @@ namespace Telegram
             {
                 return new SettingsDataAndStoragePage();
             }
+            else if (type == typeof(SettingsPowerSavingPage))
+            {
+                return new SettingsPowerSavingPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -583,7 +587,6 @@ namespace Telegram
                 SettingsStoragePage => session.Resolve<SettingsStorageViewModel>(),
                 SettingsProfilePage settingsProfilePage => session.Resolve<SettingsProfileViewModel, IUserDelegate>(settingsProfilePage),
                 SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),
-                SettingsPowerSavingPage => session.Resolve<SettingsPowerSavingViewModel>(),
 
                 BusinessPage => session.Resolve<BusinessViewModel>(),
                 BusinessLocationPage => session.Resolve<BusinessLocationViewModel>(),

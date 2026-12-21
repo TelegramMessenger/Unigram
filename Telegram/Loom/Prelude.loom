@@ -20,24 +20,30 @@ component SettingsRow(enabled = true, squareBottom = false) {
     HStack(spacing: 0) { content }.padding(1).fillWidth().frame(minHeight: 48).background(.card).hoverColor(.cardOver).pressColor(.cardPressed).cornerRadius(4).cornerRadius(bottomLeading: squareBottom ? 0 : 4, bottomTrailing: squareBottom ? 0 : 4).border(.cardLine, width: 1, background: .inner).hoverBorder(.cardLineOver).pressBorder(.cardLinePressed).colorAnimation(duration: 0.083).disabled(!enabled)
 }
 
-component SettingsText(title, description = "", tint = .text, enabled = true) {
+component SettingsText(title, description = "", tint = .text, enabled = true, count = "") {
     VStack(alignment: .leading, spacing: 2) {
-        Text(title).color(enabled ? tint : .disabled)
+        if count != "" {
+            Text { Span(title + " "); Span(count).fontWeight(.semibold) }.color(enabled ? tint : .disabled)
+        } else {
+            Text(title).color(enabled ? tint : .disabled)
+        }
         if description != "" { Text(description).font(.caption).color(enabled ? .secondary : .disabled) }
     }.padding(top: 11, bottom: 12, trailing: 12)
 }
 
-component SettingsButton(title, icon = "", description = "", badge = "", badgeSpans = [], premium = false, tint = .text, chevron = true, chevronIcon = "ChevronRight16", enabled = true, squareBottom = false) {
+component SettingsIcon(icon, tint = .text, enabled = true) {
+    if icon != "" {
+        HStack { Image(icon).foreground(enabled ? tint : .disabled).frame(width: 24, height: 24) }.padding(leading: 16, trailing: 18)
+    } else {
+        Rect().frame(width: 16, height: 1)
+    }
+}
+
+component SettingsButton(title, icon = "", description = "", count = "", badge = "", badgeSpans = [], premium = false, tint = .text, chevron = true, chevronIcon = "ChevronRight16", enabled = true, squareBottom = false) {
     SettingsRow(enabled: enabled, squareBottom: squareBottom) {
         HStack(spacing: 0) {
-            slot leading {
-                if icon != "" {
-                    HStack { Image(icon).foreground(enabled ? tint : .disabled).frame(width: 24, height: 24) }.padding(leading: 16, trailing: 18)
-                } else {
-                    Rect().frame(width: 16, height: 1)
-                }
-            }
-            SettingsText(title: title, description: description, tint: tint, enabled: enabled)
+            slot leading { SettingsIcon(icon: icon, tint: tint, enabled: enabled) }
+            SettingsText(title: title, description: description, tint: tint, enabled: enabled, count: count)
             if premium { Image("Premium16").foreground(.accent).margin(leading: -8, trailing: 12) }
             Spacer()
             slot trailing {
@@ -51,9 +57,13 @@ component SettingsButton(title, icon = "", description = "", badge = "", badgeSp
     }
 }
 
-component SettingsExpander(title, expanded, icon = "", description = "", badge = "", enabled = true, inset = true) {
+component SettingsExpander(title, expanded, icon = "", description = "", count = "", badge = "", enabled = true, inset = true) {
     VStack(spacing: 0) {
-        SettingsButton(title: title, icon: icon, description: description, badge: badge, chevronIcon: expanded ? "ChevronUp16" : "ChevronDown16", enabled: enabled, squareBottom: expanded).onTap { withAnimation(0.167) { expanded = !expanded } }
+        SettingsButton(title: title, icon: icon, description: description, count: count, badge: badge, chevronIcon: expanded ? "ChevronUp16" : "ChevronDown16", enabled: enabled, squareBottom: expanded) {
+            slot leading {
+                slot leading { SettingsIcon(icon: icon, enabled: enabled) }
+            }
+        }.onTap { withAnimation(0.167) { expanded = !expanded } }
         VStack(spacing: 0) {
             if expanded {
                 VStack(alignment: .leading, spacing: 0) { content }.padding(leading: inset ? 17 : 1, trailing: 1, bottom: 1).fillWidth().background(inset ? .card : .clear).disabled(!enabled).border(.cardLine, leading: 1, trailing: 1, bottom: 1).cornerRadius(topLeading: 0, topTrailing: 0, bottomLeading: 4, bottomTrailing: 4).clip().transition("slideTopFade@44/0.167/easeOut|slideTopFade@44/0.167/easeOut")
