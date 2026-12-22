@@ -9,9 +9,11 @@ using System;
 using System.Collections;
 using System.Threading.Tasks;
 using Telegram.Common;
+using Telegram.Navigation;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Input;
 
 namespace Telegram.Controls
 {
@@ -153,6 +155,40 @@ namespace Telegram.Controls
                 else
                 {
                     e.AcceptedOperation = DataPackageOperation.None;
+                }
+            }
+        }
+
+        // The list only knows the orientation of the framework's own panels, and takes any other for a
+        // vertical one: over a TopNavViewPanel it moves with Up and Down, and ignores Left and Right.
+        protected override void OnKeyDown(KeyRoutedEventArgs e)
+        {
+            if (e.Key is VirtualKey.Left or VirtualKey.Right
+                && ItemsPanelRoot is TopNavViewPanel
+                && e.OriginalSource is TopNavViewItem container
+                && WindowContext.KeyModifiers() == VirtualKeyModifiers.None)
+            {
+                var forward = (e.Key == VirtualKey.Right) == (FlowDirection == FlowDirection.LeftToRight);
+                MoveFocus(IndexFromContainer(container), forward ? 1 : -1);
+
+                e.Handled = true;
+            }
+
+            base.OnKeyDown(e);
+        }
+
+        private void MoveFocus(int index, int delta)
+        {
+            if (index == -1)
+            {
+                return;
+            }
+
+            for (int i = index + delta; i >= 0 && i < Items.Count; i += delta)
+            {
+                if (ContainerFromIndex(i) is Control control && control.Focus(FocusState.Keyboard))
+                {
+                    return;
                 }
             }
         }
