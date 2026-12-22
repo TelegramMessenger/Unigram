@@ -70,7 +70,7 @@ namespace Telegram.Views.Settings
             _type = AppSettings.EnabledProxyId;
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             BridgeApplicationContext.LoopbackExempt(true);
 
@@ -280,7 +280,7 @@ namespace Telegram.Views.Settings
             }
         }
 
-        private ProxyViewModel Find(long id)
+        private ProxyViewModel? Find(long id)
         {
             foreach (var connection in _connections)
             {
@@ -500,7 +500,7 @@ namespace Telegram.Views.Settings
                 }
             }
 
-            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
+            flyout.ShowAt(Presenter!.Element, new Point((float)x, (float)y));
         }
 
         private async void Edit(ProxyViewModel connection)
@@ -673,7 +673,7 @@ namespace Telegram.ViewModels.Settings
             Items = new RangeObservableCollection<ProxyViewModel>();
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             BridgeApplicationContext.LoopbackExempt(true);
 
@@ -1008,7 +1008,7 @@ namespace Telegram.ViewModels.Settings
         }
 
         public double Seconds { get; set; }
-        public Error Error { get; set; }
+        public Error? Error { get; set; }
     }
 
     public interface ConnectionStatus

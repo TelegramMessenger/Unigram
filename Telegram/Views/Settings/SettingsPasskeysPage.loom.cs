@@ -58,7 +58,7 @@ namespace Telegram.Views.Settings
             _items.CollectionChanged += OnCollectionChanged;
         }
 
-        private void OnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             RaisePropertyChanged(nameof(CanAdd));
         }
@@ -103,7 +103,7 @@ namespace Telegram.Views.Settings
         }
 
         // The view lives as long as its page, which comes back to it from the pages it opens.
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             if (_loaded)
             {
@@ -182,7 +182,7 @@ namespace Telegram.Views.Settings
 
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(Delete, passkey, Strings.Delete, Icons.Delete, destructive: true);
-            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
+            flyout.ShowAt(Presenter!.Element, new Point((float)x, (float)y));
         }
 
         private async void Delete(Passkey passkey)
@@ -195,7 +195,7 @@ namespace Telegram.Views.Settings
             }
         }
 
-        private Passkey PasskeyOf(string id)
+        private Passkey? PasskeyOf(string id)
         {
             foreach (var passkey in _items)
             {

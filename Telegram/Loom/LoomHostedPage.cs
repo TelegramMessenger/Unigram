@@ -5,6 +5,8 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
 using Loom;
 using System;
 using System.Collections.Generic;
@@ -29,11 +31,11 @@ namespace Telegram.Views
     // the navigation frame cannot activate it in a release build.
     public abstract partial class LoomHostedPage : HostedPage, IActivablePage
     {
-        private static string _emojiFont;
+        private static string? _emojiFont;
 
         private readonly LoomPresenter _presenter = new();
         private readonly Grid _root = new();
-        private Theme _theme;
+        private Theme? _theme;
         private double _position;
 
         protected LoomHostedPage()
@@ -48,12 +50,12 @@ namespace Telegram.Views
         // it as the DataContext, as it keeps a view model.
         protected abstract LoomView CreateView(ISession session);
 
-        private StickyHeader _header;
+        private StickyHeader? _header;
 
         // The back button and an action over a page that draws its own collapsing title, with
         // ShowHeader off. They follow the header's Progress, which the page sets through Collapse:
         // the header itself is never in the tree, since the title is the page's.
-        protected void UseStickyChrome(object action = null)
+        protected void UseStickyChrome(object? action = null)
         {
             _header = new StickyHeader();
             _root.Children.Add(new StickyHeaderChrome
@@ -63,7 +65,7 @@ namespace Telegram.Views
             });
         }
 
-        private Button _action;
+        private Button? _action;
 
         // The accent button in the page's header, Done or Save, hidden until ShowAction. Call it from
         // the constructor: the header takes Action when the page is navigated to, and never again.
@@ -163,7 +165,7 @@ namespace Telegram.Views
             return _presenter.Scroll;
         }
 
-        public override HostedPagePositionBase GetPosition()
+        public override HostedPagePositionBase? GetPosition()
         {
             var position = _presenter.ScrollPosition;
             return position > 0 ? new HostedPageScrollViewerPosition(position) : null;
@@ -245,7 +247,7 @@ namespace Telegram.Views
             UpdateTheme();
         }
 
-        private void OnThemeUpdated(object sender, EventArgs e)
+        private void OnThemeUpdated(object? sender, EventArgs e)
         {
             UpdateTheme();
         }

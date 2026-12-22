@@ -41,7 +41,7 @@ namespace Telegram.Views.Settings
         private readonly Func<bool>? _premium;
 
         // A null setting is new chats, which have settings of their own rather than rules.
-        public SettingsPrivacyRule(int id, string title, string glyph, UserPrivacySetting setting, Type page, Func<bool>? premium = null)
+        public SettingsPrivacyRule(int id, string title, string glyph, UserPrivacySetting? setting, Type page, Func<bool>? premium = null)
         {
             Id = id;
             Title = title;
@@ -64,7 +64,7 @@ namespace Telegram.Views.Settings
         // Shown only while Premium is available.
         public bool IsPremiumOnly => _premium != null;
 
-        public UserPrivacySetting Setting { get; }
+        public UserPrivacySetting? Setting { get; }
 
         public Type Page { get; }
     }
@@ -138,7 +138,7 @@ namespace Telegram.Views.Settings
             _basicRules = basic.ToArray();
         }
 
-        protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             ClientService.Send(new GetAccountTtl(), result =>
             {
@@ -319,7 +319,7 @@ namespace Telegram.Views.Settings
         private bool _hasEmailAddress;
         private bool HasEmailAddress => _hasEmailAddress;
 
-        private FormattedText _emailAddress;
+        private FormattedText? _emailAddress;
         private IReadOnlyList<LoomSpan> EmailAddressPattern => _emailAddress == null
             ? Array.Empty<LoomSpan>()
             : LoomMarkdown.Spans(_emailAddress);

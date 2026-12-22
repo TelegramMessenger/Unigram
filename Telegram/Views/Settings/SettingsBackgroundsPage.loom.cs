@@ -59,7 +59,7 @@ namespace Telegram.Views.Settings
             Aggregator.Subscribe<UpdateDefaultBackground>(this, Handle);
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             if (parameter is long chatId)
             {
@@ -155,7 +155,7 @@ namespace Telegram.Views.Settings
             }
         }
 
-        private Background Find(long id)
+        private Background? Find(long id)
         {
             foreach (var background in _wallpapers)
             {
@@ -227,7 +227,7 @@ namespace Telegram.Views.Settings
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(Share, background, Strings.ShareFile, Icons.Share);
             flyout.CreateFlyoutItem(Delete, background, Strings.Delete, Icons.Delete, destructive: true);
-            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
+            flyout.ShowAt(Presenter!.Element, new Point((float)x, (float)y));
         }
 
         private async void Share(Background background)
@@ -289,7 +289,7 @@ namespace Telegram.ViewModels.Settings
             Aggregator.Subscribe<UpdateDefaultBackground>(this, Handle);
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState? state)
         {
             if (parameter is long chatId)
             {
@@ -346,8 +346,8 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
-        private Background _selectedItem;
-        public Background SelectedItem
+        private Background? _selectedItem;
+        public Background? SelectedItem
         {
             get => _selectedItem;
             set => Set(ref _selectedItem, value);

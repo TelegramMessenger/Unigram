@@ -44,8 +44,8 @@ namespace Telegram.Views.Settings
     {
         private readonly SettingsNotificationsScope[] _scopes;
 
-        private SettingsNotificationsPreview _preview;
-        private StackPanel _previewHost;
+        private SettingsNotificationsPreview? _preview;
+        private StackPanel? _previewHost;
         private double _previewHeight;
         private ulong _previewItem;
 
@@ -60,7 +60,7 @@ namespace Telegram.Views.Settings
             };
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             await Task.WhenAll(_scopes.Select(x => x.LoadAsync()));
             RaisePropertyChanged(nameof(IsPinnedEnabled));
@@ -289,7 +289,7 @@ namespace Telegram.Views.Settings
             EnsurePreview();
             _previewItem = item->Id;
 
-            return ToNative(_previewHost);
+            return ToNative(_previewHost!);
         }
 
         protected override void DropContent(ulong item)
@@ -310,7 +310,7 @@ namespace Telegram.Views.Settings
             }
 
             EnsurePreview();
-            _preview.Measure(new Size((float)what->MaxWidth, float.PositiveInfinity));
+            _preview!.Measure(new Size((float)what->MaxWidth, float.PositiveInfinity));
             _previewHeight = _preview.DesiredSize.Height;
 
             size = new LoomPoint { X = _preview.DesiredSize.Width, Y = _previewHeight };
@@ -364,7 +364,7 @@ namespace Telegram.Views.Settings
         }
 
         // The page hears the view model and not its items, and the counts arrive after it has opened.
-        private void OnScopeChanged(object sender, PropertyChangedEventArgs e)
+        private void OnScopeChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(SettingsNotificationsScope.ExceptionsCount))
             {
@@ -434,7 +434,7 @@ namespace Telegram.Views.Settings
             set => Set(ref _soundId, value);
         }
 
-        private string _soundTitle;
+        private string _soundTitle = string.Empty;
         public string SoundTitle
         {
             get => _soundTitle;

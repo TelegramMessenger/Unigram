@@ -5,6 +5,8 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -47,7 +49,7 @@ namespace Telegram.Views
             _aggregator = aggregator;
         }
 
-        public LoomHostedPage Host { get; private set; }
+        public LoomHostedPage? Host { get; private set; }
 
         LoomHostedPage ILoomHosted.Host
         {
@@ -63,9 +65,9 @@ namespace Telegram.Views
 
         #region Properties
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler? PropertyChanged;
 
-        public bool Set<TValue>(ref TValue storage, TValue value, [CallerMemberName] string propertyName = null)
+        public bool Set<TValue>(ref TValue storage, TValue value, [CallerMemberName] string? propertyName = null)
         {
             if (Equals(storage, value))
             {
@@ -79,7 +81,7 @@ namespace Telegram.Views
 
         // Updates the page's state of that name, and tells the XAML the page hosts as content. On the
         // UI thread only.
-        public void RaisePropertyChanged([CallerMemberName] string propertyName = null)
+        public void RaisePropertyChanged([CallerMemberName] string? propertyName = null)
         {
             Update(propertyName);
 
@@ -94,7 +96,7 @@ namespace Telegram.Views
 
         #region Navigation
 
-        public virtual Task NavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        public virtual Task NavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             if (this is IHandle)
             {
@@ -104,7 +106,7 @@ namespace Telegram.Views
             return OnNavigatedToAsync(parameter, mode, state);
         }
 
-        protected virtual Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected virtual Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             return Task.CompletedTask;
         }
@@ -157,13 +159,13 @@ namespace Telegram.Views
             set => Set(ref _isLoading, value);
         }
 
-        public XamlRoot XamlRoot => NavigationService?.XamlRoot ?? Host?.XamlRoot;
+        public XamlRoot? XamlRoot => NavigationService?.XamlRoot ?? Host?.XamlRoot;
 
-        public WindowContext Window => NavigationService?.Window;
+        public WindowContext? Window => NavigationService?.Window;
 
-        public INavigationService NavigationService { get; set; }
+        public INavigationService NavigationService { get; set; } = null!;
 
-        public IDispatcherContext Dispatcher { get; set; }
+        public IDispatcherContext? Dispatcher { get; set; }
 
         #region Popups
 
@@ -172,17 +174,17 @@ namespace Telegram.Views
             NavigationService.HidePopup(popupType);
         }
 
-        public Task<ModalPopupResult> ShowPopupAsync(ModalPopup popup, object parameter = null, ElementTheme requestedTheme = ElementTheme.Default)
+        public Task<ModalPopupResult> ShowPopupAsync(ModalPopup popup, object? parameter = null, ElementTheme requestedTheme = ElementTheme.Default)
         {
             return NavigationService.ShowPopupAsync(popup, parameter, requestedTheme);
         }
 
-        public void ShowPopup(ModalPopup popup, object parameter = null, ElementTheme requestedTheme = ElementTheme.Default)
+        public void ShowPopup(ModalPopup popup, object? parameter = null, ElementTheme requestedTheme = ElementTheme.Default)
         {
             _ = NavigationService.ShowPopupAsync(popup, parameter, requestedTheme);
         }
 
-        public Task<ModalPopupResult> ShowPopupAsync(string message, string title = null, string primary = null, string secondary = null, string tertiary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
+        public Task<ModalPopupResult> ShowPopupAsync(string message, string? title = null, string? primary = null, string? secondary = null, string? tertiary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
         {
             if (ModalPopup.IsAnyPopupOpen(XamlRoot))
             {
@@ -192,32 +194,32 @@ namespace Telegram.Views
             return MessagePopup.ShowAsync(XamlRoot, message, title, primary, secondary, tertiary, destructive, requestedTheme);
         }
 
-        public Task<ModalPopupResult> ShowPopupNestedAsync(string message, string title = null, string primary = null, string secondary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
+        public Task<ModalPopupResult> ShowPopupNestedAsync(string message, string? title = null, string? primary = null, string? secondary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
         {
             return MessagePopup.ShowNestedAsync(XamlRoot, message, title, primary, secondary, null, destructive, requestedTheme);
         }
 
-        public Task<ModalPopupResult> ShowPopupAsync(FormattedText message, string title = null, string primary = null, string secondary = null, string tertiary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
+        public Task<ModalPopupResult> ShowPopupAsync(FormattedText message, string? title = null, string? primary = null, string? secondary = null, string? tertiary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
         {
             return MessagePopup.ShowAsync(XamlRoot, message, title, primary, secondary, tertiary, destructive, requestedTheme);
         }
 
-        public void ShowPopup(string message, string title = null, string primary = null, string secondary = null, string tertiary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
+        public void ShowPopup(string message, string? title = null, string? primary = null, string? secondary = null, string? tertiary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
         {
             _ = MessagePopup.ShowAsync(XamlRoot, message, title, primary, secondary, tertiary, destructive, requestedTheme);
         }
 
-        public void ShowPopup(FormattedText message, string title = null, string primary = null, string secondary = null, string tertiary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
+        public void ShowPopup(FormattedText message, string? title = null, string? primary = null, string? secondary = null, string? tertiary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
         {
             _ = MessagePopup.ShowAsync(XamlRoot, message, title, primary, secondary, tertiary, destructive, requestedTheme);
         }
 
-        public Task<InputPopupResult> ShowInputAsync(InputPopupType type, string message, string title = null, string placeholderText = null, string primary = null, string secondary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
+        public Task<InputPopupResult> ShowInputAsync(InputPopupType type, string message, string? title = null, string? placeholderText = null, string? primary = null, string? secondary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
         {
             return InputPopup.ShowAsync(XamlRoot, type, message, title, placeholderText, primary, secondary, destructive, requestedTheme);
         }
 
-        public Task<InputPopupResult> ShowInputNestedAsync(InputPopupType type, string message, string title = null, string placeholderText = null, string primary = null, string secondary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
+        public Task<InputPopupResult> ShowInputNestedAsync(InputPopupType type, string message, string? title = null, string? placeholderText = null, string? primary = null, string? secondary = null, bool destructive = false, ElementTheme requestedTheme = ElementTheme.Default)
         {
             return InputPopup.ShowNestedAsync(XamlRoot, type, message, title, placeholderText, primary, secondary, destructive, requestedTheme);
         }

@@ -44,7 +44,7 @@ namespace Telegram.Views.Settings
         private readonly IncrementalCollection<MessageSender> _items;
         private readonly IReadOnlyList<LoomSpan> _info = LoomMarkdown.Spans(Strings.BlockedUsersInfo);
         private readonly IReadOnlyList<LoomSpan> _footer = LoomMarkdown.Spans(Strings.UnblockText);
-        private LoomPeers _peers;
+        private LoomPeers? _peers;
         private double _scrolled;
         private double _progress;
         private bool _loading;
@@ -181,7 +181,7 @@ namespace Telegram.Views.Settings
         {
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(Unblock, SenderOf(chatId, userId), Strings.Unblock, Icons.SubtractCircle);
-            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
+            flyout.ShowAt(Presenter!.Element, new Point((float)x, (float)y));
         }
 
         // The list holds the senders TDLib gave, so the one removed is found by its id, not by reference.
@@ -210,7 +210,7 @@ namespace Telegram.Views.Settings
 
         protected override void OnClosing()
         {
-            _peers.Dispose();
+            _peers?.Dispose();
             _peers = null;
         }
     }

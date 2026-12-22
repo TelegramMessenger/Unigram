@@ -49,7 +49,7 @@ namespace Telegram.Views.Settings
 
         private string _storageUsage = string.Empty;
         private string _networkUsage = string.Empty;
-        private DownloadFolder _downloadFolder;
+        private DownloadFolder? _downloadFolder;
         private readonly AutoDownloadOptions[] _autoDownloads;
 
         public SettingsDataAndStorageView(IClientService clientService, ISettingsService settingsService, IStorageService storageService, IEventAggregator aggregator)
@@ -64,7 +64,7 @@ namespace Telegram.Views.Settings
             };
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             ClientService.Send(new GetStorageStatisticsFast(), result =>
             {
@@ -413,7 +413,7 @@ namespace Telegram.Views.Settings
 
         private string DownloadFolder => _downloadFolder?.DisplayPath ?? string.Empty;
 
-        private void SetDownloadFolder(DownloadFolder folder)
+        private void SetDownloadFolder(DownloadFolder? folder)
         {
             _downloadFolder = folder;
             RaisePropertyChanged(nameof(DownloadFolder));

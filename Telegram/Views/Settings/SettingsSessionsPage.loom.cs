@@ -69,7 +69,7 @@ namespace Telegram.Views.Settings
         {
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             var response = await ClientService.SendAsync(new GetActiveSessions());
             if (response is not Sessions sessions)
@@ -237,7 +237,7 @@ namespace Telegram.Views.Settings
             }
         }
 
-        private static Session Find(ObservableCollection<Session> sessions, long id)
+        private static Session? Find(ObservableCollection<Session> sessions, long id)
         {
             foreach (var session in sessions)
             {

@@ -50,7 +50,7 @@ namespace Telegram.Views.Settings
         private readonly List<LanguagePackInfo> _languages = new();
         private readonly DiffObservableCollection<LanguagePackInfo> _items;
 
-        private LanguagePackInfo _selectedItem;
+        private LanguagePackInfo? _selectedItem;
         private string _query = string.Empty;
         private bool _loadingLanguages = true;
 
@@ -61,7 +61,7 @@ namespace Telegram.Views.Settings
             _items = new DiffObservableCollection<LanguagePackInfo>(this);
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             var response = await ClientService.SendAsync(new GetLocalizationTargetInfo(false));
             if (response is LocalizationTargetInfo pack)
@@ -260,7 +260,7 @@ namespace Telegram.Views.Settings
 
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(Delete, info, Strings.Delete, Icons.Delete, destructive: true);
-            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
+            flyout.ShowAt(Presenter!.Element, new Point((float)x, (float)y));
         }
 
         private async void Delete(LanguagePackInfo info)
@@ -289,7 +289,7 @@ namespace Telegram.Views.Settings
 
         #endregion
 
-        private LanguagePackInfo LanguageOf(string id)
+        private LanguagePackInfo? LanguageOf(string id)
         {
             foreach (var language in _languages)
             {

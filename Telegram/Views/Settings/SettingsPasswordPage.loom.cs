@@ -39,8 +39,8 @@ namespace Telegram.Views.Settings
         // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
         private const double TitleRest = 136;
 
-        private PasswordState _passwordState;
-        private string _password;
+        private PasswordState? _passwordState;
+        private string _password = string.Empty;
 
         private double _scrolled;
         private double _progress;
@@ -50,7 +50,7 @@ namespace Telegram.Views.Settings
         {
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             if (parameter is string password)
             {

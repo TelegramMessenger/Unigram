@@ -42,9 +42,9 @@ namespace Telegram.Views.Settings
     [LoomPage("SettingsNotificationsExceptionsPage.loom")]
     public sealed partial class SettingsNotificationsExceptionsView : LoomPageBase, ILoomRows
     {
-        private SettingsNotificationsScope _scope;
-        private IncrementalCollection<Chat> _items;
-        private LoomPeers _peers;
+        private SettingsNotificationsScope _scope = null!;
+        private IncrementalCollection<Chat> _items = null!;
+        private LoomPeers? _peers;
 
         public SettingsNotificationsExceptionsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
@@ -52,7 +52,7 @@ namespace Telegram.Views.Settings
         }
 
         // Before the host opens the page, which reads the scope's title and rows.
-        protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             if (parameter is SettingsNotificationsExceptionsScope scope)
             {
@@ -70,7 +70,7 @@ namespace Telegram.Views.Settings
             return _scope?.LoadAsync() ?? Task.CompletedTask;
         }
 
-        public string Title => _scope?.Title;
+        public string Title => _scope?.Title ?? string.Empty;
 
         private bool Alert => _scope.Alert;
 
@@ -127,7 +127,7 @@ namespace Telegram.Views.Settings
 
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(Remove, chat, Strings.Delete, Icons.Delete, destructive: true);
-            flyout.ShowAt(Presenter.Element, new Point((float)x, (float)y));
+            flyout.ShowAt(Presenter!.Element, new Point((float)x, (float)y));
         }
 
         // Made on every open, since closing disposes it.
@@ -149,7 +149,7 @@ namespace Telegram.Views.Settings
             Aggregator.Unsubscribe(this);
 
             // Not cleared: an update already on its way from TDLib's thread reaches it, and a disposed one ignores it.
-            _peers.Dispose();
+            _peers?.Dispose();
         }
 
         // What an exception changes, as its row says it.
@@ -188,7 +188,7 @@ namespace Telegram.Views.Settings
         }
 
         // Null when the scope was muted, which turning it on takes no choice for.
-        private MenuFlyout CreateAlertMenu()
+        private MenuFlyout? CreateAlertMenu()
         {
             if (!_scope.Alert)
             {
@@ -295,7 +295,7 @@ namespace Telegram.Views.Settings
                 _scope = scope;
             }
 
-            public IncrementalCollection<Chat> Items { get; set; }
+            public IncrementalCollection<Chat> Items { get; set; } = null!;
 
             public async Task<IncrementalLoadResult> LoadMoreItemsAsync(uint count)
             {
@@ -323,10 +323,10 @@ namespace Telegram.Views.Settings
         // From TDLib's thread.
         private void Handle(UpdateChatNotificationSettings update)
         {
-            _peers.Refresh(update.ChatId);
+            _peers?.Refresh(update.ChatId);
         }
 
-        private void OnScopeChanged(object sender, PropertyChangedEventArgs e)
+        private void OnScopeChanged(object? sender, PropertyChangedEventArgs e)
         {
             switch (e.PropertyName)
             {

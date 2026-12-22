@@ -39,6 +39,9 @@ namespace Telegram.Views.Settings
     [LoomPage("SettingsPowerSavingPage.loom")]
     public sealed partial class SettingsPowerSavingView : LoomPageBase
     {
+        // Kept because NavigationService no longer has it once the window has closed.
+        private WindowContext? _window;
+
         public SettingsPowerSavingView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
@@ -54,7 +57,7 @@ namespace Telegram.Views.Settings
             set => PowerSavingPolicy.Mode = value ? PowerSavingMode.Auto : PowerSavingMode.Off;
         }
 
-        protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             PowerSavingPolicy.Changed += OnPowerSavingPolicyChanged;
 
@@ -64,7 +67,12 @@ namespace Telegram.Views.Settings
             }
             else
             {
-                Window.Activated += OnWindowActivated;
+                _window = Window;
+
+                if (_window != null)
+                {
+                    _window.Activated += OnWindowActivated;
+                }
             }
 
             return Task.CompletedTask;
@@ -78,13 +86,14 @@ namespace Telegram.Views.Settings
             {
                 BootStrapper.Current.UISettings.AnimationsEnabledChanged -= OnAnimationsEnabledChanged;
             }
-            else
+            else if (_window != null)
             {
-                Window.Activated -= OnWindowActivated;
+                _window.Activated -= OnWindowActivated;
+                _window = null;
             }
         }
 
-        private void OnPowerSavingPolicyChanged(object sender, EventArgs e)
+        private void OnPowerSavingPolicyChanged(object? sender, EventArgs e)
         {
             BeginOnUIThread(() =>
             {
@@ -98,7 +107,7 @@ namespace Telegram.Views.Settings
             BeginOnUIThread(RaiseAnimationsEnabled);
         }
 
-        private void OnWindowActivated(object sender, WindowActivatedEventArgs e)
+        private void OnWindowActivated(object? sender, WindowActivatedEventArgs e)
         {
             RaiseAnimationsEnabled();
         }

@@ -174,10 +174,10 @@ namespace Telegram.Views.Settings.Privacy
             Forwards
         }
 
-        private UserPrivacySetting _setting;
+        private UserPrivacySetting _setting = null!;
 
         // The rules as TDLib last gave them, to tell whether there is anything to save.
-        private UserPrivacySettingRules _cached;
+        private UserPrivacySettingRules? _cached;
         private PrivacyRules _rules = new();
 
         private string _allowedBadge = string.Empty;
@@ -188,7 +188,7 @@ namespace Telegram.Views.Settings.Privacy
         private bool? _savedHideReadDate;
         private bool _hideReadDate;
 
-        private GiftSettings _savedGifts;
+        private GiftSettings? _savedGifts;
         private bool _showGiftButton;
         private bool _limitedGifts;
         private bool _unlimitedGifts;
@@ -201,17 +201,17 @@ namespace Telegram.Views.Settings.Privacy
         // Phone also saves who can find you by the number, only while nobody sees it: null until read.
         private PrivacyValue? _savedFinding;
         private PrivacyValue _finding = PrivacyValue.AllowAll;
-        private string _phoneLink;
+        private string _phoneLink = string.Empty;
 
-        private ChatPhoto _publicPhoto;
+        private ChatPhoto? _publicPhoto;
 
         // New chats: everybody, contacts and Premium users, or anybody else for a fee in Stars, with the
         // fee's exceptions in the rules. Null until read.
-        private NewChatPrivacySettings _savedNewChat;
+        private NewChatPrivacySettings? _savedNewChat;
         private PrivacyValue _savedNewChatValue;
         private PrivacyValue _newChat = PrivacyValue.AllowAll;
         private int _stars = 10;
-        private UserPrivacySettingRules _savedUnpaid;
+        private UserPrivacySettingRules? _savedUnpaid;
 
         // The fee's slider moves through these, with as many positions again between each two, so that
         // small fees can be set as finely as large ones.
@@ -220,8 +220,8 @@ namespace Telegram.Views.Settings.Privacy
         private int[] _priceSteps = PriceStepValues;
 
         // Forwards shows a forwarded message as others would see it, in XAML until pages draw chats.
-        private SettingsPrivacyShowForwardedPreview _forwardsPreview;
-        private StackPanel _forwardsHost;
+        private SettingsPrivacyShowForwardedPreview? _forwardsPreview;
+        private StackPanel? _forwardsHost;
         private double _forwardsHeight;
         private ulong _forwardsItem;
 
@@ -653,7 +653,7 @@ namespace Telegram.Views.Settings.Privacy
             };
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             if (_setting is UserPrivacySettingAutosaveGifts or UserPrivacySettingShowBirthdate && ClientService.TryGetUserFull(ClientService.Options.MyId, out UserFullInfo fullInfo))
             {
@@ -871,7 +871,7 @@ namespace Telegram.Views.Settings.Privacy
             ShowDone();
         }
 
-        private void SetPublicPhoto(ChatPhoto photo)
+        private void SetPublicPhoto(ChatPhoto? photo)
         {
             if (_publicPhoto?.Id == photo?.Id)
             {
@@ -893,7 +893,7 @@ namespace Telegram.Views.Settings.Privacy
             EnsureForwardsPreview();
             _forwardsItem = item->Id;
 
-            return ToNative(_forwardsHost);
+            return ToNative(_forwardsHost!);
         }
 
         protected override void DropContent(ulong item)
@@ -913,7 +913,7 @@ namespace Telegram.Views.Settings.Privacy
             }
 
             EnsureForwardsPreview();
-            _forwardsPreview.Measure(new Size((float)what->MaxWidth, float.PositiveInfinity));
+            _forwardsPreview!.Measure(new Size((float)what->MaxWidth, float.PositiveInfinity));
             _forwardsHeight = _forwardsPreview.DesiredSize.Height;
 
             size = new LoomPoint { X = _forwardsPreview.DesiredSize.Width, Y = _forwardsHeight };
@@ -953,7 +953,7 @@ namespace Telegram.Views.Settings.Privacy
             }
         }
 
-        protected override ProfilePictureSource GetGivenPicture(long key)
+        protected override ProfilePictureSource? GetGivenPicture(long key)
         {
             if (_publicPhoto != null && ClientService.TryGetUser(ClientService.Options.MyId, out User user))
             {
@@ -1020,7 +1020,7 @@ namespace Telegram.Views.Settings.Privacy
             Continue(null);
         }
 
-        private async void Continue(NavigatingEventArgs args)
+        private async void Continue(NavigatingEventArgs? args)
         {
             if (_setting is UserPrivacySettingAllowUnpaidMessages)
             {
@@ -1072,7 +1072,7 @@ namespace Telegram.Views.Settings.Privacy
             }
         }
 
-        private async void ContinueNewChat(NavigatingEventArgs args)
+        private async void ContinueNewChat(NavigatingEventArgs? args)
         {
             if (_newChat == PrivacyValue.DisallowAll && !IsPremium)
             {
@@ -1220,7 +1220,7 @@ namespace Telegram.Views.Settings.Privacy
             }
         }
 
-        private void OnPriceTyped(object sender, InputPopupValueChangedEventArgs args)
+        private void OnPriceTyped(object? sender, InputPopupValueChangedEventArgs args)
         {
             args.Footer = PriceInfoFor(args.Value);
         }
@@ -1340,7 +1340,7 @@ namespace Telegram.Views.Settings.Privacy
         #endregion
 
         // Picks who the rule always or never applies to, into rules; false when cancelled.
-        internal static async Task<bool> PickExceptionsAsync(ISession session, INavigationService navigationService, XamlRoot xamlRoot, IClientService clientService, UserPrivacySetting setting, PrivacyRules rules, bool allowed)
+        internal static async Task<bool> PickExceptionsAsync(ISession session, INavigationService navigationService, XamlRoot? xamlRoot, IClientService clientService, UserPrivacySetting setting, PrivacyRules rules, bool allowed)
         {
             var userIds = allowed ? rules.AllowedUsers?.UserIds : rules.RestrictedUsers?.UserIds;
             var chatIds = allowed ? rules.AllowedChatMembers?.ChatIds : rules.RestrictedChatMembers?.ChatIds;
@@ -1377,7 +1377,7 @@ namespace Telegram.Views.Settings.Privacy
             var premium = allowed && setting is UserPrivacySettingAllowChatInvites && rules.Value != PrivacyValue.AllowAll;
             var bots = setting is UserPrivacySettingAutosaveGifts && rules.Value == (allowed ? PrivacyValue.DisallowAll : PrivacyValue.AllowAll);
 
-            KindToggle toggle = null;
+            KindToggle? toggle = null;
 
             if (premium)
             {
@@ -1423,14 +1423,14 @@ namespace Telegram.Views.Settings.Privacy
 
             if (allowed)
             {
-                rules.AllowedPremium = premium && toggle.Value;
-                rules.AllowedBots = bots && toggle.Value;
+                rules.AllowedPremium = premium && toggle!.Value;
+                rules.AllowedBots = bots && toggle!.Value;
                 rules.AllowedUsers = new UserPrivacySettingRuleAllowUsers(users);
                 rules.AllowedChatMembers = new UserPrivacySettingRuleAllowChatMembers(chats);
             }
             else
             {
-                rules.RestrictedBots = bots && toggle.Value;
+                rules.RestrictedBots = bots && toggle!.Value;
                 rules.RestrictedUsers = new UserPrivacySettingRuleRestrictUsers(users);
                 rules.RestrictedChatMembers = new UserPrivacySettingRuleRestrictChatMembers(chats);
             }

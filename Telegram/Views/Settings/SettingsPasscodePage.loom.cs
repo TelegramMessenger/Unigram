@@ -76,7 +76,7 @@ namespace Telegram.Views.Settings
             }
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             UserConsentVerifierAvailability availability;
             try

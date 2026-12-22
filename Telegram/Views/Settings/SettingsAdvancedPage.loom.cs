@@ -39,7 +39,7 @@ namespace Telegram.Views.Settings
     public sealed partial class SettingsAdvancedView : LoomPageBase, IHandle
     {
         private readonly ICloudUpdateService _cloudUpdateService;
-        private CloudUpdate _update;
+        private CloudUpdate? _update;
 
         private long _fileToken;
 
@@ -72,7 +72,7 @@ namespace Telegram.Views.Settings
 #endif
         }
 
-        protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             _update = _cloudUpdateService.NextUpdate;
             UpdateImpl(false);
@@ -267,7 +267,7 @@ namespace Telegram.Views.Settings
             }
         }
 
-        private static async Task<StartupTask> GetStartupTaskAsync()
+        private static async Task<StartupTask?> GetStartupTaskAsync()
         {
             try
             {
@@ -305,7 +305,7 @@ namespace Telegram.Views.Settings
         private string _updateFooter;
         private string UpdateFooter => _updateFooter;
 
-        private void ShowUpdate(bool enabled, string text, string footer)
+        private void ShowUpdate(bool enabled, string text, string? footer)
         {
             Set(ref _canUpdate, enabled, nameof(CanUpdate));
             Set(ref _updateText, text, nameof(UpdateText));
@@ -326,7 +326,7 @@ namespace Telegram.Views.Settings
             BeginOnUIThread(() => UpdateFile(_update, file, false));
         }
 
-        private void UpdateFile(CloudUpdate update, File file, bool download)
+        private void UpdateFile(CloudUpdate? update, File? file, bool download)
         {
             if (update == null)
             {
@@ -336,7 +336,7 @@ namespace Telegram.Views.Settings
             {
                 ShowUpdate(true, Strings.UpdateTelegram, Strings.UpdateTelegramInfo);
             }
-            else if (file.Local.IsDownloadingActive || update.IsStaging)
+            else if (file!.Local.IsDownloadingActive || update.IsStaging)
             {
                 var progress = update.IsStaging
                     ? update.StagingProgress

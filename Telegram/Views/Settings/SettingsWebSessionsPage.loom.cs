@@ -41,7 +41,7 @@ namespace Telegram.Views.Settings
         {
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             var response = await ClientService.SendAsync(new GetConnectedWebsites());
             if (response is ConnectedWebsites websites)
@@ -68,7 +68,7 @@ namespace Telegram.Views.Settings
 
         private async void Terminate(long id)
         {
-            ConnectedWebsite website = null;
+            ConnectedWebsite? website = null;
 
             foreach (var item in _items)
             {
@@ -80,7 +80,7 @@ namespace Telegram.Views.Settings
             }
 
             var bot = website != null ? ClientService.GetUser(website.BotUserId) : null;
-            if (bot == null)
+            if (website == null || bot == null)
             {
                 return;
             }

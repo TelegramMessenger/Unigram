@@ -5,6 +5,8 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
 using Loom;
 using System;
 using Telegram.Controls;
@@ -29,8 +31,8 @@ namespace Telegram.Views
     // implemented again in a derived class replaces this one.
     public abstract unsafe class LoomViewBase : LoomView, ILoomContents
     {
-        private LoomPictureHost _pictures;
-        private LoomWallpaperHost _wallpapers;
+        private LoomPictureHost? _pictures;
+        private LoomWallpaperHost? _wallpapers;
 
         public abstract IClientService ClientService { get; }
 
@@ -51,23 +53,23 @@ namespace Telegram.Views
             return false;
         }
 
-        protected virtual ProfilePictureSource GetGivenPicture(long key) => null;
+        protected virtual ProfilePictureSource? GetGivenPicture(long key) => null;
 
         // Nothing is shown while the background is null.
         protected virtual LoomWallpaper GetGivenWallpaper(long key, bool dark) => default;
 
         // Under the view with .id(id), as a XAML menu opens under its button. A view has no element of
         // its own, so the menu can't morph out of it the way MenuFlyoutHelper's do.
-        protected bool ShowMenuUnder(MenuFlyout flyout, ReadOnlySpan<byte> id)
+        protected bool ShowMenuUnder(MenuFlyout? flyout, ReadOnlySpan<byte> id)
         {
-            if (flyout == null || flyout.Items.Count == 0 || !Bounds(id, out var bounds))
+            if (flyout == null || flyout.Items.Count == 0 || Presenter is not LoomPresenter presenter || !Bounds(id, out var bounds))
             {
                 return false;
             }
 
             try
             {
-                flyout.ShowAt(Presenter.Element, new FlyoutShowOptions
+                flyout.ShowAt(presenter.Element, new FlyoutShowOptions
                 {
                     Position = new Point((float)bounds.X, (float)(bounds.Y + bounds.Height)),
                     Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft
@@ -117,7 +119,7 @@ namespace Telegram.Views
             {
                 if (_wallpapers == null || _wallpapers.IsClosed)
                 {
-                    _wallpapers = new LoomWallpaperHost(ClientService, Presenter.Element, GetGivenWallpaper);
+                    _wallpapers = new LoomWallpaperHost(ClientService, Presenter!.Element, GetGivenWallpaper);
                 }
 
                 return _wallpapers.Make(item, given, wallpaper);
@@ -130,7 +132,7 @@ namespace Telegram.Views
 
             if (_pictures == null || _pictures.IsClosed)
             {
-                _pictures = new LoomPictureHost(ClientService, Presenter.Element, GetGivenPicture);
+                _pictures = new LoomPictureHost(ClientService, Presenter!.Element, GetGivenPicture);
             }
 
             return _pictures.Make(item, key);
