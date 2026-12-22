@@ -77,6 +77,51 @@ namespace winrt::Telegram::Native::implementation
             }
         }
 
+        // The video decoder pads a frame's width to a multiple of 16 and scales the whole frame with
+        // it, so a frame that fits the square comes back up to 16 pixels larger. It is scaled back
+        // into the square, not cut: being less than twice the size, one bilinear sample a pixel does.
+        void Shrink(winrt::Windows::Storage::Streams::IBuffer const& source, int32_t width, int32_t height, winrt::Windows::Storage::Streams::IBuffer const& target, int32_t side)
+        {
+            auto const from = source.data();
+            auto const to = target.data();
+
+            memset(to, 0, static_cast<size_t>(side) * side * 4);
+
+            auto const scale = std::min(side / static_cast<double>(width), side / static_cast<double>(height));
+            auto const columns = std::clamp(static_cast<int32_t>(std::lround(width * scale)), 1, side);
+            auto const rows = std::clamp(static_cast<int32_t>(std::lround(height * scale)), 1, side);
+            auto const toX = (side - columns) / 2;
+            auto const toY = (side - rows) / 2;
+            auto const stepX = width / static_cast<double>(columns);
+            auto const stepY = height / static_cast<double>(rows);
+
+            for (int32_t row = 0; row < rows; row++)
+            {
+                auto const y = std::clamp((row + 0.5) * stepY - 0.5, 0.0, height - 1.0);
+                auto const y0 = static_cast<int32_t>(y);
+                auto const y1 = std::min(y0 + 1, height - 1);
+                auto const fy = static_cast<uint32_t>((y - y0) * 256);
+                auto const top = from + static_cast<size_t>(y0) * width * 4;
+                auto const bottom = from + static_cast<size_t>(y1) * width * 4;
+                auto out = to + (static_cast<size_t>(toY + row) * side + toX) * 4;
+
+                for (int32_t column = 0; column < columns; column++)
+                {
+                    auto const x = std::clamp((column + 0.5) * stepX - 0.5, 0.0, width - 1.0);
+                    auto const x0 = static_cast<int32_t>(x);
+                    auto const x1 = std::min(x0 + 1, width - 1) * 4;
+                    auto const fx = static_cast<uint32_t>((x - x0) * 256);
+
+                    for (int32_t channel = 0; channel < 4; channel++)
+                    {
+                        auto const a = top[x0 * 4 + channel] * (256 - fx) + top[x1 + channel] * fx;
+                        auto const b = bottom[x0 * 4 + channel] * (256 - fx) + bottom[x1 + channel] * fx;
+                        *out++ = static_cast<uint8_t>((a * (256 - fy) + b * fy + 32768) >> 16);
+                    }
+                }
+            }
+        }
+
         // A file that is all there. The decoder reads it itself, from FilePath: these calls only
         // say where it is and how much it may read, as LocalFileSource does.
         struct FileVideoSource : winrt::implements<FileVideoSource, winrt::Telegram::Native::IVideoAnimationSource>
@@ -1201,7 +1246,14 @@ namespace winrt::Telegram::Native::implementation
 
         if (animation.decoded != animation.frame)
         {
-            Place(animation.decoded, animation.width, animation.height, animation.frame, side);
+            if (animation.width > side || animation.height > side)
+            {
+                Shrink(animation.decoded, animation.width, animation.height, animation.frame, side);
+            }
+            else
+            {
+                Place(animation.decoded, animation.width, animation.height, animation.frame, side);
+            }
         }
 
         animation.pending = true;
