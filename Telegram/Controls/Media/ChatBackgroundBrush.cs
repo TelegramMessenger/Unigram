@@ -123,7 +123,7 @@ namespace Telegram.Controls.Media
             surfaceBrush.HorizontalAlignmentRatio = 0;
             surfaceBrush.VerticalAlignmentRatio = 0;
 
-            if (Pattern.Symbols.Count > 0)
+            if (Pattern.Symbols.Count > 0 && Symbol != null)
             {
                 var compositor = BootStrapper.Current.Compositor;
                 var factor = logical / physical;
@@ -243,8 +243,13 @@ namespace Telegram.Controls.Media
             return visualSurfaceBrush;
         }
 
-        private CompositionEffectFactory _negativeFactory;
-        private CompositionEffectFactory _positiveFactory;
+        // One per thread, as the compositor is: compiling the graph is the costly part of a brush,
+        // and a grid of previews would otherwise compile it once for each.
+        [ThreadStatic]
+        private static CompositionEffectFactory _negativeFactory;
+
+        [ThreadStatic]
+        private static CompositionEffectFactory _positiveFactory;
 
         private CompositionEffectBrush CreateNegativeEffectBrush()
         {
@@ -392,6 +397,9 @@ namespace Telegram.Controls.Media
 
                         effect.SetSourceParameter("Source", surfaceBrush);
                         effect.SetSourceParameter("Backdrop", backdropBrush);
+
+                        // The factory holds the intensity it was compiled with, not this brush's.
+                        effect.Properties.InsertScalar("Intensity.Opacity", Intensity);
 
                         _brush = backdropBrush;
                         _effect = effect;

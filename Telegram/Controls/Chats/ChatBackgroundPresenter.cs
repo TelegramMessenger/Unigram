@@ -7,8 +7,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Controls.Media;
@@ -28,8 +28,187 @@ using Windows.UI.Xaml.Media;
 
 namespace Telegram.Controls.Chats
 {
-    public partial class ChatBackgroundPresenter : ControlEx
+    public partial class ChatBackgroundPresenter : ControlEx, IChatBackgroundHost
     {
+        private readonly ChatBackgroundVisual _visual;
+
+        private bool _templateApplied;
+
+        private AnimatedImage Symbol;
+        private AnimatedImage Model;
+
+        public ChatBackgroundPresenter()
+        {
+            DefaultStyleKey = typeof(ChatBackgroundPresenter);
+            _visual = new ChatBackgroundVisual(this);
+        }
+
+        protected override void OnApplyTemplate()
+        {
+            Symbol = GetTemplateChild(nameof(Symbol)) as AnimatedImage;
+            Model = GetTemplateChild(nameof(Model)) as AnimatedImage;
+
+            _templateApplied = true;
+            _visual.Resume();
+        }
+
+        protected override void OnLoaded()
+        {
+            _visual.Resume();
+        }
+
+        protected override void OnUnloaded()
+        {
+            _visual.Unload();
+        }
+
+        // The one place that notices both a new height and a new scale: a scale change invalidates
+        // the whole layout tree, so it arrives here too. ActualHeight is not updated until after
+        // this pass.
+        protected override Windows.Foundation.Size ArrangeOverride(Windows.Foundation.Size finalSize)
+        {
+            var size = base.ArrangeOverride(finalSize);
+            _visual.Arrange((float)finalSize.Width, (float)finalSize.Height);
+            return size;
+        }
+
+        public void Next()
+        {
+            _visual.Next();
+        }
+
+        public void Previous()
+        {
+            _visual.Previous();
+        }
+
+        public void UpdateSource(IClientService clientService, Background background, bool thumbnail, ChatTheme theme = null)
+        {
+            _visual.UpdateSource(clientService, background, thumbnail, theme);
+        }
+
+        /// <inheritdoc cref="ChatBackgroundVisual.TryUpdateFill"/>
+        public bool TryUpdateFill(Background background)
+        {
+            return _visual.TryUpdateFill(background);
+        }
+
+        /// <summary>
+        /// Whether scrims are drawn over this background, and a photo needs <see cref="ScrimVisual"/>.
+        /// </summary>
+        public bool IsScrimEnabled
+        {
+            get => _visual.IsScrimEnabled;
+            set => _visual.IsScrimEnabled = value;
+        }
+
+        /// <inheritdoc cref="ChatBackgroundVisual.ScrimVisual"/>
+        public Visual ScrimVisual => _visual.ScrimVisual;
+
+        public event EventHandler ScrimVisualChanged;
+
+        /// <summary>
+        /// Carries the presenter's opacity into the copy, which is drawn on its own and so does not
+        /// inherit it.
+        /// </summary>
+        public void UpdateScrimOpacity()
+        {
+            _visual.UpdateScrimOpacity();
+        }
+
+        // An element hosts a single child visual, so the brush and the gift model share this one
+        // rather than each setting their own, which detached whichever was there before.
+        void IChatBackgroundHost.Attach(ContainerVisual root)
+        {
+            ElementCompositionPreview.SetElementChildVisual(this, root);
+        }
+
+        bool IChatBackgroundHost.IsReady => _templateApplied && IsDisconnected is false;
+
+        bool IChatBackgroundHost.IsConnected => IsConnected;
+
+        bool IChatBackgroundHost.IsDisconnected => IsDisconnected;
+
+        // UpdateManager calls a control on its own thread.
+        bool IChatBackgroundHost.HasThreadAccess => true;
+
+        void IChatBackgroundHost.Post()
+        {
+        }
+
+        double IChatBackgroundHost.RasterizationScale => XamlRoot?.RasterizationScale ?? 1;
+
+        ElementTheme IChatBackgroundHost.ActualTheme => ActualTheme;
+
+        // The template's grid clips to CornerRadius only what is drawn inside it, and the visual sits
+        // on the presenter itself, above the grid. Every presenter rounds its four corners alike.
+        float IChatBackgroundHost.CornerRadius => (float)CornerRadius.TopLeft;
+
+        float IChatBackgroundHost.Opacity => (float)Opacity;
+
+        AnimatedImage IChatBackgroundHost.Symbol => Symbol;
+
+        AnimatedImage IChatBackgroundHost.Model => Model;
+
+        void IChatBackgroundHost.ShowUnderlay(bool black)
+        {
+            Background = black ? new SolidColorBrush(Colors.Black) : null;
+        }
+
+        void IChatBackgroundHost.OnScrimVisualChanged()
+        {
+            ScrimVisualChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// What a <see cref="ChatBackgroundVisual"/> is drawn into, and asks of it.
+    /// </summary>
+    public interface IChatBackgroundHost
+    {
+        // Once, when there is first something to draw. The root is sized relative to its parent.
+        void Attach(ContainerVisual root);
+
+        // False while a source is held back for later: ChatBackgroundVisual.Resume applies it.
+        bool IsReady { get; }
+
+        bool IsConnected { get; }
+
+        bool IsDisconnected { get; }
+
+        // Whether a file update reaches the visual on its own thread. If not, the host calls
+        // ChatBackgroundVisual.UpdatePosted there after Post.
+        bool HasThreadAccess { get; }
+
+        void Post();
+
+        double RasterizationScale { get; }
+
+        ElementTheme ActualTheme { get; }
+
+        float CornerRadius { get; }
+
+        float Opacity { get; }
+
+        // A gift theme's symbol and model are drawn by these, and are left out where they are null.
+        AnimatedImage Symbol { get; }
+
+        AnimatedImage Model { get; }
+
+        // The black an inverted pattern is drawn over.
+        void ShowUnderlay(bool black);
+
+        void OnScrimVisualChanged();
+    }
+
+    /// <summary>
+    /// The chat background as composition alone: everything a <see cref="ChatBackgroundPresenter"/>
+    /// shows, for any host that gives it a size and a rasterization scale.
+    /// </summary>
+    public sealed class ChatBackgroundVisual
+    {
+        private readonly IChatBackgroundHost _host;
+
         private IClientService _clientService;
 
         private ChatBackgroundPattern _pattern;
@@ -51,51 +230,36 @@ namespace Telegram.Controls.Chats
 
         private bool _thumbnail;
         private long _fileToken;
+        private int _postedFile;
 
         private double _rasterizationScale;
         private float _patternHeight;
         private bool _patternLoading;
         private int _patternRequest;
 
+        private float _arrangedWidth;
         private float _arrangedHeight;
 
-        // UpdateSource was called before the template was applied, or while unloaded, and the
-        // source is applied once both hold.
+        // UpdateSource was called while the host was not ready, and the source is applied once it is.
         private bool _pending;
-        private bool _templateApplied;
 
-        private AnimatedImage Symbol;
-        private AnimatedImage Model;
-
-        public ChatBackgroundPresenter()
+        public ChatBackgroundVisual(IChatBackgroundHost host)
         {
-            DefaultStyleKey = typeof(ChatBackgroundPresenter);
+            _host = host;
         }
 
-        protected override void OnApplyTemplate()
+        public void Resume()
         {
-            Symbol = GetTemplateChild(nameof(Symbol)) as AnimatedImage;
-            Model = GetTemplateChild(nameof(Model)) as AnimatedImage;
-
-            _templateApplied = true;
-
-            if (_pending && IsDisconnected is false)
+            if (_pending && _host.IsReady)
             {
                 UpdateSource(_clientService, _background, _thumbnail, _theme);
             }
         }
 
-        protected override void OnLoaded()
+        // Releases every surface and layer, and keeps the source to apply again on Resume.
+        public void Unload()
         {
-            if (_pending && _templateApplied)
-            {
-                UpdateSource(_clientService, _background, _thumbnail, _theme);
-            }
-        }
-
-        protected override void OnUnloaded()
-        {
-            UpdateManager.Unsubscribe(this, ref _fileToken);
+            UpdateManager.Unsubscribe(_host, ref _fileToken);
 
             // Drops a pattern still drawing, and makes the reload draw it again.
             _patternRequest++;
@@ -124,13 +288,19 @@ namespace Telegram.Controls.Chats
             RetireWallpaper();
             ReleaseLayers();
 
-            if (Symbol != null)
+            var symbol = _host.Symbol;
+            if (symbol != null)
             {
-                Symbol.Source = null;
-                Model.Source = null;
+                symbol.Source = null;
             }
 
-            Background = null;
+            var model = _host.Model;
+            if (model != null)
+            {
+                model.Source = null;
+            }
+
+            _host.ShowUnderlay(false);
 
             _pending = _background != null;
         }
@@ -178,14 +348,11 @@ namespace Telegram.Controls.Chats
             return height > 0 ? Math.Max(1, Math.Max(_arrangedHeight, minimumHeight) / height) : 1;
         }
 
-        // The one place that notices both a new height and a new scale: a scale change invalidates
-        // the whole layout tree, so it arrives here too. ActualHeight is not updated until after
-        // this pass, hence _arrangedHeight.
-        protected override Windows.Foundation.Size ArrangeOverride(Windows.Foundation.Size finalSize)
+        // The host's new size, and the one place a new rasterization scale is noticed.
+        public void Arrange(float width, float height)
         {
-            var size = base.ArrangeOverride(finalSize);
-            _arrangedWidth = (float)finalSize.Width;
-            _arrangedHeight = (float)finalSize.Height;
+            _arrangedWidth = width;
+            _arrangedHeight = height;
 
             UpdateClip();
 
@@ -195,17 +362,15 @@ namespace Telegram.Controls.Chats
                 _tiledBrush.UpdateZoom();
             }
 
-            // Layout runs before Loaded, and OnLoaded draws a pending source itself.
+            // Layout runs before Loaded, and Resume draws a pending source itself.
             if (_vector && _pending is false && _background?.Type is BackgroundTypePattern pattern && _background.Document?.DocumentValue is File file && file.Local.IsDownloadingCompleted)
             {
-                var scale = XamlRoot.RasterizationScale;
+                var scale = _host.RasterizationScale;
                 if (_patternPath != file.Local.Path || _rasterizationScale != scale || !IsSameResolution(_arrangedHeight))
                 {
                     UpdatePattern(pattern, file, scale);
                 }
             }
-
-            return size;
         }
 
         private ChatBackgroundBrush _tiledBrush;
@@ -228,14 +393,14 @@ namespace Telegram.Controls.Chats
 
         public void UpdateSource(IClientService clientService, Background background, bool thumbnail, ChatTheme theme = null)
         {
-            UpdateManager.Unsubscribe(this, ref _fileToken);
+            UpdateManager.Unsubscribe(_host, ref _fileToken);
 
             // UpdateFile passes no client service, and the reload needs one to resume a download.
             _clientService = clientService ?? _clientService;
             _background = background;
             _theme = theme;
 
-            if (!_templateApplied || IsDisconnected)
+            if (!_host.IsReady)
             {
                 _thumbnail = thumbnail;
                 _pending = true;
@@ -263,7 +428,7 @@ namespace Telegram.Controls.Chats
                 _thumbnail = false;
                 _vector = false;
 
-                Background = null; //typeFill.ToBrush(0);
+                _host.ShowUnderlay(false);
 
                 ClearWallpaper();
                 UpdateTiledBrush(true);
@@ -276,10 +441,7 @@ namespace Telegram.Controls.Chats
 
                 _wallpaperPath = null;
 
-                //if (clear)
-                {
-                    Background = _negative ? new SolidColorBrush(Colors.Black) : null; // typePattern.ToBrush(0);
-                }
+                _host.ShowUnderlay(_negative);
 
                 ClearWallpaper();
 
@@ -297,12 +459,7 @@ namespace Telegram.Controls.Chats
                 _thumbnail = thumbnail;
                 _vector = thumbnail is false && background.Document.MimeType == "application/x-tgwallpattern";
 
-                if (ApiInfo.IsPackagedRelease)
-                {
-                    Debug.Assert(XamlRoot != null);
-                }
-
-                UpdatePattern(typePattern, file, XamlRoot.RasterizationScale);
+                UpdatePattern(typePattern, file, _host.RasterizationScale);
 
                 if (clientService != null && !file.Local.IsDownloadingCompleted)
                 {
@@ -311,7 +468,7 @@ namespace Telegram.Controls.Chats
                         clientService.DownloadFile(file.Id, 16);
                     }
 
-                    UpdateManager.Subscribe(this, clientService, file, ref _fileToken, UpdateFile, true);
+                    UpdateManager.Subscribe(_host, clientService, file, ref _fileToken, UpdateFile, true);
                 }
             }
             else if (background.Type is BackgroundTypeWallpaper typeWallpaper)
@@ -320,7 +477,7 @@ namespace Telegram.Controls.Chats
                 _intensity = 1;
                 _backgroundFill = null;
 
-                // Background is left alone: an inverted pattern fading out above the photo is drawn
+                // The underlay is left alone: an inverted pattern fading out above the photo is drawn
                 // over its black.
                 RetireTiledBrush();
 
@@ -353,7 +510,7 @@ namespace Telegram.Controls.Chats
                         clientService.DownloadFile(file.Id, 16);
                     }
 
-                    UpdateManager.Subscribe(this, clientService, file, ref _fileToken, UpdateFile, true);
+                    UpdateManager.Subscribe(_host, clientService, file, ref _fileToken, UpdateFile, true);
                 }
             }
             else if (background.Type is BackgroundTypeChatTheme typeChatTheme)
@@ -361,7 +518,7 @@ namespace Telegram.Controls.Chats
                 if (clientService.TryGetEmojiChatTheme(typeChatTheme.ThemeName, out EmojiChatTheme emoji))
                 {
                     // TODO: support light/dark changed
-                    background = ActualTheme == ElementTheme.Light
+                    background = _host.ActualTheme == ElementTheme.Light
                         ? emoji.LightSettings.Background
                         : emoji.DarkSettings.Background;
 
@@ -440,7 +597,7 @@ namespace Telegram.Controls.Chats
 
         private void UpdatePattern(BackgroundTypePattern pattern, File file, double scale)
         {
-            if (_theme is ChatThemeGift gift)
+            if (_theme is ChatThemeGift gift && _host.Symbol != null)
             {
                 UpdatePattern(pattern, file, scale, gift.GiftTheme.Gift.Symbol.Sticker, gift.GiftTheme.Gift.Model.Sticker);
             }
@@ -498,7 +655,7 @@ namespace Telegram.Controls.Chats
                 UpdateTiledBrush(false);
             }
 
-            // Drawn once the control has a height to cover; OnSizeChanged comes back for it.
+            // Drawn once the host has a height to cover; Arrange comes back for it.
             if (file.Local.IsDownloadingCompleted && (height > 0 || _vector is false))
             {
                 var request = ++_patternRequest;
@@ -523,7 +680,7 @@ namespace Telegram.Controls.Chats
 
                 _patternLoading = false;
 
-                if (_backgroundId != file.Id || IsDisconnected)
+                if (_backgroundId != file.Id || _host.IsDisconnected)
                 {
                     // Otherwise returning to this file would take _pattern, a different one, as its render.
                     _patternPath = null;
@@ -538,7 +695,7 @@ namespace Telegram.Controls.Chats
                 {
                     s.LoadCompleted -= handler;
 
-                    if (_backgroundId == file.Id && request == _patternRequest && !IsDisconnected)
+                    if (_backgroundId == file.Id && request == _patternRequest && !_host.IsDisconnected)
                     {
                         UpdateTiledBrush(true);
                     }
@@ -565,10 +722,11 @@ namespace Telegram.Controls.Chats
 
         private void UpdateTiledBrush(bool show)
         {
-            if (Symbol != null)
+            var symbol = _host.Symbol;
+            if (symbol != null)
             {
-                Symbol.Source = DelayedFileSource.FromSticker(_clientService, _symbol);
-                Model.Source = DelayedFileSource.FromSticker(_clientService, _model);
+                symbol.Source = DelayedFileSource.FromSticker(_clientService, _symbol);
+                _host.Model.Source = DelayedFileSource.FromSticker(_clientService, _model);
             }
 
             if (show)
@@ -577,7 +735,7 @@ namespace Telegram.Controls.Chats
                 {
                     tiledBrush.Pattern = _pattern;
                     tiledBrush.Fill = _backgroundFill;
-                    tiledBrush.Symbol = Symbol;
+                    tiledBrush.Symbol = symbol;
                     tiledBrush.Model = UpdateModel();
                     tiledBrush.Intensity = _intensity;
                     tiledBrush.IsNegative = _negative;
@@ -606,7 +764,7 @@ namespace Telegram.Controls.Chats
             {
                 Pattern = _pattern,
                 Fill = _backgroundFill,
-                Symbol = Symbol,
+                Symbol = _host.Symbol,
                 Model = UpdateModel(),
                 Intensity = _intensity,
                 IsNegative = _negative,
@@ -620,8 +778,7 @@ namespace Telegram.Controls.Chats
         private ContainerVisual _root;
         private Visual _tiledVisual;
 
-        // An element hosts a single child visual, so the brush and the gift model share this one
-        // rather than each setting their own, which detached whichever was there before.
+        // The brush and the gift model share this one visual, which the host is given once.
         private ContainerVisual Root
         {
             get
@@ -631,7 +788,7 @@ namespace Telegram.Controls.Chats
                     _root = BootStrapper.Current.Compositor.CreateContainerVisual();
                     _root.RelativeSizeAdjustment = Vector2.One;
 
-                    ElementCompositionPreview.SetElementChildVisual(this, _root);
+                    _host.Attach(_root);
                     UpdateClip();
                 }
 
@@ -639,13 +796,10 @@ namespace Telegram.Controls.Chats
             }
         }
 
-        private float _arrangedWidth;
         private CompositionRoundedRectangleGeometry _clip;
         private Vector2 _clipSize;
         private float _clipRadius;
 
-        // The template's grid clips to CornerRadius only what is drawn inside it, and Root sits on
-        // the presenter itself, above the grid. Every presenter rounds its four corners alike.
         private void UpdateClip()
         {
             if (_root == null)
@@ -653,7 +807,7 @@ namespace Telegram.Controls.Chats
                 return;
             }
 
-            var radius = (float)CornerRadius.TopLeft;
+            var radius = _host.CornerRadius;
 
             if (radius <= 0)
             {
@@ -722,11 +876,11 @@ namespace Telegram.Controls.Chats
             }
 
             // The same single row ChatBackgroundBrush draws, starting at the left edge.
-            var columns = (int)MathF.Ceiling(ActualSize.X / logical.X);
+            var columns = (int)MathF.Ceiling(_arrangedWidth / logical.X);
 
             var topBound = 48 * 3;
-            var bottomBound = ActualSize.Y - 48 * 2;
-            var rightBound = ActualSize.X;
+            var bottomBound = _arrangedHeight - 48 * 2;
+            var rightBound = _arrangedWidth;
 
             var available = new List<ChatBackgroundSymbol>(_pattern.Symbols.Count * columns);
 
@@ -764,18 +918,19 @@ namespace Telegram.Controls.Chats
             var pattern = available[index];
 
             var compositor = BootStrapper.Current.Compositor;
-            var visual = ElementComposition.GetElementVisual(Model);
+            var model = _host.Model;
+            var visual = ElementComposition.GetElementVisual(model);
 
             var sprite = compositor.CreateRedirectVisual(visual);
             sprite.Size = pattern.Size;
             sprite.Offset = new Vector3(pattern.Offset, 0);
             sprite.RotationAngle = pattern.RotationAngle;
 
-            Model.Width = sprite.Size.X;
-            Model.Height = sprite.Size.Y;
-            Model.FrameSize = sprite.Size.ToSize();
-            Model.LoopCount = 1;
-            Model.Play();
+            model.Width = sprite.Size.X;
+            model.Height = sprite.Size.Y;
+            model.FrameSize = sprite.Size.ToSize();
+            model.LoopCount = 1;
+            model.Play();
 
             _modelVisual.Children.InsertAtTop(sprite);
 
@@ -800,7 +955,7 @@ namespace Telegram.Controls.Chats
 
             if ((wallpaper && blurred) || _scrimEnabled)
             {
-                var density = (float)(XamlRoot?.RasterizationScale ?? 1);
+                var density = (float)_host.RasterizationScale;
                 var scrim = _scrimEnabled;
 
                 WallpaperBitmaps bitmaps;
@@ -976,7 +1131,7 @@ namespace Telegram.Controls.Chats
             }
         }
 
-        // In composition rather than the presenter's Background, which draws nothing between being
+        // In composition rather than an element's Background, which draws nothing between being
         // given a new image and decoding it, and has no way to fade from what it showed before.
         private SpriteVisual _wallpaperVisual;
         private LoadedImageSurface _wallpaperSurface;
@@ -1136,9 +1291,9 @@ namespace Telegram.Controls.Chats
             }
         }
 
-        // In the presenter's child visual, which has the presenter's origin and size: a XAML child of
-        // the template's grid would be laid out inside its border, and rounded there, off the
-        // rectangle the scrims take their offsets from.
+        // In the root, which has the host's origin and size: a XAML child of the presenter's template
+        // grid would be laid out inside its border, and rounded there, off the rectangle the scrims
+        // take their offsets from.
         private ContainerVisual _scrimHost;
         private ContainerVisual _scrimVisual;
         private SpriteVisual _scrimDim;
@@ -1153,8 +1308,6 @@ namespace Telegram.Controls.Chats
         /// </summary>
         public Visual ScrimVisual => _scrimVisible ? _scrimVisual : null;
 
-        public event EventHandler ScrimVisualChanged;
-
         private void ShowScrim(LoadedImageSurface surface)
         {
             if (_scrimHost == null)
@@ -1166,8 +1319,8 @@ namespace Telegram.Controls.Chats
                 _scrimBrush.HorizontalAlignmentRatio = 0.5f;
                 _scrimBrush.VerticalAlignmentRatio = 0.5f;
 
-                // Shown only while the presenter is dimmed, when ChatBackgroundControl paints black
-                // behind it: the dimming is the photo's opacity over this.
+                // Shown only while the host is dimmed, when ChatBackgroundControl paints black behind
+                // it: the dimming is the photo's opacity over this.
                 _scrimDim = compositor.CreateSpriteVisual();
                 _scrimDim.Brush = compositor.CreateColorBrush(Colors.Black);
                 _scrimDim.RelativeSizeAdjustment = Vector2.One;
@@ -1200,7 +1353,7 @@ namespace Telegram.Controls.Chats
 
             UpdateScrimOpacity();
 
-            ScrimVisualChanged?.Invoke(this, EventArgs.Empty);
+            _host.OnScrimVisualChanged();
         }
 
         private void HideScrim()
@@ -1214,26 +1367,40 @@ namespace Telegram.Controls.Chats
 
                 previous?.Dispose();
 
-                ScrimVisualChanged?.Invoke(this, EventArgs.Empty);
+                _host.OnScrimVisualChanged();
             }
         }
 
-        /// <summary>
-        /// Carries the presenter's opacity into the copy, which is drawn on its own and so does not
-        /// inherit it.
-        /// </summary>
+        // The copy is drawn on its own, and so does not inherit the host's opacity.
         public void UpdateScrimOpacity()
         {
             if (_scrimHost != null)
             {
-                _scrimPhoto.Opacity = (float)Opacity;
-                _scrimDim.IsVisible = Opacity < 1;
+                _scrimPhoto.Opacity = _host.Opacity;
+                _scrimDim.IsVisible = _host.Opacity < 1;
             }
         }
 
         private void UpdateFile(File file)
         {
-            if (file.Id == _backgroundId && IsConnected)
+            if (_host.HasThreadAccess)
+            {
+                UpdateFile(file.Id);
+                return;
+            }
+
+            Volatile.Write(ref _postedFile, file.Id);
+            _host.Post();
+        }
+
+        public void UpdatePosted()
+        {
+            UpdateFile(Volatile.Read(ref _postedFile));
+        }
+
+        private void UpdateFile(int id)
+        {
+            if (id == _backgroundId && _host.IsConnected)
             {
                 UpdateSource(null, _background, _thumbnail, _theme);
             }

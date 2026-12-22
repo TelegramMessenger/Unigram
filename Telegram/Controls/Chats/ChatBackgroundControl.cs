@@ -262,13 +262,7 @@ namespace Telegram.Controls.Chats
                 dimming = 0;
             }
 
-            if (background == null)
-            {
-                var settings = AppSettings.Appearance.GetSettings(forDarkTheme ? TelegramTheme.Dark : TelegramTheme.Light);
-                var type = ThemeSettingsStore.ToThemeType(settings?.BaseTheme ?? new BuiltInThemeClassic(), forDarkTheme ? TelegramTheme.Dark : TelegramTheme.Light);
-
-                background = AppearanceSettings.GetDefaultBackground(type);
-            }
+            background ??= GetFallbackBackground(forDarkTheme);
 
             if (IsLockScreen)
             {
@@ -276,6 +270,15 @@ namespace Telegram.Controls.Chats
             }
 
             return new Variant(theme, background, dimming);
+        }
+
+        // The built-in theme's wallpaper, for an account that has none of its own.
+        public static Background GetFallbackBackground(bool forDarkTheme)
+        {
+            var settings = AppSettings.Appearance.GetSettings(forDarkTheme ? TelegramTheme.Dark : TelegramTheme.Light);
+            var type = ThemeSettingsStore.ToThemeType(settings?.BaseTheme ?? new BuiltInThemeClassic(), forDarkTheme ? TelegramTheme.Dark : TelegramTheme.Light);
+
+            return AppearanceSettings.GetDefaultBackground(type);
         }
 
         // White text has to read on whatever the user picked, so every wallpaper is dimmed, and
