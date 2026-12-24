@@ -513,9 +513,9 @@ namespace Telegram.Views
                 {
                     var path = AssetPath(picture.Key.Id);
                     _loader.SetSticker(picture.Item, System.IO.Path.Combine(AppPaths.InstalledPath, path), FormatOf(path), picture.Size, picture.Plays);
-                    _loader.SetColor(picture.Item, ColorOf(picture.Tint));
                 }
 
+                _loader.SetColor(picture.Item, ColorOf(picture.Tint));
                 return;
             }
 

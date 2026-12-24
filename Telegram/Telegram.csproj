@@ -1984,9 +1984,6 @@
     <Compile Include="Views\News\Popups\NewsSettingsPopup.xaml.cs">
       <DependentUpon>NewsSettingsPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Supergroups\SupergroupTopicsPage.xaml.cs">
-      <DependentUpon>SupergroupTopicsPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Entities\NavigateToHistoryEntryParameters.cs" />
     <Compile Include="Entities\NavigationHistory.cs" />
     <Compile Include="Views\Tabbed\WebBrowserPage.xaml.cs">
@@ -4685,10 +4682,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Supergroups\SupergroupTopicsPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Tabbed\WebBrowserPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -5320,6 +5313,7 @@
     <LoomPage Include="Views\Supergroups\SupergroupEditLinkedChatPage.loom" />
     <LoomPage Include="Views\Supergroups\MemberListPage.loom" />
     <LoomPage Include="Views\Communities\CommunityEditPage.loom" />
+    <LoomPage Include="Views\Supergroups\SupergroupTopicsPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Views\Supergroups\MemberSource.cs" />

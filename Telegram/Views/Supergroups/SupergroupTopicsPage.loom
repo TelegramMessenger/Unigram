@@ -1,0 +1,51 @@
+title "TopicsTitle"
+meta structuralAnimation = 0.167
+
+type Part { text: string, weight: int, italic: bool }
+
+enum TopicsLayout { Tabs, List, Sidebar }
+
+state info: [Part] = []
+state isEnabled = false
+state layout: TopicsLayout = .Tabs
+state tabsPlay = 0
+state listPlay = 0
+state sidebarPlay = 0
+state scrolled = 0.0
+state rest = 0.0
+state span = 1.0
+state title = ["height": 38.0]
+
+component LayoutCard(title, asset, selected, play) {
+    VStack(spacing: 0) {
+        ZStack {
+            for shown in [play] key shown {
+                AnimatedAsset(path: asset, size: 180, plays: 1).color(selected ? .accent : .secondary).transition("none")
+            }
+        }.frame(width: 180, height: 180)
+        Text(title).color(selected ? .accentText : .text).lineLimit(1).padding(top: 2, bottom: 3, h: 8).frame(height: 24).background(selected ? .accent : .clear).cornerRadius(12)
+    }.accessibility(title, role: "radioButton", value: selected).pressOpacity(1)
+}
+ScrollView(offset: $scrolled) {
+    VStack(spacing: 0) {
+        HeroHeader(asset: "Assets/Animations/SupergroupTopics.tgs", title: l10n("TopicsTitle"), scrolled: scrolled, rest: rest, span: span, geometry: $title, infoSpans: info)
+        VStack(spacing: 16) {
+            Section {
+                SettingsCheckBox(title: l10n("TopicsEnable"), isOn: $isEnabled)
+            }
+            if isEnabled {
+                Section(header: "TopicsLayout", footer: "TopicsLayoutInfo") {
+                    VStack(spacing: 0) {
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 0) {
+                                LayoutCard(title: l10n("TopicsLayoutTabs"), asset: "Assets/Animations/SupergroupTopicsTabs.tgs", selected: layout == .Tabs, play: tabsPlay).onTap { if layout != .Tabs { tabsPlay += 1; layout = .Tabs } }
+                                LayoutCard(title: l10n("TopicsLayoutList"), asset: "Assets/Animations/SupergroupTopicsList.tgs", selected: layout == .List, play: listPlay).onTap { if layout != .List { listPlay += 1; layout = .List } }
+                                LayoutCard(title: l10n("TopicsSidebar"), asset: "Assets/Animations/SupergroupTopicsSidebar.tgs", selected: layout == .Sidebar, play: sidebarPlay).onTap { if layout != .Sidebar { sidebarPlay += 1; layout = .Sidebar } }
+                            }.padding(h: 12, bottom: 12)
+                        }.maxWidth(564)
+                    }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+                }
+            }
+        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
+    }
+}

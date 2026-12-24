@@ -479,6 +479,10 @@ namespace Telegram
             {
                 return new CommunityEditPage();
             }
+            else if (type == typeof(SupergroupTopicsPage))
+            {
+                return new SupergroupTopicsPage();
+            }
             else if (type == typeof(SupergroupAdministratorsPage))
             {
                 return new SupergroupAdministratorsPage();
@@ -599,7 +603,6 @@ namespace Telegram
                 SupergroupEditTypePage supergroupEditType => session.Resolve<SupergroupEditTypeViewModel, ISupergroupEditDelegate>(supergroupEditType),
                 SupergroupEditPage supergroupEdit => session.Resolve<SupergroupEditViewModel, ISupergroupEditDelegate>(supergroupEdit),
                 SupergroupPermissionsPage supergroupPermissions => session.Resolve<SupergroupPermissionsViewModel, ISupergroupMembersDelegate>(supergroupPermissions),
-                SupergroupTopicsPage => session.Resolve<SupergroupTopicsViewModel>(),
                 SupergroupReactionsPopup => session.Resolve<SupergroupReactionsViewModel>(),
                 SupergroupProfileColorPage => session.Resolve<SupergroupProfileColorViewModel>(),
                 ChatBoostsPage => session.Resolve<ChatBoostsViewModel>(),

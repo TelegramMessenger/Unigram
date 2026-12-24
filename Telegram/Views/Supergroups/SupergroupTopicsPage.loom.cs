@@ -5,155 +5,193 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
+using Loom;
+using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
+using Telegram.Common;
+using Telegram.Controls;
 using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Supergroups
+namespace Telegram.Views.Supergroups
 {
-    public partial class SupergroupTopicsViewModel : SupergroupViewModelBase
+    public sealed partial class SupergroupTopicsPage : LoomHostedPage
     {
-        public SupergroupTopicsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
-            : base(clientService, settingsService, aggregator)
+        public SupergroupTopicsPage()
         {
+            ShowHeader = false;
+            Title = Strings.TopicsTitle;
+            UseStickyChrome();
         }
 
-        private Chat _chat;
-        public Chat Chat
-        {
-            get => _chat;
-            set => Set(ref _chat, value);
-        }
+        protected override LoomView CreateView(ISession session) => session.Resolve<SupergroupTopicsView>();
+    }
 
-        private bool _isEnabled = true;
-        public bool IsEnabled
-        {
-            get => _isEnabled;
-            set => SetIsEnabled(value);
-        }
+    [LoomPage("SupergroupTopicsPage.loom")]
+    public sealed partial class SupergroupTopicsView : LoomPageBase
+    {
+        // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
+        private const double TitleRest = 136;
 
-        private async void SetIsEnabled(bool value)
-        {
-            Set(ref _isEnabled, value, nameof(IsEnabled));
-
-            if (Chat.Type is ChatTypeBasicGroup)
-            {
-                Chat = await UpgradeAsync(Chat);
-            }
-
-            if (Chat.Type is ChatTypeSupergroup supergroup)
-            {
-                ClientService.Send(new ToggleSupergroupIsForum(supergroup.SupergroupId, value, UseTabsLayout, UseSidebarLayout));
-            }
-        }
-
-        enum LayoutType
+        private enum TopicsLayout
         {
             Tabs,
             List,
             Sidebar
         }
 
-        private LayoutType _layoutType;
+        private readonly IReadOnlyList<LoomSpan> _info = LoomMarkdown.Spans(Strings.TopicsInfo);
 
-        public bool UseTabsLayout
+        private Chat? _chat;
+        private Task<Chat>? _upgrade;
+        private bool _isEnabled;
+        private TopicsLayout _layout;
+        private double _scrolled;
+        private double _progress;
+
+        public SupergroupTopicsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+            : base(clientService, settingsService, aggregator)
         {
-            get => _layoutType == LayoutType.Tabs;
+        }
+
+        private IReadOnlyList<LoomSpan> Info => _info;
+
+        private double Rest => TitleRest;
+
+        private double Span => StickyHeader.CollapseRange;
+
+        // Set by the page on every frame it moves, so the back button follows the same value as the title.
+        private double Scrolled
+        {
+            get => _scrolled;
             set
             {
-                if (value)
+                _scrolled = value;
+
+                var progress = Math.Clamp((value - TitleRest) / StickyHeader.CollapseRange, 0, 1);
+                if (progress != _progress)
                 {
-                    SetLayoutType(LayoutType.Tabs);
+                    _progress = progress;
+                    Host?.Collapse(progress);
                 }
             }
         }
 
-        public bool UseListLayout
+        private bool IsEnabled
         {
-            get => _layoutType == LayoutType.List;
+            get => _isEnabled;
             set
             {
-                if (value)
+                if (Set(ref _isEnabled, value))
                 {
-                    SetLayoutType(LayoutType.List);
+                    Save(false);
                 }
             }
         }
 
-        public bool UseSidebarLayout
+        private TopicsLayout Layout
         {
-            get => _layoutType == LayoutType.Sidebar;
+            get => _layout;
             set
             {
-                if (value)
+                if (Set(ref _layout, value))
                 {
-                    SetLayoutType(LayoutType.Sidebar);
+                    Save(value == TopicsLayout.Tabs);
                 }
             }
         }
 
-        private async void SetLayoutType(LayoutType type)
+        protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
-            if (_layoutType == type)
+            if (parameter is long chatId && ClientService.TryGetChat(chatId, out Chat chat))
+            {
+                _chat = chat;
+                ReadChat(chat);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private void ReadChat(Chat chat)
+        {
+            if (ClientService.TryGetSupergroup(chat, out Supergroup supergroup))
+            {
+                _isEnabled = supergroup.IsForum;
+                _layout = supergroup.HasForumSidebar
+                    ? TopicsLayout.Sidebar
+                    : supergroup.HasForumTabs
+                    ? TopicsLayout.Tabs
+                    : TopicsLayout.List;
+            }
+            else
+            {
+                _isEnabled = false;
+            }
+
+            RaisePropertyChanged(nameof(IsEnabled));
+            RaisePropertyChanged(nameof(Layout));
+        }
+
+        private async void Save(bool hideTopicList)
+        {
+            var chat = _chat;
+            if (chat == null)
             {
                 return;
             }
 
-            _layoutType = type;
-
-            RaisePropertyChanged(nameof(UseTabsLayout));
-            RaisePropertyChanged(nameof(UseListLayout));
-            RaisePropertyChanged(nameof(UseSidebarLayout));
-
-            if (Chat.Type is ChatTypeBasicGroup)
+            if (chat.Type is ChatTypeBasicGroup)
             {
-                Chat = await UpgradeAsync(Chat);
+                // A layout can be chosen while the group is still being upgraded, which must happen only once.
+                _upgrade ??= UpgradeAsync(chat);
+                chat = await _upgrade;
+
+                _upgrade = null;
+                _chat = chat;
             }
 
-            if (Chat.Type is ChatTypeSupergroup supergroup)
+            if (chat.Type is not ChatTypeSupergroup supergroup)
             {
-                ClientService.Send(new ToggleSupergroupIsForum(supergroup.SupergroupId, true, type == LayoutType.Tabs, type == LayoutType.Sidebar));
+                ReadChat(chat);
+                return;
+            }
 
-                if (type == LayoutType.Tabs)
-                {
-                    Aggregator.Publish(new UpdateChatViewAsTopics(Chat.Id, false));
-                }
+            var request = ClientService.SendAsync(new ToggleSupergroupIsForum(supergroup.SupergroupId, _isEnabled, _layout == TopicsLayout.Tabs, _layout == TopicsLayout.Sidebar));
+
+            if (hideTopicList)
+            {
+                Aggregator.Publish(new UpdateChatViewAsTopics(chat.Id, false));
+            }
+
+            var response = await request;
+            if (response is Error error)
+            {
+                ReadChat(chat);
+                ShowToast(error);
             }
         }
 
-        protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        private async Task<Chat> UpgradeAsync(Chat oldChat)
         {
-            var chatId = (long)parameter;
-
-            Chat = ClientService.GetChat(chatId);
-
-            var chat = _chat;
-            if (chat == null)
+            var response = await ClientService.SendAsync(new UpgradeBasicGroupChatToSupergroupChat(oldChat.Id));
+            if (response is Chat newChat && newChat.Type is ChatTypeSupergroup supergroup)
             {
-                return Task.CompletedTask;
+                NavigationService.ReplaceChatInBackStack(oldChat.Id, newChat.Id);
+                await ClientService.SendAsync(new GetSupergroupFullInfo(supergroup.SupergroupId));
+
+                return newChat;
+            }
+            else if (response is Error error)
+            {
+                ShowToast(error);
             }
 
-            if (ClientService.TryGetSupergroup(chat, out Supergroup supergroup))
-            {
-                Set(ref _isEnabled, supergroup.IsForum, nameof(IsEnabled));
-
-                _layoutType = supergroup.HasForumSidebar
-                    ? LayoutType.Sidebar
-                    : supergroup.HasForumTabs
-                    ? LayoutType.Tabs
-                    : LayoutType.List;
-            }
-            else
-            {
-                Set(ref _isEnabled, false, nameof(IsEnabled));
-            }
-
-            RaisePropertyChanged(nameof(UseTabsLayout));
-            RaisePropertyChanged(nameof(UseListLayout));
-
-            return Task.CompletedTask;
+            return oldChat;
         }
     }
 }
