@@ -150,6 +150,12 @@ namespace Telegram.Views
                 _theme = null;
 
                 _presenter.Close();
+
+                // The history may keep the view, which is not to keep this page with it.
+                if (DataContext is ILoomHosted hosted)
+                {
+                    hosted.Host = null;
+                }
             }
         }
 
@@ -169,7 +175,14 @@ namespace Telegram.Views
         public override HostedPagePositionBase? GetPosition()
         {
             var position = _presenter.ScrollPosition;
-            return position > 0 ? new HostedPageScrollViewerPosition(position) : null;
+            if (position <= 0)
+            {
+                return null;
+            }
+
+            return DataContext is ILoomHosted { StaysLoaded: true }
+                ? new HostedPageListViewPosition(DataContext, position, string.Empty)
+                : new HostedPageScrollViewerPosition(position);
         }
 
         // Comes before OnNavigatedTo, which opens the page.
@@ -178,6 +191,14 @@ namespace Telegram.Views
             if (position is HostedPageScrollViewerPosition scrollViewerPosition)
             {
                 _position = scrollViewerPosition.ScrollPosition;
+            }
+            else if (position is HostedPageListViewPosition { DataContext: ILoomHosted hosted } listViewPosition)
+            {
+                hosted.Host = this;
+                hosted.Return();
+
+                DataContext = listViewPosition.DataContext;
+                _position = listViewPosition.ScrollPosition;
             }
         }
 

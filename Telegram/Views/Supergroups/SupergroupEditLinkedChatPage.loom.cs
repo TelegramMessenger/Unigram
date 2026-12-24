@@ -93,6 +93,10 @@ namespace Telegram.Views.Supergroups
         protected override void OnOpened()
         {
             _peers = new LoomPeers(ClientService, Aggregator, _items, this);
+
+            // The host's header starts at rest, and only a change moves it.
+            _scrolled = 0;
+            _progress = 0;
         }
 
         protected override void OnClosing()
@@ -143,6 +147,8 @@ namespace Telegram.Views.Supergroups
             get => _joinByRequest;
             set => SetJoinByRequest(value);
         }
+
+        protected override bool StaysLoaded => true;
 
         protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
@@ -378,8 +384,7 @@ namespace Telegram.Views.Supergroups
                 var response = await ClientService.SendAsync(new SetChatDiscussionGroup(chat.Id, linkedChat.Id));
                 if (response is Ok)
                 {
-                    NavigationService.GoBack();
-                    NavigationService.ClearForwardStack();
+                    GoBack(clearForward: true);
                 }
             }
         }
@@ -419,8 +424,7 @@ namespace Telegram.Views.Supergroups
             var response = await ClientService.SendAsync(new SetChatDiscussionGroup(supergroup.IsChannel ? chat.Id : linkedChat.Id, 0));
             if (response is Ok && !supergroup.IsChannel)
             {
-                NavigationService.GoBack();
-                NavigationService.ClearForwardStack();
+                GoBack(clearForward: true);
             }
         }
 
@@ -448,8 +452,7 @@ namespace Telegram.Views.Supergroups
                     var response = await ClientService.SendAsync(new SetChatDiscussionGroup(chat.Id, linkedChat.Id));
                     if (response is Ok)
                     {
-                        NavigationService.GoBack();
-                        NavigationService.ClearForwardStack();
+                        GoBack(clearForward: true);
                     }
                 }
             }

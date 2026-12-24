@@ -15,11 +15,13 @@ using Telegram.Collections;
 using Telegram.Common;
 using Telegram.Controls;
 using Telegram.Controls.Media;
+using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.Views.Popups;
 using Windows.Foundation;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.Views.Settings
 {
@@ -53,6 +55,68 @@ namespace Telegram.Views.Settings
             : base(clientService, settingsService, aggregator)
         {
             _items = new IncrementalCollection<MessageSender>(this);
+        }
+
+        protected override bool StaysLoaded => true;
+
+        // Someone may have been unblocked from their profile, and the next page starts at the count of rows.
+        protected override async Task OnReturnedAsync(object? parameter, NavigationMode mode, NavigationState state)
+        {
+            if (_loading || _items.Count == 0)
+            {
+                return;
+            }
+
+            _loading = true;
+            Update(nameof(Loading));
+
+            var senders = new List<MessageSender>();
+            var count = _items.Count;
+            var complete = true;
+
+            while (senders.Count < count)
+            {
+                var response = await ClientService.SendAsync(new GetBlockedMessageSenders(new BlockListMain(), senders.Count, Math.Min(count - senders.Count, 100)));
+                if (response is not MessageSenders page)
+                {
+                    complete = false;
+                    break;
+                }
+
+                if (page.Senders.Count == 0)
+                {
+                    break;
+                }
+
+                senders.AddRange(page.Senders);
+            }
+
+            // Not when one was blocked or unblocked here meanwhile, which the answers may miss.
+            if (complete && count == _items.Count && !AreSame(senders))
+            {
+                _items.ReplaceWith(senders);
+            }
+
+            _loading = false;
+            Update(nameof(Loading));
+        }
+
+        private bool AreSame(List<MessageSender> senders)
+        {
+            if (senders.Count != _items.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < senders.Count; i++)
+            {
+                if (!senders[i].AreTheSame(_items[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private IncrementalCollection<MessageSender> Senders => _items;
@@ -206,6 +270,10 @@ namespace Telegram.Views.Settings
         protected override void OnOpened()
         {
             _peers = new LoomPeers(ClientService, Aggregator, _items, this);
+
+            // The host's header starts at rest, and only a change moves it.
+            _scrolled = 0;
+            _progress = 0;
         }
 
         protected override void OnClosing()

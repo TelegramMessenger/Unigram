@@ -28,7 +28,11 @@ namespace Telegram.Views
     // What a host asks of the page it shows, without knowing its type.
     internal interface ILoomHosted
     {
-        LoomHostedPage Host { set; }
+        LoomHostedPage? Host { set; }
+
+        bool StaysLoaded { get; }
+
+        void Return();
 
         void OnAction();
     }
@@ -51,10 +55,21 @@ namespace Telegram.Views
 
         public LoomHostedPage? Host { get; private set; }
 
-        LoomHostedPage ILoomHosted.Host
+        LoomHostedPage? ILoomHosted.Host
         {
             set => Host = value;
         }
+
+        // Whether going back to the page, scrolled when it was left, finds this same instance with its
+        // rows and what was typed. A page whose rows come after it opens needs it: made anew, it has
+        // nothing to scroll yet.
+        protected virtual bool StaysLoaded => false;
+
+        bool ILoomHosted.StaysLoaded => StaysLoaded;
+
+        private bool _returning;
+
+        void ILoomHosted.Return() => _returning = true;
 
         // The header's action, which the host makes with UseAction.
         protected virtual void OnAction()
@@ -103,6 +118,18 @@ namespace Telegram.Views
                 Subscribe();
             }
 
+            if (_returning)
+            {
+                _returning = false;
+                return OnReturnedAsync(parameter, mode, state);
+            }
+
+            return OnNavigatedToAsync(parameter, mode, state);
+        }
+
+        // Instead of OnNavigatedToAsync, for a page that stayed loaded. It got no updates meanwhile.
+        protected virtual Task OnReturnedAsync(object? parameter, NavigationMode mode, NavigationState state)
+        {
             return OnNavigatedToAsync(parameter, mode, state);
         }
 
@@ -127,6 +154,23 @@ namespace Telegram.Views
 
         public virtual void NavigatingFrom(NavigatingEventArgs args)
         {
+        }
+
+        // For a page that closes once a request is answered: it may have been left meanwhile, and going
+        // back would then close the page shown now.
+        protected void GoBack(bool clearForward = false)
+        {
+            if (Host == null || NavigationService?.Content != Host)
+            {
+                return;
+            }
+
+            NavigationService.GoBack();
+
+            if (clearForward)
+            {
+                NavigationService.ClearForwardStack();
+            }
         }
 
         public virtual void Subscribe()

@@ -51,10 +51,13 @@ namespace Telegram.Views.Settings
         {
         }
 
-        // Before the host opens the page, which reads the scope's title and rows.
+        protected override bool StaysLoaded => true;
+
+        // Before the host opens the page, which reads the scope's title and rows. It runs again when the page
+        // comes back and when the app resumes, and the scope and the rows shown stay.
         protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
-            if (parameter is SettingsNotificationsExceptionsScope scope)
+            if (_scope == null && parameter is SettingsNotificationsExceptionsScope scope)
             {
                 _scope = scope switch
                 {
@@ -139,7 +142,10 @@ namespace Telegram.Views.Settings
             Aggregator.Subscribe<UpdateChatNotificationSettings>(this, Handle);
 
             // One request has every row.
-            _ = _items.LoadMoreItemsAsync(0);
+            if (_items.HasMoreItems)
+            {
+                _ = _items.LoadMoreItemsAsync(0);
+            }
         }
 
         protected override void OnClosing()
