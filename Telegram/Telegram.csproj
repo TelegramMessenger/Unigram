@@ -1430,7 +1430,7 @@
     <Compile Include="ViewModels\Payments\PaymentFormViewModel.cs" />
     <Compile Include="ViewModels\Premium\PromoViewModel.cs" />
     <Compile Include="Views\Settings\SettingsAutoDeletePage.loom.cs" />
-    <Compile Include="ViewModels\Settings\SettingsProfileViewModel.cs" />
+    <Compile Include="Views\Settings\SettingsProfilePage.loom.cs" />
     <Compile Include="Views\Settings\SettingsStickersPage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsThemeViewModel.cs" />
     <Compile Include="ViewModels\StickersViewModel.cs" />
