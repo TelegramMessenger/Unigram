@@ -10,7 +10,6 @@ using Telegram.Controls;
 using Telegram.Controls.Drawers;
 using Telegram.Controls.Media;
 using Telegram.Td.Api;
-using Telegram.ViewModels.Business;
 using Telegram.ViewModels.Drawers;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -20,14 +19,14 @@ namespace Telegram.Views.Business.Popups
 {
     public sealed partial class BusinessChatLinkPopup : ModalPopup
     {
-        private readonly BusinessChatLinksViewModel _viewModel;
+        private readonly BusinessChatLinksView _view;
         private readonly BusinessChatLink _chatLink;
 
-        public BusinessChatLinkPopup(BusinessChatLinksViewModel viewModel, BusinessChatLink chatLink)
+        public BusinessChatLinkPopup(BusinessChatLinksView view, BusinessChatLink chatLink)
         {
             InitializeComponent();
 
-            _viewModel = viewModel;
+            _view = view;
             _chatLink = chatLink;
 
             Title = string.IsNullOrEmpty(chatLink.Title)
@@ -35,12 +34,12 @@ namespace Telegram.Views.Business.Popups
                 : chatLink.Title;
             Subtitle.Text = chatLink.Link.Replace("https://", string.Empty);
 
-            BackgroundControl.Update(viewModel.ClientService, viewModel.Aggregator);
+            BackgroundControl.Update(view.ClientService, view.Aggregator);
 
             LinkButton.Text = chatLink.Link.Replace("https://", string.Empty);
 
-            EmojiPanel.DataContext = EmojiDrawerViewModel.Create(viewModel.Session);
-            CaptionInput.DataContext = viewModel;
+            EmojiPanel.DataContext = EmojiDrawerViewModel.Create(view.Session);
+            CaptionInput.DataContext = view;
             CaptionInput.SetText(chatLink.Text);
         }
 
@@ -74,32 +73,18 @@ namespace Telegram.Views.Business.Popups
         {
             var flyout = new MenuFlyout();
 
-            flyout.CreateFlyoutItem(_viewModel.Copy, _chatLink, Strings.Copy, Icons.Copy);
-            //flyout.CreateFlyoutItem(_viewModel.Share, _chatLink, Strings.ShareFile, Icons.Share);
-            flyout.CreateFlyoutItem(_viewModel.Rename, _chatLink, Strings.Rename, Icons.Edit);
-            flyout.CreateFlyoutItem(_viewModel.Delete, _chatLink, Strings.Delete, Icons.Delete, destructive: true);
+            flyout.CreateFlyoutItem(_view.Copy, _chatLink, Strings.Copy, Icons.Copy);
+            flyout.CreateFlyoutItem(_view.Rename, _chatLink, Strings.Rename, Icons.Edit);
+            flyout.CreateFlyoutItem(_view.Delete, _chatLink, Strings.Delete, Icons.Delete, destructive: true);
 
             flyout.ShowAt(sender as UIElement, FlyoutPlacementMode.BottomEdgeAlignedRight);
         }
 
-        private async void Edit_Click(object sender, RoutedEventArgs e)
+        private void Edit_Click(object sender, RoutedEventArgs e)
         {
             ToastPopup.Show(XamlRoot, Strings.BusinessLinkSaved, ToastPopupIcon.Success);
 
-            var text = CaptionInput.GetFormattedText();
-
-            _chatLink.Text = text;
-
-            _viewModel.Delegate?.UpdateBusinessChatLink(_chatLink);
-
-            var response = await _viewModel.ClientService.SendAsync(new EditBusinessChatLink(_chatLink.Link, new InputBusinessChatLink(text, _chatLink.Title)));
-            if (response is BusinessChatLink chatLink)
-            {
-                _chatLink.Title = chatLink.Title;
-                _chatLink.Text = chatLink.Text;
-
-                _viewModel.Delegate?.UpdateBusinessChatLink(_chatLink);
-            }
+            _view.Edit(_chatLink, CaptionInput.GetFormattedText(), _chatLink.Title);
         }
     }
 }

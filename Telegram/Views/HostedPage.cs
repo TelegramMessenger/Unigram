@@ -280,9 +280,6 @@ namespace Telegram.Views
                 case IDelegable<IBusinessRepliesDelegate> delegable:
                     delegable.Delegate = content as IBusinessRepliesDelegate;
                     break;
-                case IDelegable<IBusinessChatLinksDelegate> delegable:
-                    delegable.Delegate = content as IBusinessChatLinksDelegate;
-                    break;
             }
         }
     }
