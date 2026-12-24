@@ -5,15 +5,20 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
+using Loom;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Telegram.Collections;
 using Telegram.Common;
 using Telegram.Composition;
 using Telegram.Controls;
+using Telegram.Converters;
+using Telegram.Native;
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
@@ -29,71 +34,52 @@ using Windows.System.Power;
 using Windows.UI.Composition;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Hosting;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels
+namespace Telegram.Views
 {
-    public partial class DiagnosticsViewModel : ViewModelBase
+    public sealed partial class DiagnosticsPage : LoomHostedPage
     {
-        public DiagnosticsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
-            : base(clientService, settingsService, aggregator)
+        public DiagnosticsPage()
         {
-            Options = new RangeObservableCollection<DiagnosticsOption>();
-            Tags = new RangeObservableCollection<DiagnosticsTag>();
-            PowerSaving = new RangeObservableCollection<DiagnosticsOption>();
+            NavigationMode = HostedNavigationMode.Root;
+            Transition = PageTransition.Entrance;
+            Title = "Diagnostics";
         }
 
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override LoomView CreateView(ISession session) => session.Resolve<DiagnosticsView>();
+    }
+
+    [LoomPage("DiagnosticsPage.loom")]
+    public sealed partial class DiagnosticsView : LoomPageBase
+    {
+        private readonly ObservableCollection<DiagnosticsOption> _options = new();
+        private readonly ObservableCollection<DiagnosticsModule> _modules = new();
+        private readonly IReadOnlyList<LoomSpan> _logsFooter = LoomMarkdown.Spans("**Warning**: TDLib Logs will contain **private data** if Verbosity Level was ever set to VERBOSE or higher value.\n\nUsing high Verbosity Level will dramatically slow down the app as well.");
+
+        public DiagnosticsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+            : base(clientService, settingsService, aggregator)
         {
-            UpdateDeserialization();
-            UpdateFileUpdates();
-            UpdateGarbageCollection();
-            UpdatePowerSaving();
+        }
+
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
+        {
+            ReadDeserialization();
+            ReadFileUpdates();
+            ReadGarbageCollection();
+            ReadPowerSaving();
 
             PowerSavingPolicy.Changed += OnPowerSavingChanged;
 
-            var calls = await AppPaths.LocalFolder.TryGetItemAsync("tgcalls.txt") as FileItem;
-            if (calls != null)
-            {
-                var basic = await calls.GetBasicPropertiesAsync();
-                LogCallsSize = basic.Size;
-            }
+            LogCallsSize = await GetSizeAsync("tgcalls.txt");
+            LogGroupCallsSize = await GetSizeAsync("tgcalls_group.txt");
+            LogSize = await GetSizeAsync("tdlib_log.txt");
+            LogOldSize = await GetSizeAsync("tdlib_log.txt.old");
+            AppLogSize = await GetSizeAsync(Logger.LogFileName);
+            AppLogOldSize = await GetSizeAsync(Logger.OldLogFileName);
 
-            var group = await AppPaths.LocalFolder.TryGetItemAsync("tgcalls_group.txt") as FileItem;
-            if (group != null)
-            {
-                var basic = await group.GetBasicPropertiesAsync();
-                LogGroupCallsSize = basic.Size;
-            }
-
-            var log = await AppPaths.LocalFolder.TryGetItemAsync("tdlib_log.txt") as FileItem;
-            if (log != null)
-            {
-                var basic = await log.GetBasicPropertiesAsync();
-                LogSize = basic.Size;
-            }
-
-            var logOld = await AppPaths.LocalFolder.TryGetItemAsync("tdlib_log.txt.old") as FileItem;
-            if (logOld != null)
-            {
-                var basic = await logOld.GetBasicPropertiesAsync();
-                LogOldSize = basic.Size;
-            }
-
-            var app = await AppPaths.LocalFolder.TryGetItemAsync(Logger.LogFileName) as FileItem;
-            if (app != null)
-            {
-                var basic = await app.GetBasicPropertiesAsync();
-                AppLogSize = basic.Size;
-            }
-
-            var appOld = await AppPaths.LocalFolder.TryGetItemAsync(Logger.OldLogFileName) as FileItem;
-            if (appOld != null)
-            {
-                var basic = await appOld.GetBasicPropertiesAsync();
-                AppLogOldSize = basic.Size;
-            }
+            _options.Clear();
 
             var properties = typeof(IOptionsService).GetProperties();
 
@@ -105,50 +91,45 @@ namespace Telegram.ViewModels
                 }
 
                 var value = prop.GetValue(ClientService.Options);
-                if (value == null)
+                if (value != null)
                 {
-                    continue;
+                    _options.Add(Flag(prop.Name, value));
                 }
-                else if (value.Equals(true))
-                {
-                    value = "true";
-                }
-                else if (value.Equals(false))
-                {
-                    value = "false";
-                }
-
-                Options.Add(new DiagnosticsOption { Name = prop.Name, Value = value });
             }
 
             foreach (var item in ClientService.Options.Values)
             {
-                var value = default(object);
-                if (item.Value is OptionValueBoolean boolean)
+                _options.Add(new DiagnosticsOption(item.Key, item.Value switch
                 {
-                    value = boolean.Value ? "true" : "false";
-                }
-                else if (item.Value is OptionValueInteger integer)
-                {
-                    value = integer.Value;
-                }
-                else if (item.Value is OptionValueString strong)
-                {
-                    value = strong.Value;
-                }
-
-                Options.Add(new DiagnosticsOption { Name = item.Key, Value = value });
-            }
-
-            var tags = Client.Execute(new GetLogTags()) as LogTags;
-            if (tags != null)
-            {
-                Tags.ReplaceWith(tags.Tags.Select(x => new DiagnosticsTag(NavigationService, Settings)
-                {
-                    Name = x,
-                    Default = ((LogVerbosityLevel)Client.Execute(new GetLogTagVerbosityLevel(x))).VerbosityLevel,
+                    OptionValueBoolean boolean => boolean.Value ? "true" : "false",
+                    OptionValueInteger integer => integer.Value.ToString(),
+                    OptionValueString strong => strong.Value,
+                    _ => string.Empty
                 }));
             }
+
+            _modules.Clear();
+
+            if (Client.Execute(new GetLogTags()) is LogTags tags)
+            {
+                foreach (var tag in tags.Tags)
+                {
+                    var level = Client.Execute(new GetLogTagVerbosityLevel(tag)) as LogVerbosityLevel;
+                    _modules.Add(new DiagnosticsModule(tag, level?.VerbosityLevel ?? AppSettings.VerbosityLevel));
+                }
+            }
+        }
+
+        private static async Task<string> GetSizeAsync(string fileName)
+        {
+            var item = await AppPaths.LocalFolder.TryGetItemAsync(fileName);
+            if (item is FileItem file)
+            {
+                var basic = await file.GetBasicPropertiesAsync();
+                return FileSizeConverter.Convert((long)basic.Size);
+            }
+
+            return FileSizeConverter.Convert(0);
         }
 
         protected override void OnNavigatedFrom(NavigationState suspensionState, bool suspending)
@@ -157,20 +138,41 @@ namespace Telegram.ViewModels
             PowerSavingPolicy.Changed -= OnPowerSavingChanged;
         }
 
-        public RangeObservableCollection<DiagnosticsOption> Options { get; private set; }
-        public RangeObservableCollection<DiagnosticsTag> Tags { get; private set; }
-        public RangeObservableCollection<DiagnosticsOption> PowerSaving { get; private set; }
+        private ObservableCollection<DiagnosticsOption> Options => _options;
 
-        private void OnPowerSavingChanged(object sender, EventArgs e)
+        private void Write(DiagnosticsOption option, ref OptionRow row)
         {
-            BeginOnUIThread(UpdatePowerSaving);
+            row.Name = option.Name;
+            row.Value = option.Value;
+        }
+
+        private ObservableCollection<DiagnosticsModule> Modules => _modules;
+
+        private void Write(DiagnosticsModule module, ref ModuleRow row)
+        {
+            row.Name = module.Name;
+            row.Verbosity = AppSettings.Diagnostics.GetValueOrDefault(module.Name, -1) + 1;
+        }
+
+        private IReadOnlyList<LoomSpan> LogsFooter => _logsFooter;
+
+        private IReadOnlyList<DiagnosticsOption> _powerSaving = Array.Empty<DiagnosticsOption>();
+        private IReadOnlyList<DiagnosticsOption> PowerSaving
+        {
+            get => _powerSaving;
+            set => Set(ref _powerSaving, value);
+        }
+
+        private void OnPowerSavingChanged(object? sender, EventArgs e)
+        {
+            BeginOnUIThread(ReadPowerSaving);
         }
 
         /// <summary>
         /// What the policy reads, what it decided, and what each flag ends up as. A flag that does
         /// not match the setting behind it says so, since that is the question this answers.
         /// </summary>
-        private void UpdatePowerSaving()
+        private void ReadPowerSaving()
         {
             var items = new List<DiagnosticsOption>
             {
@@ -200,130 +202,272 @@ namespace Telegram.ViewModels
             items.Add(Flag("AdvancedEffectsEnabled", uiSettings.AdvancedEffectsEnabled));
             items.Add(Flag("AnimationsEnabled", uiSettings.AnimationsEnabled));
 
-            PowerSaving.ReplaceWith(items);
+            PowerSaving = items;
         }
 
         private static DiagnosticsOption Flag(string name, object value)
         {
-            return new DiagnosticsOption { Name = name, Value = value is bool boolean ? boolean ? "true" : "false" : value };
+            return new DiagnosticsOption(name, value is bool boolean ? boolean ? "true" : "false" : value.ToString() ?? string.Empty);
         }
 
-        public bool LegacyScrollBars
+        private bool IsPointerOverEnabled
+        {
+            get => AppSettings.Stickers.IsPointerOverEnabled;
+            set => AppSettings.Stickers.IsPointerOverEnabled = value;
+        }
+
+        private bool LegacyScrollBars
         {
             get => AppSettings.Diagnostics.LegacyScrollBars;
             set
             {
                 AppSettings.Diagnostics.LegacyScrollBars = value;
-                RaisePropertyChanged();
-                Window.Theme.UpdateScrolls();
+                Window?.Theme.UpdateScrolls();
             }
         }
 
-        public bool PreferIpv6
+        private bool AllowRightToLeft
+        {
+            get => AppSettings.Diagnostics.AllowRightToLeft;
+            set => AppSettings.Diagnostics.AllowRightToLeft = value;
+        }
+
+        private bool EditorMeter
+        {
+            get => AppSettings.Diagnostics.EditorMeter;
+            set => AppSettings.Diagnostics.EditorMeter = value;
+        }
+
+        private bool AnalyzerTextLayout
+        {
+            get => AppSettings.Diagnostics.AnalyzerTextLayout;
+            set => AppSettings.Diagnostics.AnalyzerTextLayout = value;
+        }
+
+        private bool ShowMemoryUsage
+        {
+            get => AppSettings.Diagnostics.ShowMemoryUsage;
+            set => AppSettings.Diagnostics.ShowMemoryUsage = value;
+        }
+
+        private bool HidePhoneNumber
+        {
+            get => AppSettings.Diagnostics.HidePhoneNumber;
+            set => AppSettings.Diagnostics.HidePhoneNumber = value;
+        }
+
+        private bool ForceRawAudio
+        {
+            get => AppSettings.Diagnostics.ForceRawAudio;
+            set => AppSettings.Diagnostics.ForceRawAudio = value;
+        }
+
+        private bool DisableHardwareVideoEncoding
+        {
+            get => AppSettings.Diagnostics.DisableHardwareVideoEncoding;
+            set => AppSettings.Diagnostics.DisableHardwareVideoEncoding = value;
+        }
+
+        private bool EnableWebViewDevTools
+        {
+            get => AppSettings.Diagnostics.EnableWebViewDevTools;
+            set => AppSettings.Diagnostics.EnableWebViewDevTools = value;
+        }
+
+        private bool ForceEdgeHtml
+        {
+            get => AppSettings.Diagnostics.ForceEdgeHtml;
+            set => AppSettings.Diagnostics.ForceEdgeHtml = value;
+        }
+
+        private bool DisableXamlGcCollect
+        {
+            get => AppSettings.Diagnostics.DisableXamlGcCollect;
+            set => AppSettings.Diagnostics.DisableXamlGcCollect = value;
+        }
+
+        private bool DisableMemoryPressure
+        {
+            get => AppSettings.Diagnostics.DisableMemoryPressure;
+            set => AppSettings.Diagnostics.DisableMemoryPressure = value;
+        }
+
+        private bool DisablePackageManager
+        {
+            get => AppSettings.Diagnostics.DisablePackageManager;
+            set => AppSettings.Diagnostics.DisablePackageManager = value;
+        }
+
+        private bool LayoutCycleTracing
+        {
+            get => AppSettings.Diagnostics.LayoutCycleTracing;
+            set => AppSettings.Diagnostics.LayoutCycleTracing = value;
+        }
+
+        private bool ForumTabsDebug
+        {
+            get => AppSettings.Diagnostics.ForumTabsDebug;
+            set => AppSettings.Diagnostics.ForumTabsDebug = value;
+        }
+
+        private bool BubbleElevationDebug
+        {
+            get => AppSettings.Diagnostics.BubbleElevationDebug;
+            set => AppSettings.Diagnostics.BubbleElevationDebug = value;
+        }
+
+        private bool BubbleRecyclingDebug
+        {
+            get => AppSettings.Diagnostics.BubbleRecyclingDebug;
+            set => AppSettings.Diagnostics.BubbleRecyclingDebug = value;
+        }
+
+        private bool BubbleContentRecyclingDebug
+        {
+            get => AppSettings.Diagnostics.BubbleContentRecyclingDebug;
+            set => AppSettings.Diagnostics.BubbleContentRecyclingDebug = value;
+        }
+
+        private bool WindowResizeDebug
+        {
+            get => AppSettings.Diagnostics.WindowResizeDebug;
+            set => AppSettings.Diagnostics.WindowResizeDebug = value;
+        }
+
+        private bool DeleteFilesDebug
+        {
+            get => AppSettings.Diagnostics.DeleteFilesDebug;
+            set => AppSettings.Diagnostics.DeleteFilesDebug = value;
+        }
+
+        private bool AlbumPreloadDebug
+        {
+            get => AppSettings.Diagnostics.AlbumPreloadDebug;
+            set => AppSettings.Diagnostics.AlbumPreloadDebug = value;
+        }
+
+        private bool DirectTextDebug
+        {
+            get => AppSettings.Diagnostics.DirectTextDebug;
+            set => AppSettings.Diagnostics.DirectTextDebug = value;
+        }
+
+        private bool MeasureDeserialization
+        {
+            get => AppSettings.Diagnostics.MeasureDeserialization;
+            set => AppSettings.Diagnostics.MeasureDeserialization = value;
+        }
+
+        private bool PreferIpv6
         {
             get => ClientService.Options.PreferIpv6;
-            set
-            {
-                ClientService.Options.PreferIpv6 = value;
-                RaisePropertyChanged();
-            }
+            set => ClientService.Options.PreferIpv6 = value;
         }
 
-        public bool CanUseTestDC => ClientService.AuthorizationState is not AuthorizationStateReady;
+        private bool CanUseTestDC => ClientService.AuthorizationState is not AuthorizationStateReady;
 
-        public bool IsDatabaseDisabled => AppSettings.Diagnostics.DisableDatabase;
+        private bool IsDatabaseDisabled => AppSettings.Diagnostics.DisableDatabase;
 
 #if WINUI3
-        public bool CanTraceLayoutCycles => true;
+        private bool CanTraceLayoutCycles => true;
 #else
-        public bool CanTraceLayoutCycles => false;
+        private bool CanTraceLayoutCycles => false;
 #endif
 
-        public bool UseTestDC
+        private bool UseTestDC
         {
             get => Settings.UseTestDC;
-            set
-            {
-                Settings.UseTestDC = value;
-                RaisePropertyChanged();
-            }
+            set => Settings.UseTestDC = value;
         }
 
-
-        private ulong _logCallsSize;
-        public ulong LogCallsSize
+        private string _logCallsSize = string.Empty;
+        private string LogCallsSize
         {
             get => _logCallsSize;
             set => Set(ref _logCallsSize, value);
         }
 
-        private ulong _logGroupCallsSize;
-        public ulong LogGroupCallsSize
+        private string _logGroupCallsSize = string.Empty;
+        private string LogGroupCallsSize
         {
             get => _logGroupCallsSize;
             set => Set(ref _logGroupCallsSize, value);
         }
 
-        private ulong _logSize;
-        public ulong LogSize
+        private string _logSize = string.Empty;
+        private string LogSize
         {
             get => _logSize;
             set => Set(ref _logSize, value);
         }
 
-        private ulong _logOldSize;
-        public ulong LogOldSize
+        private string _logOldSize = string.Empty;
+        private string LogOldSize
         {
             get => _logOldSize;
             set => Set(ref _logOldSize, value);
         }
 
-        private ulong _appLogSize;
-        public ulong AppLogSize
+        private string _appLogSize = string.Empty;
+        private string AppLogSize
         {
             get => _appLogSize;
             set => Set(ref _appLogSize, value);
         }
 
-        private ulong _appLogOldSize;
-        public ulong AppLogOldSize
+        private string _appLogOldSize = string.Empty;
+        private string AppLogOldSize
         {
             get => _appLogOldSize;
             set => Set(ref _appLogOldSize, value);
         }
 
-        public int Verbosity
+        private IReadOnlyList<string> VerbosityTitles { get; } = new[]
         {
-            get => Array.IndexOf(_verbosityIndexer, AppSettings.VerbosityLevel);
+            nameof(VerbosityLevel.Assert),
+            nameof(VerbosityLevel.Error),
+            nameof(VerbosityLevel.Warning),
+            nameof(VerbosityLevel.Info),
+            nameof(VerbosityLevel.Debug),
+            nameof(VerbosityLevel.Verbose),
+        };
+
+        private int Verbosity
+        {
+            get => AppSettings.VerbosityLevel;
             set
             {
-                if (value >= 0 && value < _verbosityIndexer.Length && AppSettings.VerbosityLevel != _verbosityIndexer[value])
+                if (value >= 0 && value < VerbosityTitles.Count && AppSettings.VerbosityLevel != value)
                 {
-                    Client.Execute(new SetLogVerbosityLevel(AppSettings.VerbosityLevel = _verbosityIndexer[value]));
-                    RaisePropertyChanged();
+                    Client.Execute(new SetLogVerbosityLevel(AppSettings.VerbosityLevel = value));
                 }
             }
         }
 
-        private readonly int[] _verbosityIndexer = new[]
+        private IReadOnlyList<string> ModuleTitles { get; } = new[]
         {
-            0,
-            1,
-            2,
-            3,
-            4,
-            5,
+            "Default",
+            nameof(VerbosityLevel.Assert),
+            nameof(VerbosityLevel.Error),
+            nameof(VerbosityLevel.Warning),
+            nameof(VerbosityLevel.Info),
+            nameof(VerbosityLevel.Debug),
+            nameof(VerbosityLevel.Verbose),
         };
 
-        public int MessageDust
+        private void SetModuleVerbosity(string name, LoomValue verbosity)
         {
-            get => Array.IndexOf(_messageDustIndexer, AppSettings.Diagnostics.MessageDust);
-            set
+            var index = (int)verbosity.ToDouble();
+
+            for (int i = 0; i < _modules.Count; i++)
             {
-                if (value >= 0 && value < _messageDustIndexer.Length && AppSettings.Diagnostics.MessageDust != _messageDustIndexer[value])
+                var module = _modules[i];
+                if (module.Name == name)
                 {
-                    AppSettings.Diagnostics.MessageDust = _messageDustIndexer[value];
-                    RaisePropertyChanged();
+                    AppSettings.Diagnostics.AddOrUpdateValue(name, index - 1);
+                    Client.Execute(new SetLogTagVerbosityLevel(name, index > 0 ? index - 1 : module.Default));
+                    ModulesRowChanged(i);
+                    return;
                 }
             }
         }
@@ -335,17 +479,17 @@ namespace Telegram.ViewModels
             MessageDustEffect.Layers,
         };
 
-        public int CallIndicator
+        private IReadOnlyList<string> MessageDustTitles { get; } = new[]
         {
-            get => Array.IndexOf(_callIndicatorIndexer, AppSettings.Diagnostics.CallIndicator);
-            set
-            {
-                if (value >= 0 && value < _callIndicatorIndexer.Length && AppSettings.Diagnostics.CallIndicator != _callIndicatorIndexer[value])
-                {
-                    AppSettings.Diagnostics.CallIndicator = _callIndicatorIndexer[value];
-                    RaisePropertyChanged();
-                }
-            }
+            nameof(MessageDustEffect.Disabled),
+            nameof(MessageDustEffect.Particles),
+            nameof(MessageDustEffect.Layers),
+        };
+
+        private int MessageDust
+        {
+            get => Array.IndexOf(_messageDustIndexer, AppSettings.Diagnostics.MessageDust);
+            set => AppSettings.Diagnostics.MessageDust = _messageDustIndexer[value];
         }
 
         private readonly CallIndicatorStyle[] _callIndicatorIndexer = new[]
@@ -354,67 +498,59 @@ namespace Telegram.ViewModels
             CallIndicatorStyle.LayeredLens,
         };
 
-        public List<SettingsOptionItem<CallIndicatorStyle>> CallIndicatorOptions { get; } = new()
+        private IReadOnlyList<string> CallIndicatorTitles { get; } = new[]
         {
-            new SettingsOptionItem<CallIndicatorStyle>(CallIndicatorStyle.Lens, "Lens"),
-            new SettingsOptionItem<CallIndicatorStyle>(CallIndicatorStyle.LayeredLens, "Lens, layered"),
+            "Lens",
+            "Lens, layered",
         };
 
-        public List<SettingsOptionItem<MessageDustEffect>> MessageDustOptions { get; } = new()
+        private int CallIndicator
         {
-            new SettingsOptionItem<MessageDustEffect>(MessageDustEffect.Disabled, nameof(MessageDustEffect.Disabled)),
-            new SettingsOptionItem<MessageDustEffect>(MessageDustEffect.Particles, nameof(MessageDustEffect.Particles)),
-            new SettingsOptionItem<MessageDustEffect>(MessageDustEffect.Layers, nameof(MessageDustEffect.Layers)),
-        };
+            get => Array.IndexOf(_callIndicatorIndexer, AppSettings.Diagnostics.CallIndicator);
+            set => AppSettings.Diagnostics.CallIndicator = _callIndicatorIndexer[value];
+        }
 
-        public List<SettingsOptionItem<int>> VerbosityOptions { get; } = new()
+        private void ResetToolTips()
         {
-            new SettingsOptionItem<int>(0, nameof(VerbosityLevel.Assert)),
-            new SettingsOptionItem<int>(1, nameof(VerbosityLevel.Error)),
-            new SettingsOptionItem<int>(2, nameof(VerbosityLevel.Warning)),
-            new SettingsOptionItem<int>(3, nameof(VerbosityLevel.Info)),
-            new SettingsOptionItem<int>(4, nameof(VerbosityLevel.Debug)),
-            new SettingsOptionItem<int>(5, nameof(VerbosityLevel.Verbose)),
-        };
-
-
+            AppSettings.ToolTip.Reset();
+        }
 
         #region Send logs
 
-        public void SendCalls()
+        private void SendCalls()
         {
             SendFile("tgcalls.txt", false);
         }
 
-        public void SendGroupCalls(object sender, RoutedEventArgs e)
+        private void SendGroupCalls()
         {
             SendFile("tgcalls_group.txt", false);
         }
 
-        public void SendLog()
+        private void SendLog()
         {
             SendFile("tdlib_log.txt", true);
         }
 
         // Posted as a plain document, unlike the TDLib log: the verbosity dance that comes with
         // logs only silences TDLib, which does not write this file.
-        public void SendAppLog(object sender, RoutedEventArgs e)
+        private void SendAppLog()
         {
             SendFile(Logger.LogFileName, false);
         }
 
-        public void SendAppLogOld(object sender, RoutedEventArgs e)
+        private void SendAppLogOld()
         {
             SendFile(Logger.OldLogFileName, false);
         }
 
         // Read when the page is opened rather than bound live: the counters are written on the
         // TDLib thread, and a ticking readout would be a second observer of the thing it measures.
-        private string _garbageCollection;
-        public string GarbageCollection
+        private string _garbageCollection = string.Empty;
+        private string GarbageCollection
         {
             get => _garbageCollection;
-            private set => Set(ref _garbageCollection, value);
+            set => Set(ref _garbageCollection, value);
         }
 
         /// <summary>
@@ -426,7 +562,7 @@ namespace Telegram.ViewModels
         /// Read when the page is opened rather than ticking: the numbers are cumulative, and one
         /// that moves while being read tells you less than one that does not.
         /// </remarks>
-        private void UpdateGarbageCollection()
+        private void ReadGarbageCollection()
         {
             var builder = new StringBuilder();
 
@@ -495,12 +631,12 @@ namespace Telegram.ViewModels
             GarbageCollection = builder.ToString();
         }
 
-        public void RefreshGarbageCollection(object sender, RoutedEventArgs e)
+        private void RefreshGarbageCollection()
         {
-            UpdateGarbageCollection();
+            ReadGarbageCollection();
         }
 
-        public void CopyGarbageCollection(object sender, RoutedEventArgs e)
+        private void CopyGarbageCollection()
         {
             MessageHelper.CopyText(XamlRoot, GarbageCollection);
         }
@@ -509,7 +645,7 @@ namespace Telegram.ViewModels
         /// One line of "n ms of <paramref name="window"/> <paramref name="of"/> (n%)", padded so
         /// the three of them line up under the one label they share.
         /// </summary>
-        private static void AppendPause(StringBuilder builder, string label, TimeSpan paused, TimeSpan window, string of)
+        private static void AppendPause(StringBuilder builder, string? label, TimeSpan paused, TimeSpan window, string of)
         {
             builder.AppendFormat("{0,-7} {1:N0} ms of {2} {3} ({4:N2}%)\n",
                 label != null ? label + ":" : string.Empty,
@@ -546,14 +682,14 @@ namespace Telegram.ViewModels
             };
         }
 
-        private string _deserialization;
-        public string Deserialization
+        private string _deserialization = string.Empty;
+        private string Deserialization
         {
             get => _deserialization;
-            private set => Set(ref _deserialization, value);
+            set => Set(ref _deserialization, value);
         }
 
-        private void UpdateDeserialization()
+        private void ReadDeserialization()
         {
             var payloads = TdThroughput.Payloads;
             if (payloads == 0)
@@ -595,20 +731,20 @@ namespace Telegram.ViewModels
             Deserialization = builder.ToString();
         }
 
-        public void ResetDeserialization(object sender, RoutedEventArgs e)
+        private void ResetDeserialization()
         {
             TdThroughput.Reset();
-            UpdateDeserialization();
+            ReadDeserialization();
         }
 
-        private string _fileUpdates;
-        public string FileUpdates
+        private string _fileUpdates = string.Empty;
+        private string FileUpdates
         {
             get => _fileUpdates;
-            private set => Set(ref _fileUpdates, value);
+            set => Set(ref _fileUpdates, value);
         }
 
-        private void UpdateFileUpdates()
+        private void ReadFileUpdates()
         {
             var publishes = UpdateManager.Publishes;
             if (publishes == 0)
@@ -634,13 +770,13 @@ namespace Telegram.ViewModels
             FileUpdates = builder.ToString();
         }
 
-        public void ResetFileUpdates(object sender, RoutedEventArgs e)
+        private void ResetFileUpdates()
         {
             UpdateManager.ResetCounters();
-            UpdateFileUpdates();
+            ReadFileUpdates();
         }
 
-        public void SendLogOld(object sender, RoutedEventArgs e)
+        private void SendLogOld()
         {
             SendFile("tdlib_log.txt.old", true);
         }
@@ -660,7 +796,7 @@ namespace Telegram.ViewModels
 
         #endregion
 
-        public async void VideoInfo()
+        private async void VideoInfo()
         {
             var devices = await DeviceInformation.FindAllAsync(DeviceClass.VideoCapture);
             var builder = new StringBuilder();
@@ -732,7 +868,7 @@ namespace Telegram.ViewModels
             }
         }
 
-        public async void DisableDatabase()
+        private async void DisableDatabase()
         {
             if (AppSettings.Diagnostics.DisableDatabase)
             {
@@ -757,6 +893,36 @@ namespace Telegram.ViewModels
             await CoreApplication.RequestRestartAsync(string.Empty);
 #endif
         }
+
+        // Thrown from a XAML event, so that it reaches the app's handler of unhandled exceptions: one thrown
+        // while the page calls the app ends the process.
+        private void GenerateException()
+        {
+            var timer = new DispatcherTimer();
+            timer.Tick += OnGenerateException;
+            timer.Start();
+        }
+
+        private void OnGenerateException(object? sender, object e)
+        {
+            (sender as DispatcherTimer)?.Stop();
+            ElementCompositionPreview.GetElementVisual(null);
+        }
+
+        private void Crash()
+        {
+            NativeUtils.Crash();
+        }
+
+        private void CrashLibrary()
+        {
+            Client.Execute(new AddLogMessage(0, "This should produce a stack trace"));
+        }
+
+        private void CopyAnonymousId()
+        {
+            MessageHelper.CopyText(XamlRoot, AppSettings.AnonymousUserId);
+        }
     }
 
     public enum VerbosityLevel
@@ -769,66 +935,7 @@ namespace Telegram.ViewModels
         Verbose = 5
     }
 
-    public partial class DiagnosticsOption
-    {
-        public string Name { get; set; }
-        public object Value { get; set; }
-    }
+    public sealed record DiagnosticsOption(string Name, string Value);
 
-    public partial class DiagnosticsTag : BindableBase
-    {
-        private readonly INavigationService _navigationService;
-        private readonly ISettingsService _settings;
-
-        public string Name { get; set; }
-        public int Default { get; set; }
-
-        public DiagnosticsTag(INavigationService navigationService, ISettingsService settings)
-        {
-            _navigationService = navigationService;
-            _settings = settings;
-        }
-
-        public int Verbosity
-        {
-            get => Array.IndexOf(_verbosityIndexer, AppSettings.Diagnostics.GetValueOrDefault(Name, -1));
-            set
-            {
-                if (value >= 0 && value < _verbosityIndexer.Length && AppSettings.VerbosityLevel != _verbosityIndexer[value])
-                {
-                    var level = _verbosityIndexer[value];
-                    if (level == -1)
-                    {
-                        level = Default;
-                    }
-
-                    AppSettings.Diagnostics.AddOrUpdateValue(Name, _verbosityIndexer[value]);
-                    Client.Execute(new SetLogTagVerbosityLevel(Name, _verbosityIndexer[value]));
-                    RaisePropertyChanged();
-                }
-            }
-        }
-
-        private readonly int[] _verbosityIndexer = new[]
-        {
-            -1,
-            0,
-            1,
-            2,
-            3,
-            4,
-            5,
-        };
-
-        public List<SettingsOptionItem<int>> VerbosityOptions { get; } = new()
-        {
-            new SettingsOptionItem<int>(-1, "Default"),
-            new SettingsOptionItem<int>(0, nameof(VerbosityLevel.Assert)),
-            new SettingsOptionItem<int>(1, nameof(VerbosityLevel.Error)),
-            new SettingsOptionItem<int>(2, nameof(VerbosityLevel.Warning)),
-            new SettingsOptionItem<int>(3, nameof(VerbosityLevel.Info)),
-            new SettingsOptionItem<int>(4, nameof(VerbosityLevel.Debug)),
-            new SettingsOptionItem<int>(5, nameof(VerbosityLevel.Verbose)),
-        };
-    }
+    public sealed record DiagnosticsModule(string Name, int Default);
 }

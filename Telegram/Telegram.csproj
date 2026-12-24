@@ -2274,9 +2274,6 @@
     <Compile Include="Views\ChatView.xaml.cs">
       <DependentUpon>ChatView.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\DiagnosticsPage.xaml.cs">
-      <DependentUpon>DiagnosticsPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Folders\FolderPage.xaml.cs">
       <DependentUpon>FolderPage.xaml</DependentUpon>
     </Compile>
@@ -4896,10 +4893,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\DiagnosticsPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Folders\FolderPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5382,6 +5375,7 @@
     <LoomPage Include="Views\Settings\SettingsWebSessionsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsProxyPage.loom" />
     <LoomPage Include="Views\Settings\SettingsBackgroundsPage.loom" />
+    <LoomPage Include="Views\DiagnosticsPage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />

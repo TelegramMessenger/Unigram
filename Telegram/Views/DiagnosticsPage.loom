@@ -1,0 +1,165 @@
+title "Diagnostics"
+meta structuralAnimation = 0.167
+
+type Part { text: string, weight: int, italic: bool, link: string? }
+
+type Option { name: string, value: string }
+
+type Module { name: string, verbosity: int }
+
+state canUseTestDC = false
+state canTraceLayoutCycles = false
+state useTestDC = false
+state isPointerOverEnabled = false
+state messageDustTitles: [string] = []
+state messageDust = 0
+state callIndicatorTitles: [string] = []
+state callIndicator = 0
+state allowRightToLeft = false
+state editorMeter = false
+state analyzerTextLayout = false
+state legacyScrollBars = false
+state showMemoryUsage = false
+state hidePhoneNumber = false
+state forceRawAudio = false
+state disableHardwareVideoEncoding = false
+state enableWebViewDevTools = false
+state forceEdgeHtml = false
+state disableXamlGcCollect = false
+state disableMemoryPressure = false
+state disablePackageManager = false
+state layoutCycleTracing = false
+state preferIpv6 = false
+state forumTabsDebug = false
+state bubbleElevationDebug = false
+state bubbleRecyclingDebug = false
+state bubbleContentRecyclingDebug = false
+state windowResizeDebug = false
+state deleteFilesDebug = false
+state albumPreloadDebug = false
+state directTextDebug = false
+state logCallsSize = ""
+state logGroupCallsSize = ""
+state measureDeserialization = false
+state deserialization = ""
+state fileUpdates = ""
+state garbageCollection = ""
+state verbosityTitles: [string] = []
+state verbosity = 0
+state logSize = ""
+state logOldSize = ""
+state logsFooter: [Part] = []
+state appLogSize = ""
+state appLogOldSize = ""
+state isDatabaseDisabled = false
+state powerSaving: [Option] = []
+state moduleTitles: [string] = []
+state modules: [Module] = []
+state options: [Option] = []
+
+ScrollView {
+    SettingsPage {
+        Section(headerText: "Experimental") {
+            if canUseTestDC {
+                SettingsCheckBox(title: "Use Test DC", isOn: $useTestDC)
+            }
+            SettingsCheckBox(title: "Allow Right to Left", isOn: $allowRightToLeft)
+            SettingsCheckBox(title: "Show Stickers Panel on Pointer Over", isOn: $isPointerOverEnabled)
+            SettingsComboBox(title: "Deleted Message Effect", titles: messageDustTitles, chosen: $messageDust)
+            SettingsComboBox(title: "Call Indicator (next call)", titles: callIndicatorTitles, chosen: $callIndicator)
+            SettingsCheckBox(title: "Editor Meter (Ctrl+Alt+Shift+M in an Editor)", isOn: $editorMeter)
+            SettingsCheckBox(title: "Analyzer Text Layout in Editors (restart)", isOn: $analyzerTextLayout)
+            SettingsCheckBox(title: "Legacy ScrollBar Style", isOn: $legacyScrollBars)
+            SettingsCheckBox(title: "Show Memory Usage", isOn: $showMemoryUsage)
+            SettingsCheckBox(title: "Hide Phone Number in Navigation", isOn: $hidePhoneNumber)
+            SettingsCheckBox(title: "Force Raw Audio", isOn: $forceRawAudio)
+            SettingsCheckBox(title: "Disable Hardware Video Encoding", isOn: $disableHardwareVideoEncoding)
+            SettingsCheckBox(title: "Enable WebView DevTools", isOn: $enableWebViewDevTools)
+            SettingsCheckBox(title: "Force EdgeHTML", isOn: $forceEdgeHtml)
+            SettingsCheckBox(title: "Disable XAML GC Collect", isOn: $disableXamlGcCollect)
+            SettingsCheckBox(title: "Disable Memory Pressure", isOn: $disableMemoryPressure)
+            SettingsCheckBox(title: "Disable Package Manager", isOn: $disablePackageManager)
+            if canTraceLayoutCycles {
+                SettingsCheckBox(title: "Trace Layout Cycles", isOn: $layoutCycleTracing)
+            }
+            SettingsCheckBox(title: l10n("ConnectWithIPv6"), isOn: $preferIpv6)
+            SettingsCheckBox(title: "Forum Tabs Debug", isOn: $forumTabsDebug)
+            SettingsCheckBox(title: "Bubble Elevation Debug", isOn: $bubbleElevationDebug)
+            SettingsCheckBox(title: "Bubble Recycling Debug", isOn: $bubbleRecyclingDebug)
+            SettingsCheckBox(title: "Bubble Content Recycling Debug", isOn: $bubbleContentRecyclingDebug)
+            SettingsCheckBox(title: "Window Resize Debug", isOn: $windowResizeDebug)
+            SettingsCheckBox(title: "Delete Files Debug", isOn: $deleteFilesDebug)
+            SettingsCheckBox(title: "Album Preload Debug", isOn: $albumPreloadDebug)
+            SettingsCheckBox(title: "Direct Text Debug (restart)", isOn: $directTextDebug)
+        }
+        Section {
+            SettingsButton(title: "Reset Tool Tips", tint: .danger, chevron: false).onTap { emit("resetToolTips") }
+        }
+        Section(headerText: "Calls Logs") {
+            SettingsButton(title: "tgcalls.txt", badge: logCallsSize, chevron: false).onTap { emit("sendCalls") }
+            SettingsButton(title: "tgcalls_group.txt", badge: logGroupCallsSize, chevron: false).onTap { emit("sendGroupCalls") }
+            SettingsButton(title: "Video informations", chevron: false).onTap { emit("videoInfo") }
+        }
+        Section(headerText: "TDLib JSON", footerText: "Counts what Client.Receive parses. Off it costs nothing; on it reads a timestamp per update and scans each payload for its length, which the parser itself no longer does.") {
+            SettingsCheckBox(title: "Measure Deserialization", isOn: $measureDeserialization)
+            SettingsButton(title: deserialization, description: "Deserialization", chevron: false)
+            SettingsButton(title: "Reset", chevron: false).onTap { emit("resetDeserialization") }
+        }
+        Section(headerText: "File updates", footerText: "What updateFile costs the UI: how many arrive, how many handler calls come out of them once a burst for one file has been collapsed, and how many dispatcher work items carry those calls.") {
+            SettingsButton(title: fileUpdates, description: "Updates", chevron: false)
+            SettingsButton(title: "Reset", chevron: false).onTap { emit("resetFileUpdates") }
+        }
+        Section(headerText: "Garbage collection", footerText: "Every pause suspends every managed thread, so the time here is time the interface did not exist. A blocking collection covering every generation is one the app was asked for rather than one the collector chose - XAML requests those through the reference tracker when its own memory grows.") {
+            SettingsButton(title: garbageCollection, description: "Collections", chevron: false)
+            SettingsButton(title: "Refresh", chevron: false).onTap { emit("refreshGarbageCollection") }
+            SettingsButton(title: "Copy", chevron: false).onTap { emit("copyGarbageCollection") }
+        }
+        Section(headerText: "TDLib Logs", footerSpans: logsFooter) {
+            SettingsComboBox(title: "Verbosity Level", titles: verbosityTitles, chosen: $verbosity)
+            SettingsButton(title: "tdlib_log.txt", badge: logSize, chevron: false).onTap { emit("sendLog") }
+            SettingsButton(title: "tdlib_log.txt.old", badge: logOldSize, chevron: false).onTap { emit("sendLogOld") }
+        }
+        Section(headerText: "App Logs", footerText: "App Logs use the same Verbosity Level, and are kept in two files: when the newest one reaches 10 MB it replaces the oldest.") {
+            SettingsButton(title: "app_log.txt", badge: appLogSize, chevron: false).onTap { emit("sendAppLog") }
+            SettingsButton(title: "app_log.txt.old", badge: appLogOldSize, chevron: false).onTap { emit("sendAppLogOld") }
+        }
+        Section {
+            if isDatabaseDisabled {
+                SettingsButton(title: "Enable Database", chevron: false).onTap { emit("disableDatabase") }
+            } else {
+                SettingsButton(title: "Disable Database", tint: .danger, chevron: false).onTap { emit("disableDatabase") }
+            }
+        }
+        Section(headerText: "Power Saving", footerText: "What the policy reads, what it decided, and what each flag ends up as. A flag that disagrees with the setting behind it says so.") {
+            for option in slice(powerSaving, 0, 10) key option.name {
+                SettingsButton(title: option.name, badge: option.value, chevron: false)
+            }
+        }
+        Section(headerText: "TDLib Modules") {
+            List(spacing: 3) {
+                for module in modules key module.name {
+                    SettingsRow {
+                        HStack(spacing: 0) {
+                            SettingsText(title: module.name)
+                            Spacer()
+                            ComboBox(titles: moduleTitles, selected: module.verbosity).onChange { emit("setModuleVerbosity", module.name, newValue) }.accessibilityLabel(module.name).margin(leading: 8, top: 1, bottom: 2)
+                        }.padding(h: 16).fillWidth()
+                    }
+                }
+            }
+        }
+        Section(headerText: "Options") {
+            List(spacing: 3) {
+                for option in options key option.name {
+                    SettingsButton(title: option.name, badge: option.value, chevron: false)
+                }
+            }
+        }
+        Section {
+            SettingsButton(title: "Generate Exception", chevron: false).onTap { emit("generateException") }
+            SettingsButton(title: "Crash the app ☠", chevron: false).onTap { emit("crash") }
+            SettingsButton(title: "Crash TDLib ☠", chevron: false).onTap { emit("crashLibrary") }
+            SettingsButton(title: "Copy Anonymous User ID", chevron: false).onTap { emit("copyAnonymousId") }
+        }
+    }
+}

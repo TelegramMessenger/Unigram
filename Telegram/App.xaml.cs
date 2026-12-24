@@ -463,6 +463,10 @@ namespace Telegram
             {
                 return new SettingsBackgroundsPage();
             }
+            else if (type == typeof(DiagnosticsPage))
+            {
+                return new DiagnosticsPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -544,7 +548,6 @@ namespace Telegram
             var sessionId = session.Id;
             return page switch
             {
-                DiagnosticsPage => session.Resolve<DiagnosticsViewModel>(),
                 LogOutPopup => session.Resolve<LogOutViewModel>(),
                 ProfilePage profile => session.Resolve<ProfileViewModel, IProfileDelegate>(profile),
                 InstantPage => session.Resolve<InstantViewModel>(),
