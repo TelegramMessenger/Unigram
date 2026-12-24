@@ -867,7 +867,7 @@
     <Compile Include="Td\Api\UpdateChatMember.cs" />
     <Compile Include="ViewModels\Business\BusinessFeatureViewModelBase.cs" />
     <Compile Include="ViewModels\Business\BusinessLocationViewModel.cs" />
-    <Compile Include="ViewModels\Business\BusinessChatLinksViewModel.cs" />
+    <Compile Include="Views\Business\BusinessChatLinksPage.loom.cs" />
     <Compile Include="ViewModels\Business\BusinessViewModel.cs" />
     <Compile Include="ViewModels\Business\BusinessGreetViewModel.cs" />
     <Compile Include="Views\Business\BusinessBotsPage.loom.cs" />
