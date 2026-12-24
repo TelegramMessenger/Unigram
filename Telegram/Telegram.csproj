@@ -2614,7 +2614,7 @@
     <Compile Include="Themes\Messages.xaml.cs">
       <DependentUpon>Messages.xaml</DependentUpon>
     </Compile>
-    <Compile Include="ViewModels\Communities\CommunityEditViewModel.cs" />
+    <Compile Include="Views\Communities\CommunityEditPage.loom.cs" />
     <Compile Include="ViewModels\Communities\CommunityRequestsViewModel.cs" />
     <Compile Include="ViewModels\Communities\CommunityViewModel.cs" />
     <Compile Include="ViewModels\Communities\CommunityViewModelBase.cs" />
