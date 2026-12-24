@@ -1,0 +1,79 @@
+title "AccountSettings"
+import ui
+meta structuralAnimation = 0.167
+
+type Part { text: string, weight: int, italic: bool, link: string? }
+
+state userId = 0
+state firstName = ""
+state lastName = ""
+state bio = ""
+state bioMaxLength = 70
+state bioInfo: [Part] = []
+state phoneNumber = ""
+state username = ""
+state hasColor = false
+state nameColors: [string] = []
+state profileColors: [string] = []
+state birthdate = ""
+state hasBirthdate = false
+state birthdateInfo: [Part] = []
+state personalChannel = ""
+state editing = ""
+
+on fieldKey(name, id, send, modifiers) {
+    if name != "return" || id != "bio" { ui.pass() }
+}
+
+component FieldLine(shown) {
+    Rect().fill(.accent).frame(height: 2).fillWidth().opacity(shown ? 1 : 0)
+}
+
+ScrollView {
+    SettingsPage {
+        Section(footer: "RegisterText2") {
+            HStack(spacing: 12) {
+                ProfilePicture(user: userId, size: 96)
+                VStack(spacing: 4) {
+                    ZStack(alignment: .bottom) {
+                        TextField(l10n("FirstNameSmall"), text: $firstName).limit(64).padding(top: 6, bottom: 7, leading: 11, trailing: 7).frame(height: 32).background(.surface).cornerRadius(4).border(.stroke, width: 1).accessibilityLabel(l10n("FirstNameSmall")).onFocus { editing = focused ? "firstName" : "" }.id("firstName")
+                        FieldLine(shown: editing == "firstName")
+                    }.fillWidth().cornerRadius(4).clip()
+                    ZStack(alignment: .bottom) {
+                        TextField(l10n("LastNameSmall"), text: $lastName).limit(64).padding(top: 6, bottom: 7, leading: 11, trailing: 7).frame(height: 32).background(.surface).cornerRadius(4).border(.stroke, width: 1).accessibilityLabel(l10n("LastNameSmall")).onFocus { editing = focused ? "lastName" : "" }.id("lastName")
+                        FieldLine(shown: editing == "lastName")
+                    }.fillWidth().cornerRadius(4).clip()
+                }.fillWidth()
+            }.padding(h: 13, v: 9).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+            SettingsButton(title: l10n("ChatSetNewPhoto"), icon: "CameraSparkles", chevron: false).id("photo").onTap { emit("setPhoto") }
+        }
+        Section(header: "EditProfileBio", footerSpans: bioInfo) {
+            ZStack(alignment: .bottom) {
+                TextField(l10n("EditProfileBioHint"), text: $bio).lineLimit(0).limit(bioMaxLength).padding(top: 12, bottom: 13, leading: 13, trailing: 7).fillWidth().background(.surface).cornerRadius(4).border(.stroke, width: 1).accessibilityLabel(l10n("EditProfileBio")).onFocus { editing = focused ? "bio" : "" }.id("bio")
+                FieldLine(shown: editing == "bio")
+            }.fillWidth().cornerRadius(4).clip()
+        }.onLink { emit("openBioPrivacy") }
+        Section(header: "EditAccountInfoHeader", footerSpans: birthdateInfo) {
+            SettingsButton(title: l10n("PhoneNumberChange2"), icon: "Sim", badge: phoneNumber, chevron: false).onTap { emit("changePhoneNumber") }
+            SettingsButton(title: l10n("Username"), icon: "Mention", badge: username, chevron: false).onTap { emit("changeUsername") }
+            if hasColor {
+                SettingsButton(title: l10n("YourNameColor"), icon: "Color", chevron: false) {
+                    slot trailing { ProfileColorBadge(name: nameColors, profile: profileColors).padding(leading: 8, trailing: 16) }
+                }.onTap { emit("changeProfileColor") }
+            }
+            SettingsButton(title: l10n("EditProfileBirthdayText"), icon: "FoodCake", badge: birthdate, chevron: false).onTap { emit("changeBirthdate") }
+            if hasBirthdate {
+                SettingsButton(title: l10n("EditProfileBirthdayRemove"), tint: .danger, chevron: false).onTap { emit("removeBirthdate") }
+            }
+        }.onLink { emit("openBirthdatePrivacy") }
+        Section(footer: "EditProfileChatAutomationInfo") {
+            SettingsButton(title: l10n("EditProfileChannelTitle"), icon: "Megaphone", badge: personalChannel, chevron: false).onTap { emit("changePersonalChannel") }
+            SettingsButton(title: l10n("EditProfileHours"), icon: "EmojiRecents", chevron: false).onTap { emit("changeHours") }
+            SettingsButton(title: l10n("EditProfileLocation"), icon: "Location", chevron: false).onTap { emit("changeLocation") }
+            SettingsButton(title: l10n("EditProfileChatAutomation"), icon: "AIToolsFilled", chevron: false).onTap { emit("changeAutomation") }
+        }
+        Section {
+            SettingsButton(title: l10n("LogOutTitle"), icon: "ArrowExit", tint: .danger, chevron: false).onTap { emit("logOut") }
+        }
+    }
+}

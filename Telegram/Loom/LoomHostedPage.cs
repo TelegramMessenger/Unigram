@@ -83,9 +83,13 @@ namespace Telegram.Views
             Action = _action;
         }
 
-        internal void ShowAction(bool visible)
+        internal void ShowAction(bool visible, bool enabled = true)
         {
-            _action?.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (_action != null)
+            {
+                _action.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                _action.IsEnabled = enabled;
+            }
         }
 
         private void OnActionClick(object sender, RoutedEventArgs e)

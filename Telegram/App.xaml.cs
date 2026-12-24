@@ -519,6 +519,10 @@ namespace Telegram
             {
                 return new SettingsStickersPage();
             }
+            else if (type == typeof(SettingsProfilePage))
+            {
+                return new SettingsProfilePage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -648,7 +652,6 @@ namespace Telegram
                 SettingsShortcutsPage => session.Resolve<SettingsShortcutsViewModel>(),
                 SettingsThemesPage => session.Resolve<SettingsThemesViewModel>(),
                 SettingsStoragePage => session.Resolve<SettingsStorageViewModel>(),
-                SettingsProfilePage settingsProfilePage => session.Resolve<SettingsProfileViewModel, IUserDelegate>(settingsProfilePage),
                 SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),
 
                 BusinessPage => session.Resolve<BusinessViewModel>(),

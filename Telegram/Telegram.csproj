@@ -2441,9 +2441,6 @@
     <Compile Include="Views\Settings\SettingsNightModePage.xaml.cs">
       <DependentUpon>SettingsNightModePage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsProfilePage.xaml.cs">
-      <DependentUpon>SettingsProfilePage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsShortcutsPage.xaml.cs">
       <DependentUpon>SettingsShortcutsPage.xaml</DependentUpon>
     </Compile>
@@ -5079,10 +5076,6 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Settings\SettingsProfilePage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Settings\SettingsShortcutsPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -5283,8 +5276,10 @@
     <LoomPage Include="Views\Business\BusinessHoursPage.loom" />
     <LoomPage Include="Views\Business\BusinessBotsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsStickersPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsProfilePage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
+    <Compile Include="Loom\LoomColors.cs" />
     <Compile Include="Views\Business\LoomBusinessPage.cs" />
     <Compile Include="ViewModels\Business\BusinessDay.cs" />
     <Compile Include="Views\Supergroups\MemberSource.cs" />

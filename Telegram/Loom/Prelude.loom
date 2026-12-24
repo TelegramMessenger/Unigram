@@ -146,6 +146,34 @@ component CustomEmoji(id, size = 20, plays = 0) {
     Media("emoji:\(id):\(plays)").frame(width: size, height: size)
 }
 
+// Each piece is clipped by itself, so one under another stops short of the edge they share, or its color shows around the other.
+component ColorCircle(colors) {
+    ZStack(alignment: .topLeading) {
+        Path(count(colors) == 1 ? "M-1 -1 H25 V25 H-1 Z" : "M-1 -1 H25 V0.4 L0.4 25 H-1 Z").fill(colors[0]).frame(width: 26, height: 26).offset(x: -1, y: -1)
+        if count(colors) > 1 { Path("M25 -1 V25 H-1 Z").fill(colors[1]).frame(width: 26, height: 26).offset(x: -1, y: -1) }
+        if count(colors) > 2 { Rect().fill(colors[2]).cornerRadius(2).frame(width: 10, height: 10).rotation(45).offset(x: 7, y: 7) }
+    }.frame(width: 24, height: 24).cornerRadius(12).clip()
+}
+
+component CutColorCircle(colors) {
+    ZStack(alignment: .topLeading) {
+        Path(count(colors) == 1 ? "M-1 -1 H25 V0.381 A12 12 0 0 0 25 23.619 V25 H-1 Z" : "M-1 -1 H25 V0.381 A12 12 0 0 0 16.375 9.025 L0.4 25 H-1 Z").fill(colors[0]).frame(width: 26, height: 26).offset(x: -1, y: -1)
+        if count(colors) > 1 { Path(count(colors) == 2 ? "M17.172 6.828 A12 12 0 0 0 25 23.619 V25 H-1 Z" : "M17.172 6.828 A12 12 0 0 0 16.185 9.9 L15 10.4 V13.6 L16.185 14.1 A12 12 0 0 0 25 23.619 V25 H-1 Z").fill(colors[1]).frame(width: 26, height: 18.172).offset(x: -1, y: 6.828) }
+        if count(colors) > 2 { Path("M16.319 9.249 L13.414 6.343 A2 2 0 0 0 12 5.757 A2 2 0 0 0 10.586 6.343 L6.343 10.586 A2 2 0 0 0 5.757 12 A2 2 0 0 0 6.343 13.414 L10.586 17.657 A2 2 0 0 0 12 18.243 A2 2 0 0 0 13.414 17.657 L16.319 14.751 A12 12 0 0 1 16.319 9.249 Z").fill(colors[2]).frame(width: 10.562, height: 12.486).offset(x: 5.757, y: 5.757) }
+    }.frame(width: 24, height: 24).cornerRadius(12).clip()
+}
+
+component ProfileColorBadge(name = [], profile = []) {
+    HStack(spacing: 0) {
+        if count(name) > 0 {
+            if count(profile) > 0 { CutColorCircle(colors: name) } else { ColorCircle(colors: name) }
+        }
+        if count(profile) > 0 {
+            ColorCircle(colors: profile).margin(leading: count(name) > 0 ? -6 : 0)
+        }
+    }
+}
+
 component AnimatedAsset(path, size = 140, plays = 0) {
     Media("asset:\(path):\(plays)").frame(width: size, height: size)
 }
