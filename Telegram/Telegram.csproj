@@ -2473,9 +2473,6 @@
     <Compile Include="Views\Supergroups\SupergroupEditStickerSetPage.xaml.cs">
       <DependentUpon>SupergroupEditStickerSetPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Supergroups\SupergroupEditTypePage.xaml.cs">
-      <DependentUpon>SupergroupEditTypePage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Common\VisualUtilities.Tilt.cs" />
     <Compile Include="Services\Wallet\Generated\wallet_engine.cs" />
     <Compile Include="Services\Wallet\IProtectedSecretStore.cs" />
@@ -5126,10 +5123,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Supergroups\SupergroupEditTypePage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Users\UserEditPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5257,6 +5250,7 @@
     <LoomPage Include="Views\Settings\SettingsProfilePage.loom" />
     <LoomPage Include="Views\Business\BusinessChatLinksPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupPermissionsPage.loom" />
+    <LoomPage Include="Views\Supergroups\SupergroupEditTypePage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomColors.cs" />
