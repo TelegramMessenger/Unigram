@@ -503,6 +503,10 @@ namespace Telegram
             {
                 return new CommunityBannedPage();
             }
+            else if (type == typeof(ChatInviteLinksPage))
+            {
+                return new ChatInviteLinksPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -653,7 +657,6 @@ namespace Telegram
 
                 PaymentFormPage => session.Resolve<PaymentFormViewModel>(),
                 MessageStatisticsPage => session.Resolve<MessageStatisticsViewModel>(),
-                ChatInviteLinksPage => session.Resolve<ChatInviteLinksViewModel>(),
                 ChatStatisticsPage => session.Resolve<ChatStatisticsViewModel>(),
                 ChatRevenuePage => session.Resolve<ChatRevenueViewModel>(),
                 ChatStarsPage => session.Resolve<ChatStarsViewModel>(),

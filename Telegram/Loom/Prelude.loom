@@ -126,6 +126,10 @@ component GlyphButton(icon, label = "", name = "", tint = .text) {
     }.background(.clear).hoverColor(.subtleOver).pressColor(.subtlePressed).cornerRadius(20).colorAnimation(duration: 0.083).help(label != "" ? "" : name).accessibilityLabel(label != "" ? label : name)
 }
 
+component AccentIconButton(icon, label, enabled) {
+    HStack { Image(icon).foreground(.accentText).frame(width: 20, height: 20) }.frame(width: 32, height: 32).background(.accent).hoverColor(.accentOver).pressColor(.accentPressed).cornerRadius(4).border(.accentLine, width: 1, background: .inner).hoverBorder(.accentLineOver).pressBorder(.accentLinePressed).colorAnimation(duration: 0.083).cursor(.pointingHand).opacity(enabled ? 1 : 0.5).disabled(!enabled).help(label).accessibilityLabel(label)
+}
+
 component ManagePanel {
     HStack(spacing: 0) { HStack(spacing: 0) { content }.fillWidth().padding(h: 4) }.fillWidth().frame(height: 48).background(.header).cornerRadius(24).border(.stroke, width: 1, background: .inner).shadow(color: "#0000001a|#00000042", radius: 3.33, y: 2, opacity: 1)
 }

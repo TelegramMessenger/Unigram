@@ -1942,9 +1942,6 @@
     <Compile Include="Views\Stars\Popups\SubscriptionPopup.xaml.cs">
       <DependentUpon>SubscriptionPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Chats\ChatInviteLinksPage.xaml.cs">
-      <DependentUpon>ChatInviteLinksPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Stars\Popups\UpgradedGiftValuePopup.xaml.cs">
       <DependentUpon>UpgradedGiftValuePopup.xaml</DependentUpon>
     </Compile>
@@ -4626,10 +4623,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Chats\ChatInviteLinksPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Stars\Popups\UpgradedGiftValuePopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5314,6 +5307,7 @@
     <LoomPage Include="Views\Supergroups\MemberListPage.loom" />
     <LoomPage Include="Views\Communities\CommunityEditPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupTopicsPage.loom" />
+    <LoomPage Include="Views\Chats\ChatInviteLinksPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Views\Supergroups\MemberSource.cs" />

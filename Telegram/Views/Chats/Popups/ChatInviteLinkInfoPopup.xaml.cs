@@ -12,7 +12,6 @@ using Telegram.Controls;
 using Telegram.Controls.Cells;
 using Telegram.Controls.Media;
 using Telegram.Td.Api;
-using Telegram.ViewModels.Chats;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
@@ -21,11 +20,11 @@ namespace Telegram.Views.Chats.Popups
 {
     public sealed partial class ChatInviteLinkInfoPopup : ModalPopup, IIncrementalCollectionOwner
     {
-        private readonly ChatInviteLinksViewModel _viewModel;
+        private readonly ChatInviteLinksView _viewModel;
         private readonly long _chatId;
         private readonly ChatInviteLink _inviteLink;
 
-        public ChatInviteLinkInfoPopup(ChatInviteLinksViewModel viewModel, long chatId, ChatInviteLink inviteLink)
+        public ChatInviteLinkInfoPopup(ChatInviteLinksView viewModel, long chatId, ChatInviteLink inviteLink)
         {
             InitializeComponent();
 
