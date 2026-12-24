@@ -32,7 +32,7 @@ ScrollView(offset: $scrolled) {
                                 Spacer()
                                 Text(maxPrice).font(.caption).color(.secondary)
                             }.fillWidth()
-                            Text(priceText).contentTransition("pushNumeric").color(.accent).padding(h: 8, v: 2).cornerRadius(4).hoverColor(.cardOver).pressColor(.cardPressed).cursor(.pointingHand).onTap { emit("enterPrice") }
+                            PriceText(text: priceText).onTap { emit("enterPrice") }
                         }
                         Slider(value: $price, min: 0, max: priceMax, step: 1).accessibilityLabel(l10n("PriceForEachSuggestion"))
                     }.padding(h: 12, top: 6, bottom: 6).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)

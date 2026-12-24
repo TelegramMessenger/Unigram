@@ -527,6 +527,10 @@ namespace Telegram
             {
                 return new BusinessChatLinksPage();
             }
+            else if (type == typeof(SupergroupPermissionsPage))
+            {
+                return new SupergroupPermissionsPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -626,7 +630,6 @@ namespace Telegram
                 SupergroupEditStickerSetPopup => session.Resolve<SupergroupEditStickerSetViewModel>(),
                 SupergroupEditTypePage supergroupEditType => session.Resolve<SupergroupEditTypeViewModel, ISupergroupEditDelegate>(supergroupEditType),
                 SupergroupEditPage supergroupEdit => session.Resolve<SupergroupEditViewModel, ISupergroupEditDelegate>(supergroupEdit),
-                SupergroupPermissionsPage supergroupPermissions => session.Resolve<SupergroupPermissionsViewModel, ISupergroupMembersDelegate>(supergroupPermissions),
                 SupergroupReactionsPopup => session.Resolve<SupergroupReactionsViewModel>(),
                 SupergroupProfileColorPage => session.Resolve<SupergroupProfileColorViewModel>(),
                 ChatBoostsPage => session.Resolve<ChatBoostsViewModel>(),

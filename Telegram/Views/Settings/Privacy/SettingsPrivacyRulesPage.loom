@@ -96,7 +96,7 @@ ScrollView {
                                 Text(maxPrice).font(.caption).color(atMaxPrice ? .text : .secondary)
                             }.fillWidth()
                             if isPremium {
-                                Text(priceText).color(.accent).padding(h: 8, v: 2).cornerRadius(4).hoverColor(.cardOver).pressColor(.cardPressed).cursor(.pointingHand).onTap { emit("enterPrice") }
+                                PriceText(text: priceText).onTap { emit("enterPrice") }
                             } else {
                                 HStack(spacing: 4) {
                                     Image("LockClosed14").foreground(.text).frame(width: 14, height: 14)

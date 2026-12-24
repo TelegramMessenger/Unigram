@@ -1,0 +1,173 @@
+title "ChannelPermissions"
+meta structuralAnimation = 0.167
+
+import ui
+
+type Member { key: int, id: int, userId: int, name: string, subtitle: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
+
+state canSendBasicMessages = false
+state canSendPhotos = false
+state canSendVideos = false
+state canSendOtherMessages = false
+state canSendAudios = false
+state canSendDocuments = false
+state canSendVoiceNotes = false
+state canSendVideoNotes = false
+state canSendPolls = false
+state canAddLinkPreviews = false
+state canReactToMessages = false
+state canInviteUsers = false
+state canPinMessages = false
+state canEditTag = false
+state canChangeInfo = false
+state mediaCount = 0
+state isPublic = false
+state canCharge = false
+state chargePerMessage = false
+state price = 1.0
+state maxPrice = 9000.0
+state maxPriceText = ""
+state priceText = ""
+state priceInfo = ""
+state slowMode = 0.0
+state slowModeTitles: [string] = []
+state slowModeInfo = ""
+state canUnrestrictBoosters = false
+state unrestrictBoosters = false
+state boosts = 1.0
+state removed = ""
+state canRestrict = false
+state query = ""
+state members: [Member] = []
+state hasMore = false
+state loading = false
+state expanded = false
+
+on loadMore(id) { emit("loadMembers") }
+
+on search { ui.focus("search") }
+
+component PermissionRow(title, isOn, separated = true) {
+    HStack(spacing: 0) {
+        CheckBox(value: isOn).padding(leading: 18, trailing: 20)
+        SettingsText(title: title)
+        Spacer()
+    }.fillWidth().frame(minHeight: 48).hoverColor(.cardOver).pressColor(.cardPressed).colorAnimation(duration: 0.083).border(.cardLine, bottom: separated ? 1 : 0).onTap { isOn = !isOn }
+}
+
+component SliderCard {
+    VStack(spacing: 0) { content }.padding(h: 12, top: 6, bottom: 6).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+}
+
+component StepLabel(title, icon = "") {
+    HStack(spacing: 4) {
+        if icon != "" { Image(icon).foreground(.secondary).frame(width: 12, height: 12) }
+        Text(title).font(.caption).color(.secondary).lineLimit(1)
+    }
+}
+
+component StepLabels {
+    ZStack {
+        HStack(spacing: 0) {
+            slot first
+            Spacer()
+            slot last
+        }.fillWidth()
+        HStack(spacing: 0) {
+            Spacer()
+            content
+            Spacer()
+        }.padding(h: 12).fillWidth()
+    }.fillWidth().accessibilityRole("none")
+}
+
+ScrollView {
+    SettingsPage {
+        Section(header: "ChannelPermissionsHeader") {
+            SettingsCheckBox(title: l10n("UserRestrictionsSend"), isOn: $canSendBasicMessages)
+            SettingsExpander(title: l10n("UserRestrictionsSendMedia"), expanded: $expanded, count: "\(mediaCount)/10") {
+                slot leading {
+                    CheckBox(value: mediaCount == 10, mixed: mediaCount != 0 && mediaCount != 10).onChange { emit("setMedia", mediaCount == 0) }.onAccessibilityPress { emit("setMedia", mediaCount == 0) }.accessibilityLabel(l10n("UserRestrictionsSendMedia")).padding(leading: 18, trailing: 20)
+                }
+                PermissionRow(title: l10n("UserRestrictionsSendPhotos"), isOn: $canSendPhotos)
+                PermissionRow(title: l10n("UserRestrictionsSendVideos"), isOn: $canSendVideos)
+                PermissionRow(title: l10n("UserRestrictionsSendStickers"), isOn: $canSendOtherMessages)
+                PermissionRow(title: l10n("UserRestrictionsSendMusic"), isOn: $canSendAudios)
+                PermissionRow(title: l10n("UserRestrictionsSendFiles"), isOn: $canSendDocuments)
+                PermissionRow(title: l10n("UserRestrictionsSendVoices"), isOn: $canSendVoiceNotes)
+                PermissionRow(title: l10n("UserRestrictionsSendRound"), isOn: $canSendVideoNotes)
+                PermissionRow(title: l10n("UserRestrictionsSendPolls"), isOn: $canSendPolls)
+                PermissionRow(title: l10n("UserRestrictionsEmbedLinks"), isOn: $canAddLinkPreviews)
+                PermissionRow(title: l10n("UserRestrictionsSendReactions"), isOn: $canReactToMessages, separated: false)
+            }
+            SettingsCheckBox(title: l10n("UserRestrictionsInviteUsers"), isOn: $canInviteUsers)
+            SettingsCheckBox(title: l10n("UserRestrictionsPinMessages"), isOn: $canPinMessages, enabled: !isPublic)
+            SettingsCheckBox(title: l10n("UserRestrictionsEditTags"), isOn: $canEditTag)
+            SettingsCheckBox(title: l10n("UserRestrictionsChangeInfo"), isOn: $canChangeInfo, enabled: !isPublic)
+        }
+        if canCharge {
+            Section(footer: "GroupMessagesChargePriceInfo") {
+                SettingsCheckBox(title: l10n("GroupMessagesChargePrice"), isOn: $chargePerMessage)
+            }
+            if chargePerMessage {
+                Section(header: "GroupMessagesPriceHeader", footerText: priceInfo) {
+                    SliderCard {
+                        ZStack {
+                            HStack {
+                                Text("1").font(.caption).color(.secondary)
+                                Spacer()
+                                Text(maxPriceText).font(.caption).color(.secondary)
+                            }.fillWidth().accessibilityRole("none")
+                            PriceText(text: priceText).onTap { emit("enterPrice") }
+                        }
+                        Slider(value: $price, min: 1, max: maxPrice, step: 1).accessibility(l10n("GroupMessagesPriceHeader"), value: priceText)
+                    }
+                }
+            }
+        }
+        Section(header: "Slowmode", footerText: slowModeInfo) {
+            SliderCard {
+                StepLabels {
+                    slot first { StepLabel(title: slowModeTitles[0]) }
+                    for title in slice(slowModeTitles, 1, 6) key title { StepLabel(title: title).grow(2) }
+                    slot last { StepLabel(title: slowModeTitles[6]) }
+                }
+                Slider(value: $slowMode, min: 0, max: 6, step: 1).accessibility(l10n("Slowmode"), value: slowModeTitles[round(slowMode)])
+            }
+        }
+        if canUnrestrictBoosters {
+            Section(footer: unrestrictBoosters ? "GroupNotRestrictBoostersInfo2" : "GroupNotRestrictBoostersInfo") {
+                SettingsCheckBox(title: l10n("GroupNotRestrictBoosters"), isOn: $unrestrictBoosters)
+                if unrestrictBoosters {
+                    SliderCard {
+                        StepLabels {
+                            slot first { StepLabel(title: "1", icon: "Boosters12") }
+                            for title in ["2", "3", "4"] key title { StepLabel(title: title, icon: "Boosters212").grow(2) }
+                            slot last { StepLabel(title: "5", icon: "Boosters212") }
+                        }
+                        Slider(value: $boosts, min: 1, max: 5, step: 1).accessibility(l10n("Boosts"), help: l10n("GroupNotRestrictBoostersInfo2"))
+                    }
+                }
+            }
+        }
+        Section {
+            SettingsButton(title: l10n("ChannelBlacklist"), badge: removed).onTap { emit("openRemoved") }
+        }
+        VStack(spacing: 0) {
+            SearchField(l10n("Search"), text: $query).frame(width: 280).alignSelf(.leading).margin(top: 16).id("search")
+            if canRestrict {
+                Section(header: "NotificationsExceptions") {
+                    SettingsButton(title: l10n("ChannelAddException"), icon: "SubtractCircle", chevron: false).onTap { emit("addException") }
+                }
+            }
+            List(spacing: 4) {
+                for member in members key member.key {
+                    SettingsRow {
+                        ProfileCell(title: member.name, subtitle: member.subtitle, chat: member.id, user: member.userId, fake: member.fake, scam: member.scam, verified: member.verified, premium: member.premium, emojiStatus: member.emojiStatus, emojiStatusColor: member.emojiStatusColor, botVerification: member.botVerification)
+                    }.onTap { emit("edit", member.key) }.onMenu { emit("menu", member.key, rootX, rootY) }
+                }
+            }.padding(top: count(members) == 0 ? 0 : canRestrict ? 4 : 16)
+            Text(l10n("NoBlockedGroup")).font(.caption).color(.secondary).fillWidth().padding(top: 8)
+        }.fillWidth()
+    }
+}.loadMore(id: "members", hasMore: hasMore, loading: loading, token: count(members))

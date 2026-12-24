@@ -376,6 +376,12 @@ namespace Telegram.Common
 
         public static void ReplaceChatInBackStack(this INavigationService service, long oldChatId, long newChatId)
         {
+            // The page shown isn't in the back stack until it is left, and going back to it reads its parameter again.
+            if (service is NavigationService { CurrentEntry: { Parameter: long currentId } current } && currentId == oldChatId)
+            {
+                current.Parameter = newChatId;
+            }
+
             for (int i = service.BackStack.Count - 1; i >= 0; i--)
             {
                 var item = service.BackStack[i];

@@ -117,6 +117,10 @@ component SettingsRadioButton(title, selected, description = "", enabled = true,
     }
 }
 
+component PriceText(text) {
+    Text(text).contentTransition("pushNumeric").color(.accent).padding(h: 8, v: 2).cornerRadius(4).hoverColor(.cardOver).pressColor(.cardPressed).cursor(.pointingHand)
+}
+
 component GlyphButton(icon, label = "", name = "", tint = .text) {
     HStack(spacing: 0) {
         HStack { Image(icon).foreground(tint).frame(width: 20, height: 20) }.frame(width: 40, height: 40)
