@@ -511,6 +511,10 @@ namespace Telegram
             {
                 return new BusinessHoursPage();
             }
+            else if (type == typeof(BusinessBotsPage))
+            {
+                return new BusinessBotsPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -649,7 +653,6 @@ namespace Telegram
                 BusinessRepliesPage businessRepliesPage => session.Resolve<BusinessRepliesViewModel, IBusinessRepliesDelegate>(businessRepliesPage),
                 BusinessGreetPage => session.Resolve<BusinessGreetViewModel>(),
                 BusinessAwayPage => session.Resolve<BusinessAwayViewModel>(),
-                BusinessBotsPage => session.Resolve<BusinessBotsViewModel>(),
                 BusinessIntroPage => session.Resolve<BusinessIntroViewModel>(),
                 BusinessChatLinksPage businessChatLinksPage => session.Resolve<BusinessChatLinksViewModel, IBusinessChatLinksDelegate>(businessChatLinksPage),
 

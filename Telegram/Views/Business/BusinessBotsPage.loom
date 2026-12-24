@@ -1,0 +1,190 @@
+title "BusinessBots"
+meta structuralAnimation = 0.167
+
+type Bot { id: int, name: string, subtitle: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
+
+type Recipient { key: int, id: int, flag: int, name: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
+
+type Part { text: string, weight: int, italic: bool }
+
+state info: [Part] = []
+state query = ""
+state bot: Bot? = nil
+state results: [Bot] = []
+state isInclude = false
+state includedChats: [Recipient] = []
+state excludedChats: [Recipient] = []
+state canReply = true
+state canReadMessages = true
+state canDeleteSentMessages = true
+state canDeleteAllMessages = true
+state canEditName = false
+state canEditBio = false
+state canEditProfilePhoto = false
+state canEditUsername = false
+state canViewGiftsAndStars = false
+state canSellGifts = false
+state canChangeGiftSettings = false
+state canTransferGifts = false
+state canTransferStars = false
+state canManageStories = false
+state expanded = [false, false, false]
+state scrolled = 0.0
+state rest = 0.0
+state span = 1.0
+state title = ["height": 38.0]
+
+component Card {
+    HStack(spacing: 0) { content }.padding(1).fillWidth().frame(minHeight: 48).background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+}
+
+component BotCell(bot) {
+    ProfileCell(title: bot.name, subtitle: bot.subtitle, user: bot.id, fake: bot.fake, scam: bot.scam, verified: bot.verified, premium: bot.premium, emojiStatus: bot.emojiStatus, emojiStatusColor: bot.emojiStatusColor, botVerification: bot.botVerification) { content }
+}
+
+component RecipientCell(recipient) {
+    Card {
+        HStack(spacing: 0) {
+            HStack {
+                if recipient.id == 0 {
+                    Media("given:\(recipient.flag)").frame(width: 36, height: 36)
+                } else {
+                    ProfilePicture(chat: recipient.id)
+                }
+            }.padding(trailing: 10, v: 6)
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer()
+                ProfileTitle(title: recipient.name, fake: recipient.fake, scam: recipient.scam, verified: recipient.verified, premium: recipient.premium, emojiStatus: recipient.emojiStatus, emojiStatusColor: recipient.emojiStatusColor, botVerification: recipient.botVerification)
+                Spacer()
+            }.padding(bottom: 2).fillWidth().frame(height: 48)
+        }.padding(h: 12).fillWidth()
+    }
+}
+
+component PermissionRow(title, selected, enabled = true, separated = true) {
+    HStack(spacing: 0) {
+        CheckBox(value: selected).padding(leading: 18, trailing: 20)
+        SettingsText(title: title, enabled: enabled)
+        Spacer()
+    }.fillWidth().frame(minHeight: 48).hoverColor(.cardOver).pressColor(.cardPressed).colorAnimation(duration: 0.083).border(.cardLine, bottom: separated ? 1 : 0).disabled(!enabled)
+}
+
+component MessagesExpander(expanded, reply, read, deleteSent, deleteAll) {
+    let allowed = (reply ? 1 : 0) + (read ? 1 : 0) + (deleteSent ? 1 : 0) + (deleteAll ? 1 : 0)
+    SettingsExpander(title: l10n("BusinessBotPermissionsMessagesSection"), expanded: expanded, count: "\(allowed + 1)/5") {
+        slot leading {
+            CheckBox(value: allowed == 4, mixed: allowed != 4).onChange {
+                let grant = allowed == 0
+                reply = grant
+                read = grant
+                deleteSent = grant
+                deleteAll = grant
+            }.onAccessibilityPress {
+                let grant = allowed == 0
+                reply = grant
+                read = grant
+                deleteSent = grant
+                deleteAll = grant
+            }.accessibilityLabel(l10n("BusinessBotPermissionsMessagesSection")).padding(leading: 18, trailing: 20)
+        }
+        PermissionRow(title: l10n("BusinessBotPermissionsMessagesRead"), selected: true, enabled: false)
+        PermissionRow(title: l10n("BusinessBotPermissionsMessagesReply"), selected: reply).onTap { reply = !reply }
+        PermissionRow(title: l10n("BusinessBotPermissionsMessagesMarkAsRead"), selected: read).onTap { read = !read }
+        PermissionRow(title: l10n("BusinessBotPermissionsMessagesDeleteSent"), selected: deleteSent).onTap { deleteSent = !deleteSent }
+        PermissionRow(title: l10n("BusinessBotPermissionsMessagesDeleteReceived"), selected: deleteAll, separated: false).onTap { deleteAll = !deleteAll }
+    }
+}
+
+component ProfileExpander(expanded, editName, editBio, editPhoto, editUsername) {
+    let allowed = (editName ? 1 : 0) + (editBio ? 1 : 0) + (editPhoto ? 1 : 0) + (editUsername ? 1 : 0)
+    SettingsExpander(title: l10n("BusinessBotPermissionsProfileSection"), expanded: expanded, count: "\(allowed)/4") {
+        slot leading {
+            CheckBox(value: allowed == 4, mixed: allowed != 0 && allowed != 4).onChange { emit("setProfileRights", allowed == 0) }.onAccessibilityPress { emit("setProfileRights", allowed == 0) }.accessibilityLabel(l10n("BusinessBotPermissionsProfileSection")).padding(leading: 18, trailing: 20)
+        }
+        PermissionRow(title: l10n("BusinessBotPermissionsProfileName"), selected: editName).onTap { editName = !editName }
+        PermissionRow(title: l10n("BusinessBotPermissionsProfileBio"), selected: editBio).onTap { editBio = !editBio }
+        PermissionRow(title: l10n("BusinessBotPermissionsProfilePicture"), selected: editPhoto).onTap { editPhoto = !editPhoto }
+        PermissionRow(title: l10n("BusinessBotPermissionsProfileUsername"), selected: editUsername, separated: false).onTap { editUsername = !editUsername }
+    }
+}
+
+component GiftsExpander(expanded, view, sell, settings, transfer, transferStars) {
+    let allowed = (view ? 1 : 0) + (sell ? 1 : 0) + (settings ? 1 : 0) + (transfer ? 1 : 0) + (transferStars ? 1 : 0)
+    SettingsExpander(title: l10n("BusinessBotPermissionsGiftsSection"), expanded: expanded, count: "\(allowed)/5") {
+        slot leading {
+            CheckBox(value: allowed == 5, mixed: allowed != 0 && allowed != 5).onChange { emit("setGiftRights", allowed == 0) }.onAccessibilityPress { emit("setGiftRights", allowed == 0) }.accessibilityLabel(l10n("BusinessBotPermissionsGiftsSection")).padding(leading: 18, trailing: 20)
+        }
+        PermissionRow(title: l10n("BusinessBotPermissionsGiftsView"), selected: view).onTap { view = !view }
+        PermissionRow(title: l10n("BusinessBotPermissionsGiftsSell"), selected: sell).onTap { sell = !sell }
+        PermissionRow(title: l10n("BusinessBotPermissionsGiftsSettings"), selected: settings).onTap { settings = !settings }
+        PermissionRow(title: l10n("BusinessBotPermissionsGiftsTransfer"), selected: transfer).onTap { transfer = !transfer }
+        PermissionRow(title: l10n("BusinessBotPermissionsGiftsTransferStars"), selected: transferStars, separated: false).onTap { transferStars = !transferStars }
+    }
+}
+
+ScrollView(offset: $scrolled) {
+    VStack(spacing: 0) {
+        HeroHeader(asset: "Assets/Animations/BusinessBots.tgs", title: l10n("BusinessBots"), scrolled: scrolled, rest: rest, span: span, geometry: $title, infoSpans: info)
+        VStack(spacing: 16) {
+            VStack(spacing: 0) {
+                Section {
+                    if bot != nil {
+                        Card {
+                            BotCell(bot: bot)
+                            GlyphButton(icon: "Dismiss", name: l10n("Clear")).margin(trailing: 4).onTap { emit("removeBot") }
+                        }
+                    } else {
+                        TextField(l10n("BusinessBotLink"), text: $query).font(.body).padding(leading: 12, top: 11, trailing: 6, bottom: 12).fillWidth().background(.surface).cornerRadius(4).border(.stroke, width: 1, background: .inner).id("query")
+                    }
+                }
+                List(spacing: 4) {
+                    for found in results key found.id {
+                        Card {
+                            BotCell(bot: found) {
+                                Button(action: { emit("add", found.id) }) {
+                                    Text(l10n("Add")).fontWeight(.semibold).color(.accentText)
+                                }.padding(h: 12, top: 3, bottom: 5).background(.accent).hoverColor(.accentOver).pressColor(.accentPressed).cornerRadius(16).border(.accentLine, width: 1, background: .inner).hoverBorder(.accentLineOver).pressBorder(.accentLinePressed)
+                            }
+                        }
+                    }
+                }.padding(top: count(results) > 0 ? 4 : 0)
+                Text(l10n("BusinessBotLinkInfo")).font(.caption).color(.secondary).fillWidth().padding(top: 8)
+            }.fillWidth()
+            Section(header: "BusinessBotChats") {
+                SettingsRadioButton(title: l10n("BusinessChatsAllPrivateExcept"), selected: !isInclude).onTap { emit("selectRecipients", false) }
+                SettingsRadioButton(title: l10n("BusinessChatsOnlySelected"), selected: isInclude).onTap { emit("selectRecipients", true) }
+            }
+            if isInclude {
+                VStack(spacing: 0) {
+                    Section(header: "BusinessChatsIncluded") {
+                        SettingsButton(title: l10n("BusinessChatsIncludedAdd"), icon: "ChatAdd", chevron: false).onTap { emit("addIncluded") }
+                    }
+                    List(spacing: 4) {
+                        for recipient in includedChats key recipient.key {
+                            RecipientCell(recipient: recipient).onMenu { emit("menu", true, recipient.key, rootX, rootY) }
+                        }
+                    }.padding(top: count(includedChats) > 0 ? 4 : 0)
+                }.fillWidth()
+            }
+            VStack(spacing: 0) {
+                Section(header: "BusinessChatsExcluded") {
+                    SettingsButton(title: l10n("BusinessChatsExcludedAdd"), icon: "ChatAdd", chevron: false).onTap { emit("addExcluded") }
+                }
+                List(spacing: 4) {
+                    for recipient in excludedChats key recipient.key {
+                        RecipientCell(recipient: recipient).onMenu { emit("menu", false, recipient.key, rootX, rootY) }
+                    }
+                }.padding(top: count(excludedChats) > 0 ? 4 : 0)
+                Text(l10n("BusinessBotChatsInfo")).font(.caption).color(.secondary).fillWidth().padding(top: 8)
+            }.fillWidth()
+            if bot != nil {
+                Section(header: "BusinessBotPermissions", footer: "BusinessBotPermissionsInfo") {
+                    MessagesExpander(expanded: $expanded[0], reply: $canReply, read: $canReadMessages, deleteSent: $canDeleteSentMessages, deleteAll: $canDeleteAllMessages)
+                    ProfileExpander(expanded: $expanded[1], editName: $canEditName, editBio: $canEditBio, editPhoto: $canEditProfilePhoto, editUsername: $canEditUsername)
+                    GiftsExpander(expanded: $expanded[2], view: $canViewGiftsAndStars, sell: $canSellGifts, settings: $canChangeGiftSettings, transfer: $canTransferGifts, transferStars: $canTransferStars)
+                    SettingsCheckBox(title: l10n("BusinessBotPermissionsStories"), isOn: $canManageStories)
+                }
+            }
+        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
+    }
+}

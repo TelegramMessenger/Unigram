@@ -182,6 +182,7 @@ namespace Telegram.Controls.Media
         public const string Copy = "\uEAC9";
         public const string CopyFilled = "\uEA9B";
         public const string CameraSparkles = "\uE9FE";
+        public const string ChatAdd = "\uEA08";
         public const string ClipboardPaste = "\uE77F";
 
         public const string Translate = "\uE97D";

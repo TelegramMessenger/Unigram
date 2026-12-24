@@ -5,700 +5,678 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
+using Loom;
+using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
 using Telegram.Collections;
-using Telegram.Navigation.Services;
+using Telegram.Common;
+using Telegram.Controls;
+using Telegram.Controls.Media;
+using Telegram.Converters;
 using Telegram.Services;
 using Telegram.Td.Api;
+using Telegram.ViewModels;
 using Telegram.ViewModels.Folders;
 using Telegram.Views.Popups;
 using Windows.Foundation;
-using Windows.UI.Xaml.Data;
-using Windows.UI.Xaml.Navigation;
+using Windows.UI.Xaml.Controls;
 
-namespace Telegram.ViewModels.Business
+namespace Telegram.Views.Business
 {
-    public partial class BusinessBotsViewModel : BusinessFeatureViewModelBase
+    public sealed partial class BusinessBotsPage : LoomBusinessPage
     {
-        public BusinessBotsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
-            : base(clientService, settingsService, aggregator)
+        public BusinessBotsPage()
+            : base(Strings.BusinessBots)
         {
-            Results = new SearchCollection<User, BotsCollection>(UpdateResults, new UserDiffHandler());
         }
 
-        class UserDiffHandler : IDiffHandler<User>
-        {
-            public bool CompareItems(User oldItem, User newItem)
-            {
-                return oldItem.Id == newItem.Id;
-            }
+        protected override LoomView CreateView(ISession session) => session.Resolve<BusinessBotsView>();
+    }
 
-            public void UpdateItem(User oldItem, User newItem)
-            {
+    [LoomPage("BusinessBotsPage.loom")]
+    public sealed partial class BusinessBotsView : LoomBusinessView, ILoomRows
+    {
+        private readonly DiffObservableCollection<MessageSender> _results = new(new DiffHandler<MessageSender>((x, y) => x.AreTheSame(y)));
+        private readonly RangeObservableCollection<ChatFolderElement> _included = new();
+        private readonly RangeObservableCollection<ChatFolderElement> _excluded = new();
+        private readonly DebouncedProperty<string> _search;
 
-            }
-        }
-
-        public BotsCollection UpdateResults(object sender, string value)
-        {
-            return new BotsCollection(ClientService, value);
-        }
-
+        private BusinessConnectedBot? _cached;
+        private BusinessBotRights _rights = CopyRights(null);
+        private bool _usernamesAllowed;
+        private bool _giftsAllowed;
         private long _botUserId;
-        public long BotUserId
+        private bool _isInclude;
+        private string _query = string.Empty;
+        private int _searches;
+        private LoomPeers? _peers;
+
+        public BusinessBotsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+            : base(clientService, settingsService, aggregator, Strings.BusinessBotsInfo, Strings.BusinessBotUnsavedChanges)
         {
-            get => _botUserId;
-            set => Invalidate(ref _botUserId, value);
+            _search = new DebouncedProperty<string>(Constants.TypingTimeout, Search);
         }
 
-        public void Clear()
+        #region Bot
+
+        // Null shows the text field, also for a bot TDLib doesn't know.
+        private MessageSender? Bot => ClientService.TryGetUser(_botUserId, out User _) ? new MessageSenderUser(_botUserId) : null;
+
+        private DiffObservableCollection<MessageSender> Results => _results;
+
+        private string Query
         {
-            BotUserId = 0;
-        }
-
-        public SearchCollection<User, BotsCollection> Results { get; private set; }
-
-        #region Manage messages
-
-        private bool? _canManageMessages;
-        public bool? CanManageMessages
-        {
-            get => _canManageMessages;
+            get => _query;
             set
             {
-                var allowed1 = _canManageMessages == true && value == null;
-                var allowed2 = _canManageMessages == null && value == false;
-
-                if (allowed1 || allowed2)
+                if (_query != value)
                 {
-                    if (allowed2)
-                    {
-                        var values = new[]
-                        {
-                            CanReply,
-                            CanReadMessages,
-                            CanDeleteSentMessages,
-                            CanDeleteAllMessages
-                        };
+                    _query = value;
+                    _search.Set(value);
+                }
+            }
+        }
 
-                        allowed2 = values.Count(x => x) > 0;
+        private void Write(MessageSender sender, ref BotRow row)
+        {
+            var peer = LoomPeer.Of(ClientService, sender);
+            row.Id = peer.UserId;
+            row.Name = peer.Name;
+            row.Fake = peer.Fake;
+            row.Scam = peer.Scam;
+            row.Verified = peer.Verified;
+            row.Premium = peer.Premium;
+            row.EmojiStatus = peer.EmojiStatus;
+            row.EmojiStatusColor = peer.EmojiStatusColor;
+            row.BotVerification = peer.BotVerification;
+
+            if (ClientService.TryGetUser(sender, out User user))
+            {
+                row.Subtitle = user.Type is UserTypeBot bot
+                    ? LastSeenConverter.GetLabel(user, bot)
+                    : LastSeenConverter.GetLabel(user, false);
+            }
+        }
+
+        bool ILoomRows.Held(int from, out int first, out int count) => ResultsHeld(from, out first, out count);
+
+        void ILoomRows.Changed(int index) => ResultsRowChanged(index);
+
+        private void SetBot(long userId)
+        {
+            _botUserId = userId;
+            RaisePropertyChanged(nameof(Bot));
+            ShowDone();
+        }
+
+        private void RemoveBot()
+        {
+            SetBot(0);
+        }
+
+        private void Add(long userId)
+        {
+            if (ClientService.TryGetUser(userId, out User user) && user.Type is UserTypeBot { CanConnectToBusiness: true })
+            {
+                var connected = _cached?.BotUserId == userId ? _cached.Rights : null;
+
+                _rights = CopyRights(connected);
+                _usernamesAllowed = false;
+                _giftsAllowed = false;
+                RaiseRights();
+
+                SetBot(userId);
+                ClearSearch();
+            }
+            else
+            {
+                ShowPopup(Strings.BusinessBotNotSupportedMessage, Strings.BusinessBotNotSupportedTitle, Strings.OK);
+            }
+        }
+
+        private void ClearSearch()
+        {
+            _query = string.Empty;
+            RaisePropertyChanged(nameof(Query));
+
+            _search.Cancel();
+            Search(string.Empty);
+        }
+
+        private async void Search(string query)
+        {
+            var search = ++_searches;
+            var found = new List<MessageSender>();
+
+            if (!string.IsNullOrWhiteSpace(query))
+            {
+                var requests = new Function[]
+                {
+                    new SearchChats(query, new SearchChatTypeFilterBot(), 50),
+                    new SearchChatsOnServer(query, new SearchChatTypeFilterBot(), 50),
+                    new SearchPublicChats(query, new SearchChatTypeFilterBot())
+                };
+
+                foreach (var request in requests)
+                {
+                    var response = await ClientService.SendAsync(request);
+                    if (search != _searches)
+                    {
+                        return;
                     }
 
-                    if (!Set(ref _canManageMessages, allowed1 ? null : allowed2 ? null : true))
+                    if (response is Td.Api.Chats chats)
                     {
-                        RaisePropertyChanged();
+                        AddBots(found, chats);
                     }
 
-                    Invalidate(ref _canReply, allowed1 ? false : !allowed2, nameof(CanReply));
-                    Invalidate(ref _canReadMessages, allowed1 ? false : !allowed2, nameof(CanReadMessages));
-                    Invalidate(ref _canDeleteSentMessages, allowed1 ? false : !allowed2, nameof(CanDeleteSentMessages));
-                    Invalidate(ref _canDeleteAllMessages, allowed1 ? false : !allowed2, nameof(CanDeleteAllMessages));
-
-                    InvalidateManageMessages(false);
+                    // The last results stay until there are new ones, or the search ends with none.
+                    if (found.Count > 0)
+                    {
+                        _results.ReplaceDiff(found);
+                    }
                 }
-                else
+            }
+
+            _results.ReplaceDiff(found);
+        }
+
+        private void AddBots(List<MessageSender> found, Td.Api.Chats chats)
+        {
+            foreach (var chat in ClientService.GetChats(chats.ChatIds))
+            {
+                if (ClientService.TryGetUser(chat, out User user) && user.Type is UserTypeBot)
                 {
-                    RaisePropertyChanged();
+                    var sender = new MessageSenderUser(user.Id);
+                    if (!found.Any(x => x.AreTheSame(sender)))
+                    {
+                        found.Add(sender);
+                    }
                 }
             }
         }
-
-        private bool _canReply = true;
-        public bool CanReply
-        {
-            get => _canReply;
-            set => InvalidateManageMessages(ref _canReply, value);
-        }
-
-        private bool _canReadMessages = true;
-        public bool CanReadMessages
-        {
-            get => _canReadMessages;
-            set => InvalidateManageMessages(ref _canReadMessages, value);
-        }
-
-        private bool _canDeleteSentMessages = true;
-        public bool CanDeleteSentMessages
-        {
-            get => _canDeleteSentMessages;
-            set => InvalidateManageMessages(ref _canDeleteSentMessages, value);
-        }
-
-        private bool _canDeleteAllMessages = true;
-        public bool CanDeleteAllMessages
-        {
-            get => _canDeleteAllMessages;
-            set => InvalidateManageMessages(ref _canDeleteAllMessages, value);
-        }
-
-        private void InvalidateManageMessages<T>(ref T storage, T value, [CallerMemberName] string propertyName = null)
-        {
-            if (Invalidate(ref storage, value, propertyName))
-            {
-                InvalidateManageMessages(true);
-            }
-        }
-
-        private void InvalidateManageMessages(bool update)
-        {
-            var values = new[]
-            {
-                CanReply,
-                CanReadMessages,
-                CanDeleteSentMessages,
-                CanDeleteAllMessages
-            };
-
-            var count = values.Count(x => x);
-
-            if (update)
-            {
-                Set(ref _canManageMessages, count == 4 ? true : null, nameof(CanManageMessages));
-            }
-
-            Set(ref _manageMessagesCount, $"{count + 1}/5", nameof(ManageMessagesCount));
-        }
-
-        private string _manageMessagesCount;
-        public string ManageMessagesCount => _manageMessagesCount;
 
         #endregion
 
-        #region Manage profile
+        #region Recipients
 
-        private bool? _canManageProfile;
-        public bool? CanManageProfile
+        private bool IsInclude => _isInclude;
+
+        private RangeObservableCollection<ChatFolderElement> IncludedChats => _included;
+
+        private RangeObservableCollection<ChatFolderElement> ExcludedChats => _excluded;
+
+        private void Write(ChatFolderElement element, ref RecipientRow row)
         {
-            get => _canManageProfile;
-            set
-            {
-                Set(ref _canManageProfile, value);
+            row.Key = KeyOf(element);
 
-                if (value.HasValue)
+            if (element is FolderChat chat)
+            {
+                var peer = LoomPeer.Of(ClientService, new MessageSenderChat(chat.ChatId));
+                row.Id = chat.ChatId;
+                row.Name = peer.Name;
+                row.Fake = peer.Fake;
+                row.Scam = peer.Scam;
+                row.Verified = peer.Verified;
+                row.Premium = peer.Premium;
+                row.EmojiStatus = peer.EmojiStatus;
+                row.EmojiStatusColor = peer.EmojiStatusColor;
+                row.BotVerification = peer.BotVerification;
+            }
+            else if (element is FolderFlag flag)
+            {
+                row.Flag = (int)flag.Flag;
+                row.Name = flag.Flag switch
                 {
-                    Invalidate(ref _canEditName, value.Value, nameof(CanEditName));
-                    Invalidate(ref _canEditBio, value.Value, nameof(CanEditBio));
-                    Invalidate(ref _canEditProfilePhoto, value.Value, nameof(CanEditProfilePhoto));
-                    Invalidate(ref _canEditUsername, value.Value, nameof(CanEditUsername));
-
-                    InvalidateManageProfile();
-                }
+                    ChatListFolderFlags.IncludeContacts => Strings.FilterContacts,
+                    ChatListFolderFlags.IncludeNonContacts => Strings.FilterNonContacts,
+                    ChatListFolderFlags.ExistingChats => Strings.FilterExistingChats,
+                    ChatListFolderFlags.NewChats => Strings.FilterNewChats,
+                    _ => string.Empty
+                };
             }
         }
 
-        private bool _canEditName = true;
-        public bool CanEditName
+        // The flags are counted from 0, so they are kept away from the ids of chats.
+        private static long KeyOf(ChatFolderElement element) => element switch
         {
-            get => _canEditName;
-            set
+            FolderChat chat => chat.ChatId,
+            FolderFlag flag => long.MinValue + (int)flag.Flag,
+            _ => 0
+        };
+
+        protected override ProfilePictureSource? GetGivenPicture(long key)
+        {
+            return ProfilePictureSourceText.GetGlyph(MainPage.GetFolderIcon((ChatListFolderFlags)key), key);
+        }
+
+        private void SelectRecipients(bool include)
+        {
+            if (_isInclude != include)
             {
-                InvalidateManageProfile(ref _canEditName, value);
-            }
-        }
+                _isInclude = include;
+                _included.Clear();
+                _excluded.Clear();
 
-        private bool _canEditBio = true;
-        public bool CanEditBio
-        {
-            get => _canEditBio;
-            set => InvalidateManageProfile(ref _canEditBio, value);
-        }
-
-        private bool _canEditProfilePhoto = true;
-        public bool CanEditProfilePhoto
-        {
-            get => _canEditProfilePhoto;
-            set => InvalidateManageProfile(ref _canEditProfilePhoto, value);
-        }
-
-        private bool _canEditUsername = true;
-        public bool CanEditUsername
-        {
-            get => _canEditUsername;
-            set => InvalidateManageProfile(ref _canEditUsername, value);
-        }
-
-        private void InvalidateManageProfile<T>(ref T storage, T value, [CallerMemberName] string propertyName = null)
-        {
-            if (Invalidate(ref storage, value, propertyName))
-            {
-                InvalidateManageProfile();
-            }
-        }
-
-        private void InvalidateManageProfile()
-        {
-            var values = new[]
-            {
-                CanEditName,
-                CanEditBio,
-                CanEditProfilePhoto,
-                CanEditUsername
-            };
-
-            var count = values.Count(x => x);
-
-            Set(ref _canManageProfile, count == 0 ? false : count == 4 ? true : null, nameof(CanManageProfile));
-            Set(ref _manageProfileCount, $"{count}/4", nameof(ManageProfileCount));
-        }
-
-        private string _manageProfileCount;
-        public string ManageProfileCount => _manageProfileCount;
-
-        #endregion
-
-        #region Manage gifts
-
-        private bool? _canManageGifts;
-        public bool? CanManageGifts
-        {
-            get => _canManageGifts;
-            set
-            {
-                Set(ref _canManageGifts, value);
-
-                if (value.HasValue)
-                {
-                    Set(ref _canViewGiftsAndStars, value.Value, nameof(CanViewGiftsAndStars));
-                    Set(ref _canSellGifts, value.Value, nameof(CanSellGifts));
-                    Set(ref _canChangeGiftSettings, value.Value, nameof(CanChangeGiftSettings));
-                    Set(ref _canTransferGifts, value.Value, nameof(CanTransferGifts));
-                    Set(ref _canTransferStars, value.Value, nameof(CanTransferStars));
-
-                    InvalidateManageGifts();
-                }
-            }
-        }
-
-        private bool _canViewGiftsAndStars = true;
-        public bool CanViewGiftsAndStars
-        {
-            get => _canViewGiftsAndStars;
-            set => InvalidateManageGifts(ref _canViewGiftsAndStars, value);
-        }
-
-        private bool _canSellGifts = true;
-        public bool CanSellGifts
-        {
-            get => _canSellGifts;
-            set => InvalidateManageGifts(ref _canSellGifts, value);
-        }
-
-        private bool _canChangeGiftSettings = true;
-        public bool CanChangeGiftSettings
-        {
-            get => _canChangeGiftSettings;
-            set => InvalidateManageGifts(ref _canChangeGiftSettings, value);
-        }
-
-        private bool _canTransferGifts = true;
-        public bool CanTransferGifts
-        {
-            get => _canTransferGifts;
-            set => InvalidateManageGifts(ref _canTransferGifts, value);
-        }
-
-        private bool _canTransferStars = true;
-        public bool CanTransferStars
-        {
-            get => _canTransferStars;
-            set => InvalidateManageGifts(ref _canTransferStars, value);
-        }
-
-        private void InvalidateManageGifts<T>(ref T storage, T value, [CallerMemberName] string propertyName = null)
-        {
-            if (Invalidate(ref storage, value, propertyName))
-            {
-                InvalidateManageGifts();
-            }
-        }
-
-        private void InvalidateManageGifts()
-        {
-            var values = new[]
-            {
-                CanViewGiftsAndStars,
-                CanSellGifts,
-                CanChangeGiftSettings,
-                CanTransferGifts,
-                CanTransferStars
-            };
-
-            var count = values.Count(x => x);
-
-            Set(ref _canManageGifts, count == 0 ? false : count == 5 ? true : null, nameof(CanManageGifts));
-            Set(ref _manageGiftsCount, $"{count}/5", nameof(ManageGiftsCount));
-        }
-
-        private string _manageGiftsCount;
-        public string ManageGiftsCount => _manageGiftsCount;
-
-        #endregion
-
-        private bool _canManageStories = true;
-        public bool CanManageStories
-        {
-            get => _canManageStories;
-            set => Set(ref _canManageStories, value);
-        }
-
-        protected override async Task OnNavigatedToAsync(UserFullInfo cached, NavigationMode mode, NavigationState state)
-        {
-            var response = await ClientService.SendAsync(new GetBusinessConnectedBot());
-            if (response is BusinessConnectedBotInfo info)
-            {
-                _cached = info.Bot;
-
-                BotUserId = info.Bot.BotUserId;
-
-                Set(ref _canReply, info.Bot.Rights.CanReply, nameof(CanReply));
-                Set(ref _canReadMessages, info.Bot.Rights.CanReadMessages, nameof(CanReadMessages));
-                Set(ref _canDeleteSentMessages, info.Bot.Rights.CanDeleteSentMessages, nameof(CanDeleteSentMessages));
-                Set(ref _canDeleteAllMessages, info.Bot.Rights.CanDeleteAllMessages, nameof(CanDeleteAllMessages));
-
-                InvalidateManageMessages(true);
-
-                Set(ref _canEditName, info.Bot.Rights.CanEditName, nameof(CanEditName));
-                Set(ref _canEditBio, info.Bot.Rights.CanEditBio, nameof(CanEditBio));
-                Set(ref _canEditProfilePhoto, info.Bot.Rights.CanEditProfilePhoto, nameof(CanEditProfilePhoto));
-                Set(ref _canEditUsername, info.Bot.Rights.CanEditUsername, nameof(CanEditUsername));
-
-                InvalidateManageProfile();
-
-                Set(ref _canViewGiftsAndStars, info.Bot.Rights.CanViewGiftsAndStars, nameof(CanViewGiftsAndStars));
-                Set(ref _canSellGifts, info.Bot.Rights.CanSellGifts, nameof(CanSellGifts));
-                Set(ref _canChangeGiftSettings, info.Bot.Rights.CanChangeGiftSettings, nameof(CanChangeGiftSettings));
-                Set(ref _canTransferGifts, info.Bot.Rights.CanTransferAndUpgradeGifts, nameof(CanTransferGifts));
-                Set(ref _canTransferStars, info.Bot.Rights.CanTransferStars, nameof(CanTransferStars));
-
-                InvalidateManageGifts();
-
-                CanManageStories = info.Bot.Rights.CanManageStories;
-
-                UpdateRecipients(info.Bot.Recipients);
-            }
-        }
-
-        public bool IsExclude
-        {
-            get => _recipientsType == BusinessRecipientsType.Exclude;
-            set
-            {
-                if (value)
-                {
-                    SetRecipientsType(BusinessRecipientsType.Exclude);
-                }
-            }
-        }
-
-        public bool IsInclude
-        {
-            get => _recipientsType == BusinessRecipientsType.Include;
-            set
-            {
-                if (value)
-                {
-                    SetRecipientsType(BusinessRecipientsType.Include);
-                }
-            }
-        }
-
-        private BusinessRecipientsType _recipientsType;
-        public BusinessRecipientsType RecipientsType
-        {
-            get => _recipientsType;
-            set => SetRecipientsType(value);
-        }
-
-        private void SetRecipientsType(BusinessRecipientsType value, bool update = true)
-        {
-            if (Invalidate(ref _recipientsType, value, nameof(RecipientsType)))
-            {
-                IncludedChats.Clear();
-                ExcludedChats.Clear();
-
-                RaisePropertyChanged(nameof(IsExclude));
                 RaisePropertyChanged(nameof(IsInclude));
+                ShowDone();
             }
         }
 
-        public RangeObservableCollection<ChatFolderElement> ExcludedChats { get; } = new();
-        public RangeObservableCollection<ChatFolderElement> IncludedChats { get; } = new();
-
-        public async void AddExcluded()
+        private async void AddIncluded()
         {
-            var result = await ChooseChatsPopup.AddExecute(NavigationService, false, IsExclude, true, ExcludedChats.ToList());
+            var result = await ChooseChatsPopup.AddExecute(NavigationService, true, true, true, _included.ToList());
             if (result != null)
             {
-                ExcludedChats.ReplaceWith(result);
-
-                var ids = result
-                    .OfType<FolderChat>()
-                    .Select(x => x.ChatId)
-                    .ToHashSet();
-
-                var excluded = IncludedChats
-                    .OfType<FolderChat>()
-                    .ToList();
-
-                foreach (var item in excluded)
-                {
-                    if (ids.Contains(item.ChatId))
-                    {
-                        IncludedChats.Remove(item);
-                    }
-                }
-
-                RaisePropertyChanged(nameof(HasChanged));
+                Replace(_included, _excluded, result);
             }
         }
 
-        public async void AddIncluded()
+        private async void AddExcluded()
         {
-            var result = await ChooseChatsPopup.AddExecute(NavigationService, true, true, true, IncludedChats.ToList());
+            var result = await ChooseChatsPopup.AddExecute(NavigationService, false, !_isInclude, true, _excluded.ToList());
             if (result != null)
             {
-                IncludedChats.ReplaceWith(result);
-
-                var ids = result
-                    .OfType<FolderChat>()
-                    .Select(x => x.ChatId)
-                    .ToHashSet();
-
-                var excluded = ExcludedChats
-                    .OfType<FolderChat>()
-                    .ToList();
-
-                foreach (var item in excluded)
-                {
-                    if (ids.Contains(item.ChatId))
-                    {
-                        ExcludedChats.Remove(item);
-                    }
-                }
-
-                RaisePropertyChanged(nameof(HasChanged));
+                Replace(_excluded, _included, result);
             }
         }
 
-        public void RemoveIncluded(ChatFolderElement chat)
+        // A chat is in one of the two lists at most.
+        private void Replace(RangeObservableCollection<ChatFolderElement> chats, RangeObservableCollection<ChatFolderElement> others, IList<ChatFolderElement> result)
         {
-            IncludedChats.Remove(chat);
-            RaisePropertyChanged(nameof(HasChanged));
-        }
+            chats.ReplaceWith(result);
 
-        public void RemoveExcluded(ChatFolderElement chat)
-        {
-            ExcludedChats.Remove(chat);
-            RaisePropertyChanged(nameof(HasChanged));
-        }
-
-        protected void UpdateRecipients(BusinessRecipients recipients)
-        {
-            SetRecipientsType(recipients.ExcludeSelected
-                ? BusinessRecipientsType.Exclude
-                : BusinessRecipientsType.Include);
-
-            IncludedChats.Clear();
-            ExcludedChats.Clear();
-
-            var target = recipients.ExcludeSelected
-                ? ExcludedChats
-                : IncludedChats;
-
-            if (recipients.SelectExistingChats) target.Add(new FolderFlag(ChatListFolderFlags.ExistingChats));
-            if (recipients.SelectNewChats) target.Add(new FolderFlag(ChatListFolderFlags.NewChats));
-            if (recipients.SelectContacts) target.Add(new FolderFlag(ChatListFolderFlags.IncludeContacts));
-            if (recipients.SelectNonContacts) target.Add(new FolderFlag(ChatListFolderFlags.IncludeNonContacts));
-
-            foreach (var chatId in recipients.ChatIds)
+            foreach (var chat in result.OfType<FolderChat>())
             {
-                IncludedChats.Add(new FolderChat(chatId));
+                others.Remove(chat);
             }
 
-            foreach (var chatId in recipients.ExcludedChatIds)
-            {
-                ExcludedChats.Add(new FolderChat(chatId));
-            }
-
-            RaisePropertyChanged(nameof(HasChanged));
+            ShowDone();
         }
 
-        protected BusinessBotRights GetRights()
+        private void Menu(bool included, long key, double x, double y)
         {
-            return new BusinessBotRights
+            var element = (included ? _included : _excluded).FirstOrDefault(z => KeyOf(z) == key);
+            if (element == null)
             {
-                CanReply = CanReply,
-                CanReadMessages = CanReadMessages,
-                CanDeleteSentMessages = CanDeleteSentMessages,
-                CanDeleteAllMessages = CanDeleteAllMessages,
-
-                CanEditName = CanEditName,
-                CanEditBio = CanEditBio,
-                CanEditProfilePhoto = CanEditProfilePhoto,
-                CanEditUsername = CanEditUsername,
-
-                CanViewGiftsAndStars = CanViewGiftsAndStars,
-                CanSellGifts = CanSellGifts,
-                CanChangeGiftSettings = CanChangeGiftSettings,
-                CanTransferAndUpgradeGifts = CanTransferGifts,
-                CanTransferStars = CanTransferStars,
-            };
-        }
-
-        protected BusinessRecipients GetRecipients()
-        {
-            var chatIds = new MutableVector<long>();
-            var excludedChatIds = new MutableVector<long>();
-
-            var recipients = new BusinessRecipients
-            {
-                ExcludeSelected = RecipientsType == BusinessRecipientsType.Exclude,
-                ChatIds = chatIds,
-                ExcludedChatIds = excludedChatIds
-            };
-
-            var target = recipients.ExcludeSelected
-                ? ExcludedChats
-                : IncludedChats;
-
-            foreach (var item in target)
-            {
-                if (item is FolderFlag flag)
-                {
-                    if (flag.Flag == ChatListFolderFlags.IncludeContacts) recipients.SelectContacts = true;
-                    if (flag.Flag == ChatListFolderFlags.IncludeNonContacts) recipients.SelectNonContacts = true;
-                    if (flag.Flag == ChatListFolderFlags.ExistingChats) recipients.SelectExistingChats = true;
-                    if (flag.Flag == ChatListFolderFlags.NewChats) recipients.SelectNewChats = true;
-                }
-            }
-
-            foreach (var item in IncludedChats)
-            {
-                if (item is FolderChat chat)
-                {
-                    chatIds.Add(chat.ChatId);
-                }
-            }
-
-            foreach (var item in ExcludedChats)
-            {
-                if (item is FolderChat chat)
-                {
-                    excludedChatIds.Add(chat.ChatId);
-                }
-            }
-
-            return recipients;
-        }
-
-        public override bool HasChanged => !_cached.AreTheSame(GetSettings());
-
-        protected override async void ContinueImpl(NavigatingEventArgs args)
-        {
-            var settings = GetSettings();
-            if (settings.AreTheSame(_cached))
-            {
-                _completed = true;
-                NavigationService.GoBack(args);
                 return;
             }
 
-            var response = await ClientService.SendAsync(settings == null
-                ? new DeleteBusinessConnectedBot(_cached.BotUserId)
-                : new SetBusinessConnectedBot(settings));
-            if (response is Ok)
+            var flyout = new MenuFlyout();
+            flyout.CreateFlyoutItem(included ? RemoveIncluded : RemoveExcluded, element, Strings.StickersRemove, Icons.Delete);
+            flyout.ShowAt(Presenter!.Element, new Point((float)x, (float)y));
+        }
+
+        private void RemoveIncluded(ChatFolderElement element)
+        {
+            _included.Remove(element);
+            ShowDone();
+        }
+
+        private void RemoveExcluded(ChatFolderElement element)
+        {
+            _excluded.Remove(element);
+            ShowDone();
+        }
+
+        private void ReadRecipients(BusinessRecipients? recipients)
+        {
+            var target = new List<ChatFolderElement>();
+            var excluded = new List<ChatFolderElement>();
+
+            if (recipients != null)
             {
-                _completed = true;
-                NavigationService.GoBack(args);
+                if (recipients.SelectExistingChats) target.Add(new FolderFlag(ChatListFolderFlags.ExistingChats));
+                if (recipients.SelectNewChats) target.Add(new FolderFlag(ChatListFolderFlags.NewChats));
+                if (recipients.SelectContacts) target.Add(new FolderFlag(ChatListFolderFlags.IncludeContacts));
+                if (recipients.SelectNonContacts) target.Add(new FolderFlag(ChatListFolderFlags.IncludeNonContacts));
+
+                target.AddRange(recipients.ChatIds.Select(x => new FolderChat(x)));
+                excluded.AddRange(recipients.ExcludedChatIds.Select(x => new FolderChat(x)));
             }
-            else if (response is Error error)
+
+            _isInclude = recipients?.ExcludeSelected is false;
+
+            // When all chats but the selected are chosen, TDLib gives the excluded ones back as the selected.
+            _included.ReplaceWith(_isInclude ? target : new List<ChatFolderElement>());
+            _excluded.ReplaceWith(_isInclude ? excluded : target.Union(excluded).ToList());
+
+            RaisePropertyChanged(nameof(IsInclude));
+        }
+
+        private BusinessRecipients GetRecipients()
+        {
+            var target = _isInclude ? _included : _excluded;
+            var flags = target.OfType<FolderFlag>().Select(x => x.Flag).ToList();
+
+            return new BusinessRecipients
             {
-                ShowToast(error);
+                ExcludeSelected = !_isInclude,
+                SelectContacts = flags.Contains(ChatListFolderFlags.IncludeContacts),
+                SelectNonContacts = flags.Contains(ChatListFolderFlags.IncludeNonContacts),
+                SelectExistingChats = flags.Contains(ChatListFolderFlags.ExistingChats),
+                SelectNewChats = flags.Contains(ChatListFolderFlags.NewChats),
+                ChatIds = ChatIdsOf(target),
+                ExcludedChatIds = _isInclude ? ChatIdsOf(_excluded) : new MutableVector<long>()
+            };
+        }
+
+        private static MutableVector<long> ChatIdsOf(IEnumerable<ChatFolderElement> elements)
+        {
+            var chatIds = new MutableVector<long>();
+
+            foreach (var chat in elements.OfType<FolderChat>())
+            {
+                chatIds.Add(chat.ChatId);
+            }
+
+            return chatIds;
+        }
+
+        #endregion
+
+        #region Permissions
+
+        private bool CanReply
+        {
+            get => _rights.CanReply;
+            set
+            {
+                _rights.CanReply = value;
+                ShowDone();
             }
         }
 
-        private BusinessConnectedBot _cached;
-        private BusinessConnectedBot GetSettings()
+        private bool CanReadMessages
         {
-            if (BotUserId == 0)
+            get => _rights.CanReadMessages;
+            set
+            {
+                _rights.CanReadMessages = value;
+                ShowDone();
+            }
+        }
+
+        private bool CanDeleteSentMessages
+        {
+            get => _rights.CanDeleteSentMessages;
+            set
+            {
+                _rights.CanDeleteSentMessages = value;
+                ShowDone();
+            }
+        }
+
+        private bool CanDeleteAllMessages
+        {
+            get => _rights.CanDeleteAllMessages;
+            set
+            {
+                _rights.CanDeleteAllMessages = value;
+                ShowDone();
+            }
+        }
+
+        private bool CanEditName
+        {
+            get => _rights.CanEditName;
+            set
+            {
+                _rights.CanEditName = value;
+                ShowDone();
+            }
+        }
+
+        private bool CanEditBio
+        {
+            get => _rights.CanEditBio;
+            set
+            {
+                _rights.CanEditBio = value;
+                ShowDone();
+            }
+        }
+
+        private bool CanEditProfilePhoto
+        {
+            get => _rights.CanEditProfilePhoto;
+            set
+            {
+                _rights.CanEditProfilePhoto = value;
+                ShowDone();
+            }
+        }
+
+        private bool CanEditUsername
+        {
+            get => _rights.CanEditUsername;
+            set => SetUsernameRights(x => x.CanEditUsername = value, value);
+        }
+
+        private bool CanViewGiftsAndStars
+        {
+            get => _rights.CanViewGiftsAndStars;
+            set
+            {
+                _rights.CanViewGiftsAndStars = value;
+                ShowDone();
+            }
+        }
+
+        private bool CanSellGifts
+        {
+            get => _rights.CanSellGifts;
+            set => SetGiftRights(x => x.CanSellGifts = value, value);
+        }
+
+        private bool CanChangeGiftSettings
+        {
+            get => _rights.CanChangeGiftSettings;
+            set => SetGiftRights(x => x.CanChangeGiftSettings = value, value);
+        }
+
+        private bool CanTransferGifts
+        {
+            get => _rights.CanTransferAndUpgradeGifts;
+            set => SetGiftRights(x => x.CanTransferAndUpgradeGifts = value, value);
+        }
+
+        private bool CanTransferStars
+        {
+            get => _rights.CanTransferStars;
+            set => SetGiftRights(x => x.CanTransferStars = value, value);
+        }
+
+        private bool CanManageStories
+        {
+            get => _rights.CanManageStories;
+            set
+            {
+                _rights.CanManageStories = value;
+                ShowDone();
+            }
+        }
+
+        private void SetProfileRights(bool value)
+        {
+            SetUsernameRights(x =>
+            {
+                x.CanEditName = value;
+                x.CanEditBio = value;
+                x.CanEditProfilePhoto = value;
+                x.CanEditUsername = value;
+            }, value);
+        }
+
+        private void SetGiftRights(bool value)
+        {
+            SetGiftRights(x =>
+            {
+                x.CanViewGiftsAndStars = value;
+                x.CanSellGifts = value;
+                x.CanChangeGiftSettings = value;
+                x.CanTransferAndUpgradeGifts = value;
+                x.CanTransferStars = value;
+            }, value);
+        }
+
+        private async void SetUsernameRights(Action<BusinessBotRights> set, bool value)
+        {
+            if (value && !_usernamesAllowed)
+            {
+                _usernamesAllowed = await AllowAsync(Strings.BusinessBotPermissionsUsernamesWarningText);
+
+                if (!_usernamesAllowed)
+                {
+                    return;
+                }
+            }
+
+            SetRights(set);
+        }
+
+        private async void SetGiftRights(Action<BusinessBotRights> set, bool value)
+        {
+            if (value && !_giftsAllowed)
+            {
+                _giftsAllowed = await AllowAsync(Strings.BusinessBotPermissionsGiftsWarningText);
+
+                if (!_giftsAllowed)
+                {
+                    return;
+                }
+            }
+
+            SetRights(set);
+        }
+
+        private void SetRights(Action<BusinessBotRights> set)
+        {
+            set(_rights);
+            RaiseRights();
+            ShowDone();
+        }
+
+        // Asked once for each bot, before it gets a right that can give away what is the user's.
+        private async Task<bool> AllowAsync(string warning)
+        {
+            // The page has ticked the box already, which stays empty until the user allows it.
+            RaiseRights();
+
+            if (!ClientService.TryGetUser(_botUserId, out User user))
+            {
+                return false;
+            }
+
+            var confirm = await ShowPopupAsync(string.Format(warning, user.ActiveUsername()), Strings.BusinessBotPermissionsWarning, Strings.Allow, Strings.Cancel, destructive: true);
+            return confirm == ModalPopupResult.Primary;
+        }
+
+        // Never TDLib's own object, which the page would change. A new bot starts with the rights over messages alone.
+        private static BusinessBotRights CopyRights(BusinessBotRights? rights) => new()
+        {
+            CanReply = rights?.CanReply ?? true,
+            CanReadMessages = rights?.CanReadMessages ?? true,
+            CanDeleteSentMessages = rights?.CanDeleteSentMessages ?? true,
+            CanDeleteAllMessages = rights?.CanDeleteAllMessages ?? true,
+            CanEditName = rights?.CanEditName ?? false,
+            CanEditBio = rights?.CanEditBio ?? false,
+            CanEditProfilePhoto = rights?.CanEditProfilePhoto ?? false,
+            CanEditUsername = rights?.CanEditUsername ?? false,
+            CanViewGiftsAndStars = rights?.CanViewGiftsAndStars ?? false,
+            CanSellGifts = rights?.CanSellGifts ?? false,
+            CanChangeGiftSettings = rights?.CanChangeGiftSettings ?? false,
+            CanTransferAndUpgradeGifts = rights?.CanTransferAndUpgradeGifts ?? false,
+            CanTransferStars = rights?.CanTransferStars ?? false,
+            CanManageStories = rights?.CanManageStories ?? false
+        };
+
+        private void RaiseRights()
+        {
+            RaisePropertyChanged(nameof(CanReply));
+            RaisePropertyChanged(nameof(CanReadMessages));
+            RaisePropertyChanged(nameof(CanDeleteSentMessages));
+            RaisePropertyChanged(nameof(CanDeleteAllMessages));
+            RaisePropertyChanged(nameof(CanEditName));
+            RaisePropertyChanged(nameof(CanEditBio));
+            RaisePropertyChanged(nameof(CanEditProfilePhoto));
+            RaisePropertyChanged(nameof(CanEditUsername));
+            RaisePropertyChanged(nameof(CanViewGiftsAndStars));
+            RaisePropertyChanged(nameof(CanSellGifts));
+            RaisePropertyChanged(nameof(CanChangeGiftSettings));
+            RaisePropertyChanged(nameof(CanTransferGifts));
+            RaisePropertyChanged(nameof(CanTransferStars));
+            RaisePropertyChanged(nameof(CanManageStories));
+        }
+
+        #endregion
+
+        protected override async Task LoadAsync(UserFullInfo? fullInfo)
+        {
+            var response = await ClientService.SendAsync(new GetBusinessConnectedBot());
+            var bot = (response as BusinessConnectedBotInfo)?.Bot;
+
+            // The answer always comes from the server, and with no bot connected there is nothing to replace what was
+            // chosen meanwhile.
+            if (bot == null)
+            {
+                return;
+            }
+
+            _botUserId = bot.BotUserId;
+            RaisePropertyChanged(nameof(Bot));
+
+            _rights = CopyRights(bot.Rights);
+            RaiseRights();
+
+            ReadRecipients(bot.Recipients);
+
+            _cached = GetSettings();
+        }
+
+        protected override bool IsModified => !_cached.AreTheSame(GetSettings());
+
+        protected override Function Save()
+        {
+            var settings = GetSettings();
+            if (settings == null)
+            {
+                return new DeleteBusinessConnectedBot(_cached!.BotUserId);
+            }
+
+            return new SetBusinessConnectedBot(settings);
+        }
+
+        private BusinessConnectedBot? GetSettings()
+        {
+            if (_botUserId == 0)
             {
                 return null;
             }
 
             return new BusinessConnectedBot
             {
-                BotUserId = BotUserId,
-                Rights = GetRights(),
+                BotUserId = _botUserId,
+                Rights = CopyRights(_rights),
                 Recipients = GetRecipients()
             };
         }
 
-        public partial class BotsCollection : ObservableCollection<User>, ISupportIncrementalLoading
+        // Made on every open, since closing disposes it.
+        protected override void OnOpened()
         {
-            private readonly IClientService _clientService;
-            private readonly string _query;
+            _peers = new LoomPeers(ClientService, Aggregator, _results, this);
+        }
 
-            private readonly HashSet<long> _ids = new();
-
-            public BotsCollection(IClientService clientService, string query)
-            {
-                _clientService = clientService;
-                _query = query;
-            }
-
-            public IAsyncOperation<LoadMoreItemsResult> LoadMoreItemsAsync(uint count)
-            {
-                return IncrementalLoading.Run(async token =>
-                {
-                    var totalCount = 0u;
-
-                    void ProcessResult(object result)
-                    {
-                        if (result is Td.Api.Chats chats)
-                        {
-                            foreach (var chat in _clientService.GetChats(chats.ChatIds))
-                            {
-                                if (_clientService.TryGetUser(chat, out User user))
-                                {
-                                    if (user.Type is UserTypeBot && !_ids.Contains(user.Id))
-                                    {
-                                        _ids.Add(user.Id);
-
-                                        Add(user);
-                                        totalCount++;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(_query))
-                    {
-                        var response1 = await _clientService.SendAsync(new SearchChats(_query, new SearchChatTypeFilterBot(), 50));
-                        ProcessResult(response1);
-
-                        var response2 = await _clientService.SendAsync(new SearchChatsOnServer(_query, new SearchChatTypeFilterBot(), 50));
-                        ProcessResult(response2);
-
-                        var response3 = await _clientService.SendAsync(new SearchPublicChats(_query, new SearchChatTypeFilterBot()));
-                        ProcessResult(response3);
-                    }
-
-                    HasMoreItems = false;
-
-                    return new LoadMoreItemsResult
-                    {
-                        Count = totalCount
-                    };
-                });
-            }
-
-            public bool HasMoreItems { get; private set; } = true;
+        protected override void OnClosing()
+        {
+            _search.Cancel();
+            _peers?.Dispose();
+            _peers = null;
         }
     }
 }

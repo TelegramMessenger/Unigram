@@ -11444,6 +11444,9 @@
     <string name="BusinessBotPermissionsProfileSection">Manage Profile</string>
     <string name="BusinessBotPermissionsProfileUsername">Edit Username</string>
     <string name="BusinessBotPermissionsStories">Manage Stories</string>
+    <string name="BusinessBotPermissionsWarning">Warning</string>
+    <string name="BusinessBotPermissionsUsernamesWarningText">The bot **@{0}** will be able to manage your usernames, including transferring them away to other users.</string>
+    <string name="BusinessBotPermissionsGiftsWarningText">The bot **@{0}** will be able to manage your gifts and stars, including giving them away to other users.</string>
 
     <string name="PaidMessagesPriceUpdatedOut_one">You changed price to {0} Star per message</string>
     <string name="PaidMessagesPriceUpdatedOut_other">You changed price to {0} Stars per message</string>
