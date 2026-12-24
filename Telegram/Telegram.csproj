@@ -2208,7 +2208,7 @@
     <Compile Include="ViewModels\Supergroups\SupergroupEditViewModelBase.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupMembersViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupMembersViewModelBase.cs" />
-    <Compile Include="ViewModels\Supergroups\SupergroupPermissionsViewModel.cs" />
+    <Compile Include="Views\Supergroups\SupergroupPermissionsPage.loom.cs" />
     <Compile Include="Navigation\MultiViewModelBase.cs" />
     <Compile Include="ViewModels\Create\NewContactViewModel.cs" />
     <Compile Include="Views\Create\NewGroupPopup.xaml.cs">
