@@ -2230,7 +2230,6 @@
     <Compile Include="ViewModels\StandaloneGalleryViewModel.cs" />
     <Compile Include="ViewModels\Delegates\IMemberPopupDelegate.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupChooseMemberViewModel.cs" />
-    <Compile Include="ViewModels\Supergroups\SupergroupAdministratorsViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupBannedViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditAdministratorViewModel.cs" />
     <Compile Include="Views\Supergroups\SupergroupEditLinkedChatPage.loom.cs" />
@@ -5364,6 +5363,7 @@
     <LoomPage Include="Views\DiagnosticsPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupDirectMessagesPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupEditLinkedChatPage.loom" />
+    <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />
