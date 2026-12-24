@@ -2203,7 +2203,7 @@
     <Compile Include="Views\Supergroups\SupergroupEditLinkedChatPage.loom.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditRestrictedViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditStickerSetViewModel.cs" />
-    <Compile Include="ViewModels\Supergroups\SupergroupEditTypeViewModel.cs" />
+    <Compile Include="Views\Supergroups\SupergroupEditTypePage.loom.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditViewModelBase.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupMembersViewModel.cs" />
