@@ -475,6 +475,26 @@ namespace Telegram
             {
                 return new SupergroupEditLinkedChatPage();
             }
+            else if (type == typeof(SupergroupAdministratorsPage))
+            {
+                return new SupergroupAdministratorsPage();
+            }
+            else if (type == typeof(SupergroupBannedPage))
+            {
+                return new SupergroupBannedPage();
+            }
+            else if (type == typeof(SupergroupMembersPage))
+            {
+                return new SupergroupMembersPage();
+            }
+            else if (type == typeof(CommunityAdministratorsPage))
+            {
+                return new CommunityAdministratorsPage();
+            }
+            else if (type == typeof(CommunityBannedPage))
+            {
+                return new CommunityBannedPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -569,14 +589,11 @@ namespace Telegram
                 UserAffiliatePage => session.Resolve<UserAffiliateViewModel>(),
                 //
                 SupergroupChooseMemberPopup => session.Resolve<SupergroupChooseMemberViewModel>(),
-                SupergroupAdministratorsPage supergroupAdministrators => session.Resolve<SupergroupAdministratorsViewModel, ISupergroupMembersDelegate>(supergroupAdministrators),
-                SupergroupBannedPage supergroupBanned => session.Resolve<SupergroupBannedViewModel, ISupergroupMembersDelegate>(supergroupBanned),
                 SupergroupEditAdministratorPopup supergroupEditAdministrator => session.Resolve<SupergroupEditAdministratorViewModel, IMemberPopupDelegate>(supergroupEditAdministrator),
                 SupergroupEditRestrictedPopup supergroupEditRestricted => session.Resolve<SupergroupEditRestrictedViewModel, IMemberPopupDelegate>(supergroupEditRestricted),
                 SupergroupEditStickerSetPopup => session.Resolve<SupergroupEditStickerSetViewModel>(),
                 SupergroupEditTypePage supergroupEditType => session.Resolve<SupergroupEditTypeViewModel, ISupergroupEditDelegate>(supergroupEditType),
                 SupergroupEditPage supergroupEdit => session.Resolve<SupergroupEditViewModel, ISupergroupEditDelegate>(supergroupEdit),
-                SupergroupMembersPage supergroupMembers => session.Resolve<SupergroupMembersViewModel, ISupergroupMembersDelegate>(supergroupMembers),
                 SupergroupPermissionsPage supergroupPermissions => session.Resolve<SupergroupPermissionsViewModel, ISupergroupMembersDelegate>(supergroupPermissions),
                 SupergroupTopicsPage => session.Resolve<SupergroupTopicsViewModel>(),
                 SupergroupReactionsPopup => session.Resolve<SupergroupReactionsViewModel>(),
@@ -645,8 +662,6 @@ namespace Telegram
                 ChatNotificationsPopup => session.Resolve<ChatNotificationsViewModel>(),
                 CommunityPopup => session.Resolve<CommunityViewModel>(),
                 CommunityEditPage => session.Resolve<CommunityEditViewModel>(),
-                CommunityAdministratorsPage => session.Resolve<CommunityAdministratorsViewModel>(),
-                CommunityBannedPage => session.Resolve<CommunityBannedViewModel>(),
                 CommunityRequestsPopup => session.Resolve<CommunityRequestsViewModel>(),
                 CreateChatPhotoPopup => session.Resolve<CreateChatPhotoViewModel>(),
                 PromoPopup => session.Resolve<PromoViewModel>(),

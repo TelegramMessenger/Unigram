@@ -1716,12 +1716,6 @@
     <Compile Include="Views\Popups\CommunityEditAdministratorPopup.xaml.cs">
       <DependentUpon>CommunityEditAdministratorPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Communities\CommunityAdministratorsPage.xaml.cs">
-      <DependentUpon>CommunityAdministratorsPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Communities\CommunityBannedPage.xaml.cs">
-      <DependentUpon>CommunityBannedPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Popups\ContactsPopup.xaml.cs">
       <DependentUpon>ContactsPopup.xaml</DependentUpon>
     </Compile>
@@ -2230,7 +2224,6 @@
     <Compile Include="ViewModels\StandaloneGalleryViewModel.cs" />
     <Compile Include="ViewModels\Delegates\IMemberPopupDelegate.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupChooseMemberViewModel.cs" />
-    <Compile Include="ViewModels\Supergroups\SupergroupBannedViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditAdministratorViewModel.cs" />
     <Compile Include="Views\Supergroups\SupergroupEditLinkedChatPage.loom.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditRestrictedViewModel.cs" />
@@ -2499,17 +2492,8 @@
     <Compile Include="Views\Supergroups\Popups\SupergroupChooseMemberPopup.xaml.cs">
       <DependentUpon>SupergroupChooseMemberPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Supergroups\SupergroupMembersPage.xaml.cs">
-      <DependentUpon>SupergroupMembersPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Supergroups\SupergroupProfileColorPage.xaml.cs">
       <DependentUpon>SupergroupProfileColorPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Supergroups\SupergroupAdministratorsPage.xaml.cs">
-      <DependentUpon>SupergroupAdministratorsPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Supergroups\SupergroupBannedPage.xaml.cs">
-      <DependentUpon>SupergroupBannedPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Supergroups\SupergroupEditPage.xaml.cs">
       <DependentUpon>SupergroupEditPage.xaml</DependentUpon>
@@ -2630,8 +2614,6 @@
     <Compile Include="Themes\Messages.xaml.cs">
       <DependentUpon>Messages.xaml</DependentUpon>
     </Compile>
-    <Compile Include="ViewModels\Communities\CommunityAdministratorsViewModel.cs" />
-    <Compile Include="ViewModels\Communities\CommunityBannedViewModel.cs" />
     <Compile Include="ViewModels\Communities\CommunityEditViewModel.cs" />
     <Compile Include="ViewModels\Communities\CommunityRequestsViewModel.cs" />
     <Compile Include="ViewModels\Communities\CommunityViewModel.cs" />
@@ -4354,14 +4336,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Communities\CommunityAdministratorsPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Communities\CommunityBannedPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Popups\ContactsPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5214,19 +5188,7 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Supergroups\SupergroupMembersPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Supergroups\SupergroupProfileColorPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Supergroups\SupergroupAdministratorsPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Supergroups\SupergroupBannedPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -5363,8 +5325,11 @@
     <LoomPage Include="Views\DiagnosticsPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupDirectMessagesPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupEditLinkedChatPage.loom" />
+    <LoomPage Include="Views\Supergroups\MemberListPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
+    <Compile Include="Views\Supergroups\MemberSource.cs" />
+    <Compile Include="Loom\LoomMembers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />
     <Compile Include="Loom\LoomPageBase.cs" />

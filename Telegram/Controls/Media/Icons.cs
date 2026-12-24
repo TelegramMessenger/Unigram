@@ -484,6 +484,7 @@ namespace Telegram.Controls.Media
         public const string ChevronRight16 = "\uEAF4";
         public const string ShieldCheckmark = "\uEA1A";
         public const string ShieldStar = "\uE983";
+        public const string History = "\uE984";
         public const string Bug = "\uE825";
         public const string Bookmark = "\uE907";
         public const string BookmarkFilled = "\uEA0F";

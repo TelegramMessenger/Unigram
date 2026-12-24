@@ -1,0 +1,101 @@
+title "ChannelMembers"
+meta structuralAnimation = 0.167
+
+import ui
+
+type Member { key: int, id: int, userId: int, name: string, subtitle: string, tag: string, isAdministrator: bool, isOwner: bool, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
+
+enum MemberSection { Administrators, Banned, Members, CommunityAdministrators, CommunityBanned }
+
+state section: MemberSection = .Members
+state query = ""
+state members: [Member] = []
+state hasMore = false
+state loading = false
+state isChannel = false
+state canAdd = false
+state footer = ""
+state hasEventLog = false
+state hasAntiSpam = false
+state antiSpam = false
+state antiSpamFooter = ""
+state canSign = false
+state signMessages = false
+state showMessageSender = false
+state canHideMembers = false
+state hasHiddenMembers = false
+state canChangeTags = false
+state canEditTags = false
+
+on loadMore(id) { emit("loadMembers") }
+
+on search { ui.focus("search") }
+
+component MemberTag(text, administrator, owner) {
+    HStack {
+        Text(text).font(size: 11).lineLimit(1).color(administrator ? "#5dae5b" : owner ? "#4f4bdc" : .secondary)
+    }.padding(h: 4).frame(height: 16).background(administrator ? "#75c873@0.2" : owner ? "#6560f6@0.2" : .clear).cornerRadius(8)
+}
+
+ScrollView {
+    VStack(spacing: 0) {
+        SettingsPage {
+            VStack(spacing: 0) {
+                VStack(spacing: 16) {
+                    if section == .Banned || section == .Members || section == .CommunityBanned {
+                        SearchField(l10n("Search"), text: $query).frame(width: 280).alignSelf(.leading).margin(top: 16).id("search")
+                    }
+                    if canHideMembers {
+                        Section(footer: "ChannelHideMembersInfo") {
+                            SettingsCheckBox(title: l10n("ChannelHideMembers"), isOn: $hasHiddenMembers)
+                        }
+                    }
+                    if canChangeTags {
+                        Section(footer: "ChannelMemberTagsInfo") {
+                            SettingsCheckBox(title: l10n("ChannelMemberTags"), isOn: $canEditTags)
+                        }
+                    }
+                    if hasEventLog || canAdd {
+                        Section(footerText: antiSpamFooter) {
+                            if hasEventLog {
+                                SettingsButton(title: l10n("EventLog"), icon: "History").onTap { emit("openEventLog") }
+                            }
+                            if canAdd {
+                                if section == .Members {
+                                    SettingsButton(title: isChannel ? l10n("AddSubscriber") : l10n("AddMember"), icon: "PersonAdd", chevron: false).onTap { emit("add") }
+                                } else if section == .Banned || section == .CommunityBanned {
+                                    SettingsButton(title: l10n("ChannelBlockUser"), icon: "Block", chevron: false).onTap { emit("add") }
+                                } else {
+                                    SettingsButton(title: l10n("ChannelAddAdmin"), icon: "ShieldStar", chevron: false).onTap { emit("add") }
+                                }
+                            }
+                            if hasAntiSpam {
+                                SettingsCheckBoxItem(title: l10n("ChannelAntiSpam"), selected: antiSpam).onTap { emit("toggleAntiSpam") }
+                            }
+                        }
+                    }
+                }
+                List(spacing: 4) {
+                    for member in members key member.key {
+                        SettingsRow {
+                            ProfileCell(title: member.name, subtitle: member.subtitle, chat: member.id, user: member.userId, fake: member.fake, scam: member.scam, verified: member.verified, premium: member.premium, emojiStatus: member.emojiStatus, emojiStatusColor: member.emojiStatusColor, botVerification: member.botVerification) {
+                                if member.tag != "" {
+                                    MemberTag(text: member.tag, administrator: member.isAdministrator, owner: member.isOwner)
+                                }
+                            }
+                        }.onTap { emit("open", member.key) }.onMenu { emit("menu", member.key, rootX, rootY) }
+                    }
+                }.padding(top: section == .Administrators && (hasEventLog || canAdd) ? 32 : 4)
+                if footer != "" {
+                    Text(footer).font(.caption).color(.secondary).fillWidth().padding(top: 8)
+                }
+            }
+            if canSign {
+                Section(footer: showMessageSender ? "ChannelSignProfilesInfo" : "ChannelSignMessagesInfo") {
+                    SettingsCheckBox(title: l10n("ChannelSignMessages"), isOn: $signMessages)
+                    SettingsCheckBox(title: l10n("ChannelSignMessagesWithProfile"), isOn: $showMessageSender)
+                }
+            }
+        }
+    }.loadMore(id: "members", hasMore: hasMore, loading: loading, token: count(members))
+}

@@ -60,6 +60,15 @@ namespace Telegram.Views
         {
             var peer = default(LoomPeer);
 
+            item = item switch
+            {
+                ChatMember member => member.MemberId,
+                CommunityBannedMember member => member.MemberId,
+                CommunityAdministrator administrator => new MessageSenderUser(administrator.UserId),
+                CommunityChat communityChat => new MessageSenderChat(communityChat.ChatId),
+                _ => item
+            };
+
             if (item is Chat chat)
             {
                 peer.Find(chat);
