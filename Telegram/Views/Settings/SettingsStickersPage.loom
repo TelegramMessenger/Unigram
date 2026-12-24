@@ -1,0 +1,80 @@
+title "StickersName"
+meta structuralAnimation = 0.167
+
+type StickerSet { id: int, title: string, stickers: string }
+
+state kind = "installed"
+state info = ""
+state reorders = false
+state sets: [StickerSet] = []
+state hasMore = false
+state loading = false
+state featured = 0
+state archived = 0
+state suggestStickers = 0
+state largeEmoji = true
+state dynamicPackOrder = true
+state emojiStyle = 0
+state emojiStyleIcon = ""
+state suggestCustomEmoji = true
+
+on loadMore(id) { emit("loadSets") }
+
+ScrollView {
+    VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            if kind == "installed" {
+                VStack(spacing: 16) {
+                    Section(footer: "StickersBotInfo") {
+                        SettingsButton(title: l10n("FeaturedStickers"), icon: "Trending", badge: featured != 0 ? "\(featured)" : "").onTap { emit("openFeatured") }
+                        if archived != 0 {
+                            SettingsButton(title: l10n("ArchivedStickers"), icon: "Archive", badge: "\(archived)").onTap { emit("openArchived") }
+                        }
+                        SettingsButton(title: l10n("Emoji"), icon: "Emoji").onTap { emit("openEmoji") }
+                    }
+                    Section(footer: "DynamicPackOrderInfo") {
+                        SettingsComboBox(title: l10n("SuggestStickers"), titles: [l10n("SuggestStickersAll"), l10n("SuggestStickersInstalled"), l10n("SuggestStickersNone")], chosen: $suggestStickers)
+                        SettingsCheckBox(title: l10n("LargeEmoji"), isOn: $largeEmoji)
+                        SettingsCheckBox(title: l10n("DynamicPackOrder"), isOn: $dynamicPackOrder)
+                    }
+                }.fillWidth().padding(bottom: 34)
+            }
+            if kind == "masks" && archived != 0 {
+                Section {
+                    SettingsButton(title: l10n("ArchivedMasks"), icon: "Archive", badge: "\(archived)").onTap { emit("openArchived") }
+                }
+            }
+            if kind == "emoji" {
+                VStack(spacing: 0) {
+                    Section(footer: "SuggestAnimatedEmojiInfo") {
+                        if archived != 0 {
+                            SettingsButton(title: l10n("ArchivedEmojiPacks"), icon: "Archive", badge: "\(archived)").onTap { emit("openArchived") }
+                        }
+                        SettingsRow {
+                            HStack { Text(emojiStyleIcon).fontSize(18).accessibility(role: "none") }.padding(leading: 16).frame(width: 56, alignment: .leading)
+                            SettingsText(title: l10n("EmojiSet"))
+                            Spacer()
+                            ComboBox(titles: ["Apple", "Microsoft"], binding: $emojiStyle).margin(leading: 8, top: 1, trailing: 16, bottom: 2)
+                        }
+                        SettingsCheckBox(title: l10n("SuggestAnimatedEmoji"), isOn: $suggestCustomEmoji)
+                    }
+                }.fillWidth().padding(bottom: 34)
+            }
+            if info != "" { Text(info).font(.caption).color(.secondary).fillWidth().padding(top: 16, bottom: 8) }
+            List(spacing: 4) {
+                for item in sets key item.id {
+                    SettingsRow {
+                        HStack(spacing: 0) {
+                            HStack { Media("stickerset:\(item.id)").color(.text).frame(width: 36, height: 36) }.padding(trailing: 10, v: 6)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(item.title).lineLimit(1)
+                                Text(item.stickers).font(.caption).color(.secondary).lineLimit(1)
+                            }.fillWidth()
+                            if reorders && item.id != 0 { Image("ReOrderDotsVertical16").foreground(.text).frame(width: 16, height: 16) }
+                        }.padding(h: 12).fillWidth()
+                    }.onTap { emit("open", item.id) }.onMenu { emit("menu", item.id, rootX, rootY) }.moveDisabled(!reorders || item.id == 0)
+                }.onMove { emit("move", from, to) }
+            }
+        }.padding(top: 64, bottom: 34, h: 24).maxWidth(1048)
+    }.fillWidth().loadMore(id: "sets", hasMore: hasMore, loading: loading, token: count(sets))
+}

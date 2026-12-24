@@ -27,6 +27,9 @@ namespace Telegram.Services
         // An animation in the package, by LoomPictureHost.AssetOf.
         Asset,
 
+        // A set the page has at hand, by its id.
+        StickerSet,
+
         // Not a picture: what a supergroup's chat looks like follows the supergroup, which its updates name.
         Supergroup
     }

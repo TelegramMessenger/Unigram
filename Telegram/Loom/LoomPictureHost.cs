@@ -9,6 +9,7 @@ using Loom;
 using System;
 using System.Buffers.Text;
 using System.Collections.Generic;
+using System.Globalization;
 using Telegram.Common;
 using Telegram.Controls;
 using Telegram.Native;
@@ -33,6 +34,7 @@ namespace Telegram.Views
         private readonly IClientService _clientService;
         private readonly ILoomPictures _service;
         private readonly Func<long, ProfilePictureSource> _given;
+        private readonly Func<long, StickerSetInfo> _stickerSets;
         private readonly FrameworkElement _element;
         private readonly DispatcherQueue _dispatcherQueue;
         private readonly PictureLoader _loader;
@@ -57,11 +59,12 @@ namespace Telegram.Views
         private bool _inPopup;
 
         // Without a session, only the given pictures are shown.
-        public LoomPictureHost(IClientService clientService, FrameworkElement element, Func<long, ProfilePictureSource> given)
+        public LoomPictureHost(IClientService clientService, FrameworkElement element, Func<long, ProfilePictureSource> given, Func<long, StickerSetInfo> stickerSets = null)
         {
             _clientService = clientService;
             _service = clientService?.Session.Resolve<ILoomPictures>();
             _given = given;
+            _stickerSets = stickerSets;
             _element = element;
             _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
 
@@ -113,6 +116,11 @@ namespace Telegram.Views
             {
                 owner = LoomPictureOwner.Given;
                 length = 6;
+            }
+            else if (name.StartsWith("stickerset:"u8))
+            {
+                owner = LoomPictureOwner.StickerSet;
+                length = 11;
             }
             else if (name.StartsWith("particles:"u8))
             {
@@ -348,6 +356,10 @@ namespace Telegram.Views
             {
                 _clientService.DownloadFile(file.Id, playable ? OnScreenStickerPriority : StickerPriority);
             }
+            else if (picture.StickerSetFile is { Local.CanBeDownloaded: true } stickerSetFile)
+            {
+                _clientService.DownloadFile(stickerSetFile.Id, playable ? OnScreenStickerPriority : StickerPriority);
+            }
 
             return true;
         }
@@ -498,6 +510,11 @@ namespace Telegram.Views
                 ApplyEmoji(picture, force);
                 return;
             }
+            else if (picture.Key.Owner == LoomPictureOwner.StickerSet)
+            {
+                ApplyStickerSet(picture, force);
+                return;
+            }
             else if (picture.Key.Owner == LoomPictureOwner.Particles)
             {
                 if (force)
@@ -632,6 +649,138 @@ namespace Telegram.Views
                 _loader.Clear(picture.Item);
                 _service.RequestOutline(picture.Key.Id);
             }
+        }
+
+        // The set's own thumbnail, or its first cover, in the text's color if the set is drawn in one.
+        private void ApplyStickerSet(Picture picture, bool force)
+        {
+            var stickerSet = _stickerSets?.Invoke(picture.Key.Id);
+            var thumbnail = stickerSet?.Thumbnail;
+            var cover = thumbnail == null && stickerSet?.Covers?.Count > 0 ? stickerSet.Covers[0] : null;
+
+            var file = thumbnail?.File ?? cover?.StickerValue;
+            var completed = file != null && file.Local.IsDownloadingCompleted;
+            var repaints = thumbnail != null ? stickerSet.NeedsRepainting : cover?.FullType is StickerFullTypeCustomEmoji { NeedsRepainting: true };
+            var tint = repaints ? picture.Tint : 0;
+
+            if (!force && file?.Id == picture.StickerSetFile?.Id && completed == picture.Completed && tint == picture.AppliedTint)
+            {
+                return;
+            }
+
+            picture.StickerSetFile = file;
+            picture.Completed = completed;
+            picture.AppliedTint = tint;
+
+            if (file == null)
+            {
+                UpdateManager.Unsubscribe(picture, ref picture.FileToken);
+                _loader.Clear(picture.Item);
+                return;
+            }
+
+            if (completed)
+            {
+                UpdateManager.Unsubscribe(picture, ref picture.FileToken);
+                _loader.SetSticker(picture.Item, file.Local.Path, thumbnail != null ? FormatOf(thumbnail.Format) : FormatOf(cover.Format), picture.Size, picture.Plays);
+                _loader.SetColor(picture.Item, ColorOf(tint));
+                return;
+            }
+
+            if (file.Local.CanBeDownloaded && !file.Local.IsDownloadingActive)
+            {
+                _clientService.DownloadFile(file.Id, picture.Playable ? OnScreenStickerPriority : StickerPriority);
+            }
+
+            UpdateManager.Subscribe(picture, _clientService, file, ref picture.FileToken, picture.Handler, true);
+            _loader.Clear(picture.Item);
+
+            if (cover != null)
+            {
+                RequestOutline(picture, cover);
+            }
+            else if (stickerSet.ThumbnailOutline?.Paths.Count > 0)
+            {
+                // The outline of an animated thumbnail is in the animation's own box.
+                var animated = thumbnail.Format is ThumbnailFormatTgs;
+                ShowOutline(picture, file, SvgPathOf(stickerSet.ThumbnailOutline), animated ? 512 : thumbnail.Width, animated ? 512 : thumbnail.Height);
+            }
+        }
+
+        private void RequestOutline(Picture picture, Sticker cover)
+        {
+            _clientService.Send(new GetStickerOutlineSvgPath(cover.StickerValue.Id, false, false), response =>
+            {
+                if (response is Text { TextValue.Length: > 0 } text)
+                {
+                    _dispatcherQueue.TryEnqueue(() => ShowOutline(picture, cover.StickerValue, text.TextValue, cover.Width, cover.Height));
+                }
+            });
+        }
+
+        private void ShowOutline(Picture picture, File file, string svgPath, int width, int height)
+        {
+            if (!_closed && !picture.Completed && picture.StickerSetFile?.Id == file.Id && _pictures.TryGetValue(picture.Item, out var current) && current == picture)
+            {
+                _loader.SetOutline(picture.Item, file.Id, svgPath, width, height, picture.Size);
+            }
+        }
+
+        // A path starts where its last command ends.
+        private static string SvgPathOf(Outline outline)
+        {
+            var builder = new System.Text.StringBuilder();
+
+            void Append(char command, Td.Api.Point point)
+            {
+                builder.Append(command);
+                builder.Append(point.X.ToString(CultureInfo.InvariantCulture));
+                builder.Append(' ');
+                builder.Append(point.Y.ToString(CultureInfo.InvariantCulture));
+            }
+
+            foreach (var path in outline.Paths)
+            {
+                if (path.Commands.Count == 0)
+                {
+                    continue;
+                }
+
+                Append('M', path.Commands[path.Commands.Count - 1] switch
+                {
+                    VectorPathCommandLine line => line.EndPoint,
+                    VectorPathCommandCubicBezierCurve curve => curve.EndPoint,
+                    _ => new Td.Api.Point()
+                });
+
+                foreach (var command in path.Commands)
+                {
+                    if (command is VectorPathCommandLine line)
+                    {
+                        Append('L', line.EndPoint);
+                    }
+                    else if (command is VectorPathCommandCubicBezierCurve curve)
+                    {
+                        Append('C', curve.StartControlPoint);
+                        Append(' ', curve.EndControlPoint);
+                        Append(' ', curve.EndPoint);
+                    }
+                }
+
+                builder.Append('Z');
+            }
+
+            return builder.ToString();
+        }
+
+        private static PictureFormat FormatOf(ThumbnailFormat format)
+        {
+            return format switch
+            {
+                ThumbnailFormatWebm => PictureFormat.Video,
+                ThumbnailFormatTgs => PictureFormat.Lottie,
+                _ => PictureFormat.WebP
+            };
         }
 
         private static PictureFormat FormatOf(StickerFormat format)
@@ -788,6 +937,8 @@ namespace Telegram.Views
             public long FileToken;
 
             public LoomEmoji Emoji;
+
+            public File StickerSetFile;
 
             public int Plays;
 

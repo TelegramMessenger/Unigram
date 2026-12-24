@@ -2635,9 +2635,6 @@
     <Compile Include="Views\Settings\SettingsNotificationsPreview.xaml.cs">
       <DependentUpon>SettingsNotificationsPreview.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsStickersPage.xaml.cs">
-      <DependentUpon>SettingsStickersPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsStoragePage.xaml.cs">
       <DependentUpon>SettingsStoragePage.xaml</DependentUpon>
     </Compile>
@@ -5114,10 +5111,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsStickersPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Settings\SettingsStoragePage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -5289,6 +5282,7 @@
     <LoomPage Include="Views\Chats\ChatInviteLinksPage.loom" />
     <LoomPage Include="Views\Business\BusinessHoursPage.loom" />
     <LoomPage Include="Views\Business\BusinessBotsPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsStickersPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Views\Business\LoomBusinessPage.cs" />

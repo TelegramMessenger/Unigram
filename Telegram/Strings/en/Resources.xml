@@ -9066,6 +9066,8 @@
     <string name="ClearHistoryTitleMultiple_one"></string>
     <string name="ClearHistoryTitleSingle">Unsave messages from {0}</string>
     <string name="ClearRecentEmoji">Clear recent emoji?</string>
+    <string name="ClearRecentStickersAlertMessage">Do you want to clear all your recent stickers?</string>
+    <string name="ClearRecentStickersAlertTitle">Clear recent stickers</string>
 
 
 

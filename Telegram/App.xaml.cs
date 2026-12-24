@@ -515,6 +515,10 @@ namespace Telegram
             {
                 return new BusinessBotsPage();
             }
+            else if (type == typeof(SettingsStickersPage))
+            {
+                return new SettingsStickersPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -634,7 +638,6 @@ namespace Telegram
                 AddFolderPopup => session.Resolve<AddFolderViewModel>(),
                 RemoveFolderPopup => session.Resolve<RemoveFolderViewModel>(),
                 //
-                SettingsStickersPage => session.Resolve<SettingsStickersViewModel>(),
                 //
                 SettingsThemePage => session.Resolve<SettingsThemeViewModel>(),
                 //

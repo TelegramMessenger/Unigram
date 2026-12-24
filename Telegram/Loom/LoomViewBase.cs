@@ -11,6 +11,7 @@ using Loom;
 using System;
 using Telegram.Controls;
 using Telegram.Services;
+using Telegram.Td.Api;
 using Windows.Foundation;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
@@ -18,9 +19,9 @@ using Windows.UI.Xaml.Controls.Primitives;
 namespace Telegram.Views
 {
     // A Loom page of the app's, which gets the shared components by their names: chat:<id>, user:<id>,
-    // community:<id>, asset:<path> for an animation in the package, and given:<key> for a picture the
-    // page has at hand. The page makes anything
-    // else itself, and is asked first.
+    // community:<id>, asset:<path> for an animation in the package, given:<key> for a picture the page
+    // has at hand, and stickerset:<id> for the picture of a sticker set GetStickerSet answers. The page
+    // makes anything else itself, and is asked first.
     //
     // A chat wallpaper is wallpaper:default, the account's for the theme in force, which follows the
     // account and the theme, or wallpaper:given:<key>, which GetGivenWallpaper answers for either
@@ -55,6 +56,8 @@ namespace Telegram.Views
 
         protected virtual ProfilePictureSource? GetGivenPicture(long key) => null;
 
+        protected virtual StickerSetInfo? GetStickerSet(long id) => null;
+
         // Nothing is shown while the background is null.
         protected virtual LoomWallpaper GetGivenWallpaper(long key, bool dark) => default;
 
@@ -87,6 +90,11 @@ namespace Telegram.Views
         public void RefreshGivenPicture(long key)
         {
             _pictures?.Changed(new LoomPictureKey(LoomPictureOwner.Given, key));
+        }
+
+        public void RefreshStickerSet(long id)
+        {
+            _pictures?.Changed(new LoomPictureKey(LoomPictureOwner.StickerSet, id));
         }
 
         public void RefreshGivenWallpaper(long key)
@@ -134,7 +142,7 @@ namespace Telegram.Views
 
             if (_pictures == null || _pictures.IsClosed)
             {
-                _pictures = new LoomPictureHost(ClientService, Presenter!.Element, GetGivenPicture);
+                _pictures = new LoomPictureHost(ClientService, Presenter!.Element, GetGivenPicture, GetStickerSet);
             }
 
             return _pictures.Make(item, key);
