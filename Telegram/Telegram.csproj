@@ -2194,7 +2194,7 @@
     <Compile Include="ViewModels\Delegates\ISettingsDelegate.cs" />
     <Compile Include="ViewModels\Delegates\ISignInDelegate.cs" />
     <Compile Include="ViewModels\Delegates\ISupergroupEditDelegate.cs" />
-    <Compile Include="ViewModels\DiagnosticsViewModel.cs" />
+    <Compile Include="Views\DiagnosticsPage.loom.cs" />
     <Compile Include="ViewModels\DialogScheduledViewModel.cs" />
     <Compile Include="ViewModels\Drawers\AnimationDrawerViewModel.cs" />
     <Compile Include="ViewModels\Drawers\StickerDrawerGroups.cs" />
