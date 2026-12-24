@@ -471,6 +471,10 @@ namespace Telegram
             {
                 return new SupergroupDirectMessagesPage();
             }
+            else if (type == typeof(SupergroupEditLinkedChatPage))
+            {
+                return new SupergroupEditLinkedChatPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -568,7 +572,6 @@ namespace Telegram
                 SupergroupAdministratorsPage supergroupAdministrators => session.Resolve<SupergroupAdministratorsViewModel, ISupergroupMembersDelegate>(supergroupAdministrators),
                 SupergroupBannedPage supergroupBanned => session.Resolve<SupergroupBannedViewModel, ISupergroupMembersDelegate>(supergroupBanned),
                 SupergroupEditAdministratorPopup supergroupEditAdministrator => session.Resolve<SupergroupEditAdministratorViewModel, IMemberPopupDelegate>(supergroupEditAdministrator),
-                SupergroupEditLinkedChatPage supergroupEditLinkedChat => session.Resolve<SupergroupEditLinkedChatViewModel, ISupergroupDelegate>(supergroupEditLinkedChat),
                 SupergroupEditRestrictedPopup supergroupEditRestricted => session.Resolve<SupergroupEditRestrictedViewModel, IMemberPopupDelegate>(supergroupEditRestricted),
                 SupergroupEditStickerSetPopup => session.Resolve<SupergroupEditStickerSetViewModel>(),
                 SupergroupEditTypePage supergroupEditType => session.Resolve<SupergroupEditTypeViewModel, ISupergroupEditDelegate>(supergroupEditType),

@@ -2512,9 +2512,6 @@
     <Compile Include="Views\Supergroups\SupergroupBannedPage.xaml.cs">
       <DependentUpon>SupergroupBannedPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Supergroups\SupergroupEditLinkedChatPage.xaml.cs">
-      <DependentUpon>SupergroupEditLinkedChatPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Supergroups\SupergroupEditPage.xaml.cs">
       <DependentUpon>SupergroupEditPage.xaml</DependentUpon>
     </Compile>
@@ -5234,10 +5231,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Supergroups\SupergroupEditLinkedChatPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Supergroups\SupergroupEditPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5370,6 +5363,7 @@
     <LoomPage Include="Views\Settings\SettingsBackgroundsPage.loom" />
     <LoomPage Include="Views\DiagnosticsPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupDirectMessagesPage.loom" />
+    <LoomPage Include="Views\Supergroups\SupergroupEditLinkedChatPage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />

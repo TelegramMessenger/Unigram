@@ -5,6 +5,10 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
+using Loom;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Telegram.Collections;
@@ -13,70 +17,148 @@ using Telegram.Controls;
 using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
-using Telegram.ViewModels.Delegates;
 using Telegram.Views.Create;
-using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Supergroups
+namespace Telegram.Views.Supergroups
 {
-    public partial class SupergroupEditLinkedChatViewModel : SupergroupViewModelBase, IDelegable<ISupergroupDelegate>, IHandle
+    public sealed partial class SupergroupEditLinkedChatPage : LoomHostedPage
     {
-        public ISupergroupDelegate Delegate { get; set; }
+        public SupergroupEditLinkedChatPage()
+        {
+            ShowHeader = false;
+            Title = Strings.Discussion;
+            UseStickyChrome();
+        }
 
-        public SupergroupEditLinkedChatViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+        protected override LoomView CreateView(ISession session) => session.Resolve<SupergroupEditLinkedChatView>();
+    }
+
+    [LoomPage("SupergroupEditLinkedChatPage.loom")]
+    public sealed partial class SupergroupEditLinkedChatView : LoomPageBase, IHandle, ILoomRows
+    {
+        // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
+        private const double TitleRest = 136;
+
+        private readonly RangeObservableCollection<Chat> _items = new();
+        private LoomPeers? _peers;
+
+        private Chat? _chat;
+        private Chat? _linkedChat;
+        private IReadOnlyList<LoomSpan> _info = LoomMarkdown.Spans(Strings.DiscussionChannelGroupSetHelp);
+        private bool _hasLinkedChat;
+        private bool _isChannel;
+        private bool _joinToSendMessages;
+        private bool _joinByRequest;
+        private double _scrolled;
+        private double _progress;
+
+        public SupergroupEditLinkedChatView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
-            Items = new RangeObservableCollection<Chat>();
         }
 
-        protected Chat _chat;
-        public Chat Chat
+        private RangeObservableCollection<Chat> Chats => _items;
+
+        private void Write(Chat chat, ref LinkedChatRow row)
         {
-            get => _chat;
-            set => Set(ref _chat, value);
+            var peer = LoomPeer.Of(ClientService, chat);
+            row.Id = chat.Id;
+            row.Name = peer.Name;
+            row.Fake = peer.Fake;
+            row.Scam = peer.Scam;
+            row.Verified = peer.Verified;
+            row.Premium = peer.Premium;
+            row.EmojiStatus = peer.EmojiStatus;
+            row.EmojiStatusColor = peer.EmojiStatusColor;
+            row.BotVerification = peer.BotVerification;
+
+            if (ClientService.TryGetSupergroup(chat, out Supergroup supergroup))
+            {
+                row.Subtitle = supergroup.HasActiveUsername(out string username)
+                    ? $"@{username}"
+                    : Locale.Declension(supergroup.IsChannel ? Strings.R.Subscribers : Strings.R.Members, supergroup.MemberCount);
+            }
+            else
+            {
+                row.Subtitle = string.Empty;
+            }
         }
 
-        private bool _joinToSendMessages;
-        public bool JoinToSendMessages
+        bool ILoomRows.Held(int from, out int first, out int count) => ChatsHeld(from, out first, out count);
+
+        void ILoomRows.Changed(int index) => ChatsRowChanged(index);
+
+        // Made on every open, since closing disposes it.
+        protected override void OnOpened()
+        {
+            _peers = new LoomPeers(ClientService, Aggregator, _items, this);
+        }
+
+        protected override void OnClosing()
+        {
+            _peers?.Dispose();
+            _peers = null;
+        }
+
+        private IReadOnlyList<LoomSpan> Info => _info;
+
+        private double Rest => TitleRest;
+
+        private double Span => StickyHeader.CollapseRange;
+
+        // Set by the page on every frame it moves, so the back button follows the same value as the title.
+        private double Scrolled
+        {
+            get => _scrolled;
+            set
+            {
+                _scrolled = value;
+
+                var progress = Math.Clamp((value - TitleRest) / StickyHeader.CollapseRange, 0, 1);
+                if (progress != _progress)
+                {
+                    _progress = progress;
+                    Host?.Collapse(progress);
+                }
+            }
+        }
+
+        private bool HasLinkedChat => _hasLinkedChat;
+
+        private string UnlinkTitle => _isChannel ? Strings.DiscussionUnlinkGroup : Strings.DiscussionUnlinkChannel;
+
+        private bool CanEditJoin => _isChannel && _linkedChat != null;
+
+        private string JoinFooter => _joinToSendMessages ? Strings.ChannelSettingsJoinRequestInfo : Strings.ChannelSettingsJoinToSendInfo;
+
+        private bool JoinToSendMessages
         {
             get => _joinToSendMessages;
-            set => Set(ref _joinToSendMessages, value);
+            set => SetJoinToSendMessages(value);
         }
 
-        private bool _joinByRequest;
-        public bool JoinByRequest
+        private bool JoinByRequest
         {
             get => _joinByRequest;
-            set => Set(ref _joinByRequest, value);
+            set => SetJoinByRequest(value);
         }
 
-        public RangeObservableCollection<Chat> Items { get; private set; }
-
-        protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
-            var chatId = (long)parameter;
-
-            Chat = ClientService.GetChat(chatId);
-
-            var chat = _chat;
-            if (chat == null)
+            if (parameter is long chatId && ClientService.TryGetChat(chatId, out Chat chat))
             {
-                return Task.CompletedTask;
-            }
+                _chat = chat;
 
-            Delegate?.UpdateChat(chat);
-
-            if (chat.Type is ChatTypeSupergroup super)
-            {
-                var item = ClientService.GetSupergroup(super.SupergroupId);
-                var cache = ClientService.GetSupergroupFull(super.SupergroupId);
-
-                UpdateSupergroup(chat, item, cache);
-
-                if (cache == null)
+                if (ClientService.TryGetSupergroup(chat, out Supergroup supergroup))
                 {
-                    ClientService.Send(new GetSupergroupFullInfo(super.SupergroupId));
+                    var fullInfo = ClientService.GetSupergroupFull(chat);
+                    if (fullInfo == null)
+                    {
+                        ClientService.Send(new GetSupergroupFullInfo(supergroup.Id));
+                    }
+
+                    ReadSupergroup(chat, supergroup, fullInfo);
                 }
             }
 
@@ -89,87 +171,132 @@ namespace Telegram.ViewModels.Supergroups
                 .Subscribe<UpdateSupergroupFullInfo>(Handle);
         }
 
-        public void Handle(UpdateSupergroup update)
+        private void Handle(UpdateSupergroup update)
         {
-            var chat = _chat;
-            if (chat == null)
+            if (_chat is Chat chat && chat.Type is ChatTypeSupergroup type && type.SupergroupId == update.Supergroup.Id)
             {
-                return;
+                BeginOnUIThread(() => ReadSupergroup(chat, update.Supergroup, ClientService.GetSupergroupFull(chat)));
             }
-
-            if (chat.Type is ChatTypeSupergroup super && super.SupergroupId == update.Supergroup.Id)
+            else if (_linkedChat?.Type is ChatTypeSupergroup linked && linked.SupergroupId == update.Supergroup.Id)
             {
-                ClientService.TryGetSupergroupFull(super.SupergroupId, out SupergroupFullInfo fullInfo);
-                BeginOnUIThread(() => UpdateSupergroup(chat, update.Supergroup, fullInfo));
+                BeginOnUIThread(() => ReadJoin(update.Supergroup));
             }
         }
 
-        public void Handle(UpdateSupergroupFullInfo update)
+        private void Handle(UpdateSupergroupFullInfo update)
         {
-            var chat = _chat;
-            if (chat == null)
+            if (_chat is Chat chat && chat.Type is ChatTypeSupergroup type && type.SupergroupId == update.SupergroupId)
             {
-                return;
-            }
-
-            if (chat.Type is ChatTypeSupergroup super && super.SupergroupId == update.SupergroupId)
-            {
-                BeginOnUIThread(() => UpdateSupergroup(chat, ClientService.GetSupergroup(update.SupergroupId), update.SupergroupFullInfo));
+                BeginOnUIThread(() => ReadSupergroup(chat, ClientService.GetSupergroup(update.SupergroupId), update.SupergroupFullInfo));
             }
         }
 
-        private void UpdateSupergroup(Chat chat, Supergroup group, SupergroupFullInfo fullInfo)
+        private void ReadSupergroup(Chat chat, Supergroup supergroup, SupergroupFullInfo? fullInfo)
         {
-            Delegate?.UpdateSupergroup(chat, group, fullInfo);
+            _isChannel = supergroup.IsChannel;
+            _hasLinkedChat = supergroup.HasLinkedChat;
+            _linkedChat = fullInfo != null ? ClientService.GetChat(fullInfo.LinkedChatId) : null;
 
-            if (fullInfo.LinkedChatId != 0)
+            _info = LoomMarkdown.Spans(_linkedChat != null && !_isChannel
+                ? string.Format(Strings.DiscussionGroupHelp, _linkedChat.Title)
+                : string.Format(Strings.DiscussionChannelGroupSetHelp2, (_linkedChat ?? chat).Title));
+
+            if (ClientService.TryGetSupergroup(_linkedChat, out Supergroup linkedSupergroup))
             {
-                var linkedChat = ClientService.GetChat(fullInfo.LinkedChatId);
-                if (linkedChat != null)
-                {
-                    if (ClientService.TryGetSupergroup(linkedChat, out Supergroup linkedSupergroup))
-                    {
-                        JoinToSendMessages = linkedSupergroup.JoinToSendMessages;
-                        JoinByRequest = linkedSupergroup.JoinByRequest;
-                    }
-
-                    Items.ReplaceWith(new[] { linkedChat });
-                }
-                else
-                {
-                    LoadSuitableChats();
-                }
+                ReadJoin(linkedSupergroup);
             }
-            else
+
+            RaisePropertyChanged(nameof(Info));
+            RaisePropertyChanged(nameof(HasLinkedChat));
+            RaisePropertyChanged(nameof(UnlinkTitle));
+            RaisePropertyChanged(nameof(CanEditJoin));
+
+            if (_linkedChat != null)
+            {
+                _items.ReplaceWith(new[] { _linkedChat });
+            }
+            else if (fullInfo != null)
             {
                 LoadSuitableChats();
             }
         }
 
+        private void ReadJoin(Supergroup linkedSupergroup)
+        {
+            _joinToSendMessages = linkedSupergroup.JoinToSendMessages;
+            _joinByRequest = linkedSupergroup.JoinByRequest;
+
+            RaisePropertyChanged(nameof(JoinToSendMessages));
+            RaisePropertyChanged(nameof(JoinByRequest));
+            RaisePropertyChanged(nameof(JoinFooter));
+        }
+
         private async void LoadSuitableChats()
         {
             var response = await ClientService.SendAsync(new GetSuitableDiscussionChats());
-            if (response is Telegram.Td.Api.Chats chats)
+            if (response is Td.Api.Chats chats && _linkedChat == null)
             {
-                var result = new List<Chat>();
-
-                foreach (var id in chats.ChatIds)
-                {
-                    var linkedChat = ClientService.GetChat(id);
-                    if (linkedChat != null)
-                    {
-                        result.Add(linkedChat);
-                    }
-                }
-
-                Items.ReplaceWith(result);
+                _items.ReplaceWith(ClientService.GetChats(chats.ChatIds));
             }
         }
 
-        public async void Link(Chat linkedChat)
+        private async void SetJoinToSendMessages(bool value)
+        {
+            if (_joinToSendMessages == value || !ClientService.TryGetSupergroup(_linkedChat, out Supergroup supergroup))
+            {
+                return;
+            }
+
+            _joinToSendMessages = value;
+            RaisePropertyChanged(nameof(JoinToSendMessages));
+            RaisePropertyChanged(nameof(JoinFooter));
+
+            var response = await ClientService.SendAsync(new ToggleSupergroupJoinToSendMessages(supergroup.Id, value));
+
+            ReadJoin(supergroup);
+
+            if (response is Error error)
+            {
+                ShowToast(error);
+            }
+        }
+
+        private async void SetJoinByRequest(bool value)
+        {
+            var linkedChat = _linkedChat;
+            if (_joinByRequest == value || linkedChat == null || !ClientService.TryGetSupergroup(linkedChat, out Supergroup supergroup))
+            {
+                return;
+            }
+
+            _joinByRequest = value;
+            RaisePropertyChanged(nameof(JoinByRequest));
+
+            var fullInfo = ClientService.GetSupergroupFull(linkedChat);
+            fullInfo ??= await ClientService.SendAsync(new GetSupergroupFullInfo(supergroup.Id)) as SupergroupFullInfo;
+
+            var response = await ClientService.SendAsync(new GetChatInviteLinks(linkedChat.Id, ClientService.Options.MyId, false, 0, string.Empty, 1));
+            if (response is ChatInviteLinks inviteLinks && fullInfo != null)
+            {
+                var message = Locale.Declension(value ? Strings.R.ApproveNewMembersEnableForLinks : Strings.R.ApproveNewMembersDisableForLinks, inviteLinks.TotalCount);
+
+                var confirm = await ShowPopupAsync(message, Strings.ApproveNewMembersApplyToLinksTitle, Strings.ApproveNewMembersApplyToLinksApply, Strings.ApproveNewMembersApplyToLinksDontApply);
+
+                response = await ClientService.SendAsync(new ToggleSupergroupJoinByRequest(supergroup.Id, value, fullInfo.GuardBotUserId, confirm == ModalPopupResult.Primary));
+            }
+
+            ReadJoin(supergroup);
+
+            if (response is Error error)
+            {
+                ShowToast(error);
+            }
+        }
+
+        private async void Link(long linkedChatId)
         {
             var chat = _chat;
-            if (chat == null || linkedChat == null)
+            if (chat == null || !ClientService.TryGetChat(linkedChatId, out Chat linkedChat))
             {
                 return;
             }
@@ -199,7 +326,7 @@ namespace Telegram.ViewModels.Supergroups
                     var linkedFullInfo = ClientService.GetSupergroupFull(linkedChat);
                     linkedFullInfo ??= await ClientService.SendAsync(new GetSupergroupFullInfo(linkedSupergroup.Id)) as SupergroupFullInfo;
 
-                    if (linkedSupergroup == null || linkedFullInfo == null)
+                    if (linkedFullInfo == null)
                     {
                         return;
                     }
@@ -243,11 +370,6 @@ namespace Telegram.ViewModels.Supergroups
                     linkedChat = await UpgradeAsync(linkedChat);
                 }
 
-                if (linkedChat == null)
-                {
-                    return;
-                }
-
                 if (history && linkedChat.Type is ChatTypeSupergroup super)
                 {
                     await ClientService.SendAsync(new ToggleSupergroupIsAllHistoryAvailable(super.SupergroupId, true));
@@ -262,7 +384,7 @@ namespace Telegram.ViewModels.Supergroups
             }
         }
 
-        public async void Unlink()
+        private async void Unlink()
         {
             var chat = _chat;
             if (chat == null)
@@ -300,13 +422,9 @@ namespace Telegram.ViewModels.Supergroups
                 NavigationService.GoBack();
                 NavigationService.ClearForwardStack();
             }
-            else
-            {
-
-            }
         }
 
-        public async void Create()
+        private async void CreateGroup()
         {
             var chat = _chat;
             if (chat == null)
@@ -335,6 +453,20 @@ namespace Telegram.ViewModels.Supergroups
                     }
                 }
             }
+        }
+
+        private async Task<Chat> UpgradeAsync(Chat oldChat)
+        {
+            var response = await ClientService.SendAsync(new UpgradeBasicGroupChatToSupergroupChat(oldChat.Id));
+            if (response is Chat newChat && newChat.Type is ChatTypeSupergroup supergroup)
+            {
+                NavigationService.ReplaceChatInBackStack(oldChat.Id, newChat.Id);
+                await ClientService.SendAsync(new GetSupergroupFullInfo(supergroup.SupergroupId));
+
+                return newChat;
+            }
+
+            return oldChat;
         }
     }
 }
