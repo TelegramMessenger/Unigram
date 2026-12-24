@@ -94,6 +94,8 @@ namespace Telegram.Views
             _wallpapers?.Refresh(key);
         }
 
+        protected override void OnUpdateFailed(LoomStatus status, string error) => Logger.Error(error);
+
         protected override void Release()
         {
             base.Release();
