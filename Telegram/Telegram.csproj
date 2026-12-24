@@ -1431,7 +1431,7 @@
     <Compile Include="ViewModels\Premium\PromoViewModel.cs" />
     <Compile Include="Views\Settings\SettingsAutoDeletePage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsProfileViewModel.cs" />
-    <Compile Include="ViewModels\Settings\SettingsStickersViewModel.cs" />
+    <Compile Include="Views\Settings\SettingsStickersPage.loom.cs" />
     <Compile Include="ViewModels\Settings\SettingsThemeViewModel.cs" />
     <Compile Include="ViewModels\StickersViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupReactionsViewModel.cs" />
