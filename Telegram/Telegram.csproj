@@ -870,7 +870,7 @@
     <Compile Include="ViewModels\Business\BusinessChatLinksViewModel.cs" />
     <Compile Include="ViewModels\Business\BusinessViewModel.cs" />
     <Compile Include="ViewModels\Business\BusinessGreetViewModel.cs" />
-    <Compile Include="ViewModels\Business\BusinessBotsViewModel.cs" />
+    <Compile Include="Views\Business\BusinessBotsPage.loom.cs" />
     <Compile Include="Views\Business\BusinessHoursPage.loom.cs" />
     <Compile Include="ViewModels\Business\BusinessRecipientsViewModelBase.cs" />
     <Compile Include="ViewModels\Business\BusinessAwayViewModel.cs" />
