@@ -6,6 +6,7 @@ type Part { text: string, weight: int, italic: bool }
 state info: [Part] = []
 state isEnabled = true
 state price = 0.0
+state priceMax = 10000.0
 state priceText = ""
 state priceInfo = ""
 state minPrice = ""
@@ -31,9 +32,9 @@ ScrollView(offset: $scrolled) {
                                 Spacer()
                                 Text(maxPrice).font(.caption).color(.secondary)
                             }.fillWidth()
-                            Text(priceText).contentTransition("pushNumeric")
+                            Text(priceText).contentTransition("pushNumeric").color(.accent).padding(h: 8, v: 2).cornerRadius(4).hoverColor(.cardOver).pressColor(.cardPressed).cursor(.pointingHand).onTap { emit("enterPrice") }
                         }
-                        Slider(value: $price, min: 0, max: 10000, step: 1).accessibilityLabel(l10n("PriceForEachSuggestion"))
+                        Slider(value: $price, min: 0, max: priceMax, step: 1).accessibilityLabel(l10n("PriceForEachSuggestion"))
                     }.padding(h: 12, top: 6, bottom: 6).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
                 }
             }

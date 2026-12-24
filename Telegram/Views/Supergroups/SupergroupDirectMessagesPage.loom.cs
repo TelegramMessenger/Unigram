@@ -10,6 +10,7 @@
 using Loom;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Controls;
@@ -17,6 +18,7 @@ using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
+using Telegram.Views.Popups;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
@@ -63,8 +65,6 @@ namespace Telegram.Views.Supergroups
     {
         // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
         private const double TitleRest = 136;
-
-        private const int MaxStars = 10000;
 
         private readonly IReadOnlyList<LoomSpan> _info = LoomMarkdown.Spans(Strings.PostSuggestionsInfo);
 
@@ -133,14 +133,24 @@ namespace Telegram.Views.Supergroups
 
         private string PriceText => Locale.Declension(Strings.R.StarsCount, _stars);
 
-        private string PriceInfo
+        private string PriceInfo => PriceInfoFor(_stars);
+
+        // What the channel gets of a price, after the commission.
+        private string PriceInfoFor(long stars)
         {
-            get
-            {
-                var usd = _stars / 1000d * ClientService.Options.ThousandStarToUsdRate;
-                return string.Format(Strings.PostSuggestionsPriceInfo, 85, Converters.Formatter.FormatAmount((long)usd, "USD"));
-            }
+            var permille = ClientService.Options.PaidMessageEarningsPerMille;
+            var cents = (long)(stars * (permille / 1000d) / 1000d * ClientService.Options.ThousandStarToUsdRate);
+            var percent = permille % 10 == 0
+                ? string.Format(CultureInfo.InvariantCulture, "{0}%", permille / 10)
+                : string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", permille / 10d);
+
+            return string.Format(Strings.PostSuggestionsPriceInfo, percent, Converters.Formatter.FormatAmount(cents, "USD"));
         }
+
+        // TDLib takes the same maximum here as for the fee of a private message.
+        private long MaxStars => ClientService.Options.PaidMessageStarCountMax > 0 ? ClientService.Options.PaidMessageStarCountMax : 10000;
+
+        private double PriceMax => MaxStars;
 
         private string MinPrice => 0.ToString("N0");
 
@@ -206,6 +216,37 @@ namespace Telegram.Views.Supergroups
                     NavigationService.GoBack(args);
                 }
             }
+        }
+
+        private async void EnterPrice()
+        {
+            var popup = new InputPopup(InputPopupType.Stars)
+            {
+                Title = Strings.PostSuggestions,
+                Header = Strings.PriceForEachSuggestion,
+                Footer = PriceInfoFor(_stars),
+                Value = _stars,
+                Minimum = 0,
+                Maximum = MaxStars,
+                PrimaryButtonText = Strings.OK,
+                SecondaryButtonText = Strings.Cancel
+            };
+
+            popup.ValueChanged += OnPriceTyped;
+
+            var confirm = await ShowPopupAsync(popup);
+
+            popup.ValueChanged -= OnPriceTyped;
+
+            if (confirm == ModalPopupResult.Primary)
+            {
+                Price = popup.Value;
+            }
+        }
+
+        private void OnPriceTyped(object? sender, InputPopupValueChangedEventArgs args)
+        {
+            args.Footer = PriceInfoFor(args.Value);
         }
 
         protected override void OnAction()
