@@ -1,0 +1,42 @@
+title "PostSuggestions"
+meta structuralAnimation = 0.167
+
+type Part { text: string, weight: int, italic: bool }
+
+state info: [Part] = []
+state isEnabled = true
+state price = 0.0
+state priceText = ""
+state priceInfo = ""
+state minPrice = ""
+state maxPrice = ""
+state scrolled = 0.0
+state rest = 0.0
+state span = 1.0
+state title = ["height": 38.0]
+
+ScrollView(offset: $scrolled) {
+    VStack(spacing: 0) {
+        HeroHeader(asset: "Assets/Animations/SupergroupDirectMessages.tgs", title: l10n("PostSuggestions"), scrolled: scrolled, rest: rest, span: span, geometry: $title, infoSpans: info)
+        VStack(spacing: 16) {
+            Section {
+                SettingsCheckBox(title: l10n("AllowPostSuggestions"), isOn: $isEnabled)
+            }
+            if isEnabled {
+                Section(header: "PriceForEachSuggestion", footerText: priceInfo) {
+                    VStack(spacing: 0) {
+                        ZStack {
+                            HStack {
+                                Text(minPrice).font(.caption).color(.secondary)
+                                Spacer()
+                                Text(maxPrice).font(.caption).color(.secondary)
+                            }.fillWidth()
+                            Text(priceText).contentTransition("pushNumeric")
+                        }
+                        Slider(value: $price, min: 0, max: 10000, step: 1).accessibilityLabel(l10n("PriceForEachSuggestion"))
+                    }.padding(h: 12, top: 6, bottom: 6).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+                }
+            }
+        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
+    }
+}

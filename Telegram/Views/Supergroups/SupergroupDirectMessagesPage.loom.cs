@@ -5,79 +5,190 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
-using System.Runtime.CompilerServices;
+#nullable enable
+
+using Loom;
+using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
+using Telegram.Common;
 using Telegram.Controls;
+using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Supergroups
+namespace Telegram.Views.Supergroups
 {
-    public partial class SupergroupDirectMessagesViewModel : SupergroupViewModelBase
+    public sealed partial class SupergroupDirectMessagesPage : LoomHostedPage
     {
-        public SupergroupDirectMessagesViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+        private readonly Button _done;
+
+        public SupergroupDirectMessagesPage()
+        {
+            ShowHeader = false;
+            Title = Strings.PostSuggestions;
+
+            _done = new Button
+            {
+                Content = Strings.Done,
+                Style = BootStrapper.Current.Resources["AccentButtonStyle"] as Style,
+                Visibility = Visibility.Collapsed
+            };
+
+            _done.Click += OnDoneClick;
+
+            // Not UseAction: the header's action stays where it is while the title collapses.
+            UseStickyChrome(_done);
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SupergroupDirectMessagesView>();
+
+        internal void ShowDone(bool visible)
+        {
+            _done.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void OnDoneClick(object sender, RoutedEventArgs e)
+        {
+            (DataContext as ILoomHosted)?.OnAction();
+        }
+    }
+
+    [LoomPage("SupergroupDirectMessagesPage.loom")]
+    public sealed partial class SupergroupDirectMessagesView : LoomPageBase
+    {
+        // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
+        private const double TitleRest = 136;
+
+        private const int MaxStars = 10000;
+
+        private readonly IReadOnlyList<LoomSpan> _info = LoomMarkdown.Spans(Strings.PostSuggestionsInfo);
+
+        private Chat? _chat;
+        private SetChatDirectMessagesGroup? _cached;
+        private bool _isEnabled = true;
+        private int _stars;
+        private bool _completed;
+        private double _scrolled;
+        private double _progress;
+
+        public SupergroupDirectMessagesView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
         }
 
-        private Chat _chat;
-        public Chat Chat
+        private IReadOnlyList<LoomSpan> Info => _info;
+
+        private double Rest => TitleRest;
+
+        private double Span => StickyHeader.CollapseRange;
+
+        // Set by the page on every frame it moves, so the back button follows the same value as the title.
+        private double Scrolled
         {
-            get => _chat;
-            set => Set(ref _chat, value);
+            get => _scrolled;
+            set
+            {
+                _scrolled = value;
+
+                var progress = Math.Clamp((value - TitleRest) / StickyHeader.CollapseRange, 0, 1);
+                if (progress != _progress)
+                {
+                    _progress = progress;
+                    Host?.Collapse(progress);
+                }
+            }
         }
 
-        private bool _isEnabled = true;
-        public bool IsEnabled
+        private bool IsEnabled
         {
             get => _isEnabled;
-            set => Invalidate(ref _isEnabled, value);
+            set
+            {
+                if (Set(ref _isEnabled, value))
+                {
+                    ShowDone();
+                }
+            }
         }
 
-        private int _paidMessageStarCount = 0;
-        public int PaidMessageStarCount
+        private double Price
         {
-            get => _paidMessageStarCount;
-            set => Invalidate(ref _paidMessageStarCount, value);
+            get => _stars;
+            set
+            {
+                var stars = (int)Math.Round(value);
+                if (_stars != stars)
+                {
+                    _stars = stars;
+                    RaisePrice();
+                    ShowDone();
+                }
+            }
         }
 
-        protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        private string PriceText => Locale.Declension(Strings.R.StarsCount, _stars);
+
+        private string PriceInfo
         {
-            var chatId = (long)parameter;
+            get
+            {
+                var usd = _stars / 1000d * ClientService.Options.ThousandStarToUsdRate;
+                return string.Format(Strings.PostSuggestionsPriceInfo, 85, Converters.Formatter.FormatAmount((long)usd, "USD"));
+            }
+        }
 
-            Chat = ClientService.GetChat(chatId);
+        private string MinPrice => 0.ToString("N0");
 
-            var chat = _chat;
-            if (chat == null)
+        private string MaxPrice => MaxStars.ToString("N0");
+
+        private void RaisePrice()
+        {
+            RaisePropertyChanged(nameof(Price));
+            RaisePropertyChanged(nameof(PriceText));
+            RaisePropertyChanged(nameof(PriceInfo));
+        }
+
+        protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
+        {
+            if (parameter is not long chatId || !ClientService.TryGetChat(chatId, out Chat chat))
             {
                 return Task.CompletedTask;
             }
 
-            if (ClientService.TryGetSupergroup(chat, out Supergroup supergroup) && ClientService.TryGetSupergroupFull(chat, out SupergroupFullInfo fullInfo))
+            _chat = chat;
+
+            if (ClientService.TryGetSupergroupFull(chat, out SupergroupFullInfo fullInfo) && ClientService.TryGetChat(fullInfo.DirectMessagesChatId, out Chat directMessagesChat))
             {
-                if (ClientService.TryGetChat(fullInfo.DirectMessagesChatId, out Chat directMessagesChat))
-                {
-                    _cached = new SetChatDirectMessagesGroup(chat.Id, true, ClientService.PaidMessageStarCount(directMessagesChat));
-                }
-                else
-                {
-                    _cached = new SetChatDirectMessagesGroup(chat.Id, false, ClientService.Options.DirectChannelMessageStarCountDefault);
-                }
+                _cached = new SetChatDirectMessagesGroup(chat.Id, true, ClientService.PaidMessageStarCount(directMessagesChat));
             }
             else
             {
                 _cached = new SetChatDirectMessagesGroup(chat.Id, false, ClientService.Options.DirectChannelMessageStarCountDefault);
             }
 
-            IsEnabled = _cached.IsEnabled;
-            PaidMessageStarCount = (int)_cached.PaidMessageStarCount;
+            _isEnabled = _cached.IsEnabled;
+            _stars = (int)_cached.PaidMessageStarCount;
+
+            RaisePropertyChanged(nameof(IsEnabled));
+            RaisePrice();
+            ShowDone();
 
             return Task.CompletedTask;
         }
 
+        private bool HasChanged => _cached != null && !_cached.AreTheSame(GetSettings(_cached.ChatId));
+
+        private void ShowDone()
+        {
+            (Host as SupergroupDirectMessagesPage)?.ShowDone(HasChanged);
+        }
+
+        // Asks to apply or discard unsaved changes, and cancels the navigation meanwhile.
         public override async void NavigatingFrom(NavigatingEventArgs args)
         {
             if (!_completed && HasChanged)
@@ -87,7 +198,7 @@ namespace Telegram.ViewModels.Supergroups
                 var confirm = await ShowPopupAsync(Strings.MessageSuggestionsUnsavedChanges, Strings.UnsavedChanges, Strings.ChatThemeSaveDialogApply, Strings.ChatThemeSaveDialogDiscard);
                 if (confirm == ModalPopupResult.Primary)
                 {
-                    ContinueImpl(args);
+                    Continue(args);
                 }
                 else if (confirm == ModalPopupResult.Secondary)
                 {
@@ -97,51 +208,35 @@ namespace Telegram.ViewModels.Supergroups
             }
         }
 
-        protected bool _completed;
-        public bool HasChanged => !_cached.AreTheSame(GetSettings());
-
-        protected bool Invalidate<T>(ref T storage, T value, [CallerMemberName] string propertyName = null)
+        protected override void OnAction()
         {
-            if (Set(ref storage, value, propertyName))
-            {
-                RaisePropertyChanged(nameof(HasChanged));
-                return true;
-            }
-
-            return false;
+            Continue(null);
         }
 
-        public void Continue()
+        private async void Continue(NavigatingEventArgs? args)
         {
-            ContinueImpl(null);
-        }
-
-        private async void ContinueImpl(NavigatingEventArgs args)
-        {
-            var settings = GetSettings();
-            if (settings.AreTheSame(_cached))
+            if (_chat == null)
             {
-                _completed = true;
-                NavigationService.GoBack(args);
                 return;
             }
 
-            var response = await ClientService.SendAsync(settings);
-            if (response is Ok)
+            if (HasChanged)
             {
-                _completed = true;
-                NavigationService.GoBack(args);
+                var response = await ClientService.SendAsync(GetSettings(_chat.Id));
+                if (response is Error error)
+                {
+                    ShowToast(error);
+                    return;
+                }
             }
-            else if (response is Error error)
-            {
-                ShowToast(error);
-            }
+
+            _completed = true;
+            NavigationService.GoBack(args);
         }
 
-        private SetChatDirectMessagesGroup _cached;
-        private SetChatDirectMessagesGroup GetSettings()
+        private SetChatDirectMessagesGroup GetSettings(long chatId)
         {
-            return new SetChatDirectMessagesGroup(Chat.Id, IsEnabled, PaidMessageStarCount);
+            return new SetChatDirectMessagesGroup(chatId, _isEnabled, _stars);
         }
     }
 }

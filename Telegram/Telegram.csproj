@@ -1993,9 +1993,6 @@
     <Compile Include="Views\News\Popups\NewsSettingsPopup.xaml.cs">
       <DependentUpon>NewsSettingsPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Supergroups\SupergroupDirectMessagesPage.xaml.cs">
-      <DependentUpon>SupergroupDirectMessagesPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Supergroups\SupergroupTopicsPage.xaml.cs">
       <DependentUpon>SupergroupTopicsPage.xaml</DependentUpon>
     </Compile>
@@ -4725,10 +4722,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Supergroups\SupergroupDirectMessagesPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Supergroups\SupergroupTopicsPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5376,6 +5369,7 @@
     <LoomPage Include="Views\Settings\SettingsProxyPage.loom" />
     <LoomPage Include="Views\Settings\SettingsBackgroundsPage.loom" />
     <LoomPage Include="Views\DiagnosticsPage.loom" />
+    <LoomPage Include="Views\Supergroups\SupergroupDirectMessagesPage.loom" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
     <Compile Include="Loom\LoomHostedPage.cs" />

@@ -467,6 +467,10 @@ namespace Telegram
             {
                 return new DiagnosticsPage();
             }
+            else if (type == typeof(SupergroupDirectMessagesPage))
+            {
+                return new SupergroupDirectMessagesPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -572,7 +576,6 @@ namespace Telegram
                 SupergroupMembersPage supergroupMembers => session.Resolve<SupergroupMembersViewModel, ISupergroupMembersDelegate>(supergroupMembers),
                 SupergroupPermissionsPage supergroupPermissions => session.Resolve<SupergroupPermissionsViewModel, ISupergroupMembersDelegate>(supergroupPermissions),
                 SupergroupTopicsPage => session.Resolve<SupergroupTopicsViewModel>(),
-                SupergroupDirectMessagesPage => session.Resolve<SupergroupDirectMessagesViewModel>(),
                 SupergroupReactionsPopup => session.Resolve<SupergroupReactionsViewModel>(),
                 SupergroupProfileColorPage => session.Resolve<SupergroupProfileColorViewModel>(),
                 ChatBoostsPage => session.Resolve<ChatBoostsViewModel>(),
