@@ -1407,7 +1407,7 @@
     <Compile Include="ViewModels\News\NewsTranslationQuestion.cs" />
     <Compile Include="ViewModels\News\NewsTranslator.cs" />
     <Compile Include="ViewModels\Stars\BuyViewModel.cs" />
-    <Compile Include="ViewModels\Chats\ChatInviteLinksViewModel.cs" />
+    <Compile Include="Views\Chats\ChatInviteLinksPage.loom.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupProfileColorViewModel.cs" />
     <Compile Include="ViewModels\Settings\KeyedGroup.cs" />
     <Compile Include="ViewModels\Settings\SettingsProfileColorViewModel.cs" />
