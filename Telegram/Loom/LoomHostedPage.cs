@@ -17,6 +17,7 @@ using Telegram.Controls.Media;
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
+using Windows.UI;
 using Windows.UI.Composition;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -316,11 +317,18 @@ namespace Telegram.Views
                     continue;
                 }
 
-                // An acrylic brush is drawn as its fallback color, as XAML draws it with transparency off: Loom has no materials yet.
-                if (brush is XamlCompositionBrushBase composition)
+                // LoomThemeColor.From only knows the system's acrylic, which on UWP is not the one the app uses.
+                if (brush is Microsoft.UI.Xaml.Media.AcrylicBrush acrylic)
                 {
-                    var color = composition.FallbackColor;
-                    colors.Add((name, ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B));
+                    var material = PowerSavingPolicy.AreMaterialsEnabled && !acrylic.AlwaysUseFallback
+                        ? new LoomMaterial(ToArgb(acrylic.TintColor), acrylic.TintOpacity, acrylic.TintLuminosityOpacity)
+                        : null;
+
+                    colors.Add(new LoomThemeColor(name, ToArgb(acrylic.FallbackColor), material: material));
+                }
+                else if (brush is XamlCompositionBrushBase composition)
+                {
+                    colors.Add((name, ToArgb(composition.FallbackColor)));
                 }
                 else
                 {
@@ -329,6 +337,11 @@ namespace Telegram.Views
             }
 
             return colors.ToArray();
+        }
+
+        private static uint ToArgb(Color color)
+        {
+            return ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
         }
 
         // XAML names a font in a file by its path, and the page by its name alone. Without a font of

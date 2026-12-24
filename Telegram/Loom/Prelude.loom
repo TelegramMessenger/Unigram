@@ -52,7 +52,7 @@ component SettingsButton(title, icon = "", description = "", count = "", badge =
                 }
                 if !isEmpty(badgeSpans) { Text(spans: badgeSpans).color(.secondary).lineLimit(1).revealsSpoilers(false).padding(leading: 8, top: 1, trailing: chevron ? 12 : 16, bottom: 2) }
             }
-            if chevron { Image(chevronIcon).foreground(enabled ? .text : .disabled).padding(trailing: 16) }
+            if chevron { Image(chevronIcon).foreground(enabled ? .text : .disabled).padding(trailing: 16).flipsForRightToLeft() }
         }.fillWidth()
     }
 }
@@ -100,7 +100,7 @@ component SettingsCheckBoxItem(title, selected, description = "", enabled = true
         }
         SettingsText(title: title, description: description, enabled: enabled)
         Spacer()
-        if chevron { Image("ChevronRight16").foreground(enabled ? .text : .disabled).padding(trailing: 16) }
+        if chevron { Image("ChevronRight16").foreground(enabled ? .text : .disabled).padding(trailing: 16).flipsForRightToLeft() }
     }
 }
 
@@ -113,7 +113,7 @@ component SettingsRadioButton(title, selected, description = "", enabled = true,
         }
         SettingsText(title: title, description: description, enabled: enabled)
         Spacer()
-        if chevron { Image("ChevronRight16").foreground(enabled ? .text : .disabled).padding(trailing: 16) }
+        if chevron { Image("ChevronRight16").foreground(enabled ? .text : .disabled).padding(trailing: 16).flipsForRightToLeft() }
     }
 }
 
