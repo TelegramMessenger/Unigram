@@ -1416,7 +1416,7 @@
     <Compile Include="ViewModels\Stories\StoryListViewModel.cs" />
     <Compile Include="ViewModels\Stories\StoryViewModel.cs" />
     <Compile Include="ViewModels\Stories\StoryInteractionsViewModel.cs" />
-    <Compile Include="ViewModels\Supergroups\SupergroupDirectMessagesViewModel.cs" />
+    <Compile Include="Views\Supergroups\SupergroupDirectMessagesPage.loom.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupTopicsViewModel.cs" />
     <Compile Include="ViewModels\TopicListViewModel.cs" />
     <Compile Include="ViewModels\ChatListViewModel.cs" />
