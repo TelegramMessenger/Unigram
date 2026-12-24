@@ -180,6 +180,7 @@ namespace Telegram.Controls.Media
         public const string Cut = "\uE8C6";
         public const string DocumentCopy = "\uE8C8";
         public const string Copy = "\uEAC9";
+        public const string CameraSparkles = "\uE9FE";
         public const string ClipboardPaste = "\uE77F";
 
         public const string Translate = "\uE97D";

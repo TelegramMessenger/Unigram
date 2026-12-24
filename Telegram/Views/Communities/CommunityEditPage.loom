@@ -1,0 +1,82 @@
+title "CommunitySettingsTitle"
+meta structuralAnimation = 0.167
+
+type Chat { id: int, name: string, subtitle: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
+
+state communityId = 0
+state name = ""
+state canChangeInfo = false
+state hasPhoto = false
+state canBanMembers = false
+state canMembersAddChats = false
+state administrators = ""
+state banned = ""
+state requests = ""
+state canEditChatList = false
+state canAddChat = false
+state canDelete = false
+state chats: [Chat] = []
+state editing = false
+
+component CommunityAvatar(community, size) {
+    let unit = size / 216
+    ZStack(alignment: .topLeading) {
+        Path("M68.36,174.14L67.95,174.02C66.18,173.46 64.32,172.57 61.33,170.32C60.56,169.74 59.4,168.16 57.84,165.58L57.74,165.34L25.6,93.17C18.08,76.27 24.77,56.65 40.53,47.71L40.76,47.58C39.66,53.9 39.72,60.54 41.14,67.21L59.72,154.62C61.26,161.89 64.27,168.48 68.36,174.14Z")
+            .fill(.text).frame(width: 50.28 * unit, height: 126.56 * unit).offset(x: -60.92 * unit, y: 61.58 * unit).opacity(0.08).flipsForRightToLeft()
+        Path("M80.71,13.31C75.04,23.26 71.8,34.77 71.8,47.04L71.8,140.96C71.8,155.33 76.24,168.67 83.83,179.67C75.39,173.43 69.11,164.2 66.76,153.12L48.18,65.71C43.22,42.38 57.52,19.42 80.34,13.4L80.71,13.31Z")
+            .fill(.text).frame(width: 40.61 * unit, height: 166.36 * unit).offset(x: -35.78 * unit, y: 27.31 * unit).opacity(0.1552).flipsForRightToLeft()
+        ProfilePicture(community: community, size: size)
+    }.frame(width: size, height: size)
+}
+
+ScrollView {
+    SettingsPage {
+        Section {
+            HStack(spacing: 0) {
+                CommunityAvatar(community: communityId, size: 96).margin(leading: 24, trailing: 12)
+                ZStack(alignment: .bottom) {
+                    TextField(l10n("CommunitySectionCommunityName"), text: $name).limit(128).padding(top: 6, bottom: 7, leading: 11, trailing: 7).frame(height: 32).background(.surface).cornerRadius(4).border(.stroke, width: 1).disabled(!canChangeInfo).accessibilityLabel(l10n("CommunitySectionCommunityName")).onFocus { editing = focused }.id("name")
+                    Rect().fill(.accent).frame(height: 2).fillWidth().opacity(editing ? 1 : 0)
+                }.fillWidth().cornerRadius(4).clip()
+            }.padding(h: 13, v: 9).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+            if canChangeInfo {
+                SettingsButton(title: l10n(hasPhoto ? "CommunitySettingsChangePhoto" : "CommunitySettingsSetPhoto"), icon: "CameraSparkles", chevron: false).id("photo").onTap { emit("setPhoto") }
+            }
+        }
+        if canBanMembers {
+            Section(header: "CommunitySectionWhoCanAddChats", footer: canMembersAddChats ? "CommunityWhoCanAddChatsAllMembersInfo" : "CommunityWhoCanAddChatsOnlyAdminsInfo") {
+                SettingsRadioButton(title: l10n("CommunityWhoCanAddChatsAllMembers"), selected: canMembersAddChats).onTap { canMembersAddChats = true }
+                SettingsRadioButton(title: l10n("CommunityWhoCanAddChatsOnlyAdmins"), selected: !canMembersAddChats).onTap { canMembersAddChats = false }
+            }
+        }
+        Section {
+            SettingsButton(title: l10n("CommunityAdministrators"), icon: "ShieldStar", badge: administrators).onTap { emit("openAdministrators") }
+            if canBanMembers {
+                SettingsButton(title: l10n("CommunityRemovedUsers"), icon: "Block", badge: banned).onTap { emit("openBanned") }
+            }
+            if canEditChatList {
+                SettingsButton(title: l10n("CommunityPendingRequests"), icon: "PersonAdd", badge: requests).onTap { emit("openRequests") }
+            }
+            SettingsButton(title: l10n("Notifications"), icon: "Alert", chevron: false).onTap { emit("openNotifications") }
+        }
+        if canAddChat || count(chats) > 0 {
+            VStack(spacing: 4) {
+                if canAddChat {
+                    SettingsButton(title: l10n("CommunityMenuAddChat"), icon: "Add", chevron: false).onTap { emit("addChat") }
+                }
+                List(spacing: 4) {
+                    for chat in chats key chat.id {
+                        SettingsRow {
+                            ProfileCell(title: chat.name, subtitle: chat.subtitle, chat: chat.id, fake: chat.fake, scam: chat.scam, verified: chat.verified, premium: chat.premium, emojiStatus: chat.emojiStatus, emojiStatusColor: chat.emojiStatusColor, botVerification: chat.botVerification)
+                        }.onTap { emit("open", chat.id) }.onMenu { emit("menu", chat.id, rootX, rootY) }
+                    }
+                }
+            }.padding(top: 16)
+        }
+        if canDelete {
+            Section {
+                SettingsButton(title: l10n("CommunityDelete"), icon: "Delete", tint: .danger, chevron: false).onTap { emit("delete") }
+            }
+        }
+    }
+}

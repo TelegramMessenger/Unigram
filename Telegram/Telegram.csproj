@@ -1707,9 +1707,6 @@
     <Compile Include="Views\Popups\CommunityRequestsPopup.xaml.cs">
       <DependentUpon>CommunityRequestsPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Communities\CommunityEditPage.xaml.cs">
-      <DependentUpon>CommunityEditPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Popups\CommunityBanPopup.xaml.cs">
       <DependentUpon>CommunityBanPopup.xaml</DependentUpon>
     </Compile>
@@ -4324,10 +4321,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Communities\CommunityEditPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Popups\CommunityBanPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5326,6 +5319,7 @@
     <LoomPage Include="Views\Supergroups\SupergroupDirectMessagesPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupEditLinkedChatPage.loom" />
     <LoomPage Include="Views\Supergroups\MemberListPage.loom" />
+    <LoomPage Include="Views\Communities\CommunityEditPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Views\Supergroups\MemberSource.cs" />
