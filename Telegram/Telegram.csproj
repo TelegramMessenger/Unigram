@@ -2233,7 +2233,7 @@
     <Compile Include="ViewModels\Supergroups\SupergroupAdministratorsViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupBannedViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditAdministratorViewModel.cs" />
-    <Compile Include="ViewModels\Supergroups\SupergroupEditLinkedChatViewModel.cs" />
+    <Compile Include="Views\Supergroups\SupergroupEditLinkedChatPage.loom.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditRestrictedViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditStickerSetViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupEditTypeViewModel.cs" />
