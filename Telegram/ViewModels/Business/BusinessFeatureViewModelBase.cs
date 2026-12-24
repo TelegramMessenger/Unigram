@@ -51,7 +51,6 @@ namespace Telegram.ViewModels.Business
                 {
                     BusinessAwayViewModel => Strings.BusinessAwayUnsavedChanges,
                     BusinessGreetViewModel => Strings.BusinessGreetUnsavedChanges,
-                    BusinessHoursViewModel => Strings.BusinessHoursUnsavedChanges,
                     BusinessLocationViewModel => Strings.BusinessLocationUnsavedChanges,
                     BusinessIntroViewModel => Strings.BusinessIntroUnsavedChanges,
                     BusinessBotsViewModel => Strings.BusinessBotUnsavedChanges,

@@ -306,9 +306,6 @@
     <Compile Include="Controls\Calls\VerificationStateReel.xaml.cs">
       <DependentUpon>VerificationStateReel.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Controls\Cells\Business\BusinessHoursCell.xaml.cs">
-      <DependentUpon>BusinessHoursCell.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Controls\Cells\Business\BusinessChatLinkCell.xaml.cs">
       <DependentUpon>BusinessChatLinkCell.xaml</DependentUpon>
     </Compile>
@@ -1480,9 +1477,6 @@
     </Compile>
     <Compile Include="Views\Business\BusinessRepliesPage.xaml.cs">
       <DependentUpon>BusinessRepliesPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Business\BusinessHoursPage.xaml.cs">
-      <DependentUpon>BusinessHoursPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Business\BusinessLocationPage.xaml.cs">
       <DependentUpon>BusinessLocationPage.xaml</DependentUpon>
@@ -3155,10 +3149,6 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Controls\Cells\Business\BusinessHoursCell.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Controls\Cells\Business\BusinessChatLinkCell.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -4012,10 +4002,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\Business\BusinessRepliesPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Business\BusinessHoursPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -5308,8 +5294,11 @@
     <LoomPage Include="Views\Communities\CommunityEditPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupTopicsPage.loom" />
     <LoomPage Include="Views\Chats\ChatInviteLinksPage.loom" />
+    <LoomPage Include="Views\Business\BusinessHoursPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
+    <Compile Include="Views\Business\LoomBusinessPage.cs" />
+    <Compile Include="ViewModels\Business\BusinessDay.cs" />
     <Compile Include="Views\Supergroups\MemberSource.cs" />
     <Compile Include="Loom\LoomMembers.cs" />
     <Compile Include="Loom\LoomMarkdown.cs" />
