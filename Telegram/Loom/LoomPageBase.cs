@@ -98,7 +98,11 @@ namespace Telegram.Views
         // UI thread only.
         public void RaisePropertyChanged([CallerMemberName] string? propertyName = null)
         {
-            Update(propertyName);
+            // A request can be answered after the page has closed, and what an update writes then is never freed.
+            if (IsOpen)
+            {
+                Update(propertyName);
+            }
 
             var handler = PropertyChanged;
             if (handler != null)
@@ -160,7 +164,7 @@ namespace Telegram.Views
         // back would then close the page shown now.
         protected void GoBack(bool clearForward = false)
         {
-            if (Host == null || NavigationService?.Content != Host)
+            if (!IsShown)
             {
                 return;
             }
@@ -172,6 +176,17 @@ namespace Telegram.Views
                 NavigationService.ClearForwardStack();
             }
         }
+
+        // The same, replaying the navigation NavigatingFrom cancelled, if there was one.
+        protected void GoBack(NavigatingEventArgs? args)
+        {
+            if (IsShown)
+            {
+                NavigationService.GoBack(args);
+            }
+        }
+
+        private bool IsShown => Host != null && NavigationService?.Content == Host;
 
         public virtual void Subscribe()
         {
