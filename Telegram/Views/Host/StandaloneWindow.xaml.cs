@@ -100,6 +100,11 @@ namespace Telegram.Views.Host
         {
             MasterDetail.NavigationService.Navigated -= OnNavigated;
             MasterDetail.NavigationService.ShortcutInvoked -= OnShortcutInvoked;
+            MasterDetail.NavigationService.Suspend();
+
+            // After the suspend, which still reads the page: every page is released and leaves the tree.
+            MasterDetail.NavigationService.Detach();
+
             MasterDetail.Dispose();
 
             base.OnWindowClosed();
