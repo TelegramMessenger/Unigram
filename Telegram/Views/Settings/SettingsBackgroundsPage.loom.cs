@@ -134,6 +134,23 @@ namespace Telegram.Views.Settings
 
             _wallpapers.ReplaceDiff(items);
 
+            // The diff keeps the old one of two with the same id, whose colors or blur may differ.
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (ReferenceEquals(_wallpapers[i], items[i]))
+                {
+                    continue;
+                }
+
+                var same = _wallpapers[i].AreTheSame(items[i]);
+                _wallpapers[i] = items[i];
+
+                if (!same && items[i].Id != _selected)
+                {
+                    RefreshGivenWallpaper(items[i].Id);
+                }
+            }
+
             if (previous != _selected)
             {
                 Refresh(previous);
