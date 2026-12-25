@@ -8,6 +8,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Telegram.Common;
+using Telegram.Native;
 using Telegram.Td;
 using Telegram.Td.Api;
 
@@ -89,30 +91,20 @@ namespace Telegram.Views
             var text = formatted.Text;
             var previous = 0;
 
-            foreach (var entity in formatted.Entities)
+            foreach (var run in TextStyleRun.GetRuns(formatted))
             {
-                if (entity.Offset > previous)
+                if (run.Start > previous)
                 {
-                    spans.Add(new LoomSpan(text.Substring(previous, entity.Offset - previous), Regular, false));
+                    spans.Add(new LoomSpan(text.Substring(previous, run.Start - previous), Regular, false));
                 }
 
-                if (entity.Offset + entity.Length > text.Length)
-                {
-                    previous = entity.Offset + entity.Length;
-                    continue;
-                }
+                spans.Add(new LoomSpan(text.Substring(run.Start, run.Length),
+                    run.HasFlag(TextStyle.Bold) ? SemiBold : Regular,
+                    run.HasFlag(TextStyle.Italic),
+                    run.HasFlag(TextStyle.Spoiler),
+                    (run.Type as TextEntityTypeTextUrl)?.Url));
 
-                var substring = text.Substring(entity.Offset, entity.Length);
-                spans.Add(entity.Type switch
-                {
-                    TextEntityTypeBold => new LoomSpan(substring, SemiBold, false),
-                    TextEntityTypeItalic => new LoomSpan(substring, Regular, true),
-                    TextEntityTypeSpoiler => new LoomSpan(substring, Regular, false, true),
-                    TextEntityTypeTextUrl url => new LoomSpan(substring, Regular, false, Link: url.Url),
-                    _ => new LoomSpan(substring, Regular, false)
-                });
-
-                previous = entity.Offset + entity.Length;
+                previous = run.End;
             }
 
             if (text.Length > previous)
