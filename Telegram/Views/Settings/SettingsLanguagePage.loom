@@ -59,7 +59,7 @@ ScrollView {
                             }.padding(top: 11, bottom: 12, trailing: 12).fillWidth()
                         }.onTap { emit("change", language.id) }.onMenu { emit("menu", language.id, rootX, rootY) }
                     }
-                }.padding(top: 2)
+                }.padding(top: 2).accessibilityLabel(l10n("Language"))
             }
         }
     }

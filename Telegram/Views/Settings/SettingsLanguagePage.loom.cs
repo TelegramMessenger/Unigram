@@ -249,7 +249,7 @@ namespace Telegram.Views.Settings
             IsLoading = false;
         }
 
-        // The page can't say what type its pointer's position is. Only a pack added from a link can be deleted.
+        // Only a pack added from a link can be deleted.
         private void Menu(string id, double x, double y)
         {
             var info = LanguageOf(id);
