@@ -73,6 +73,8 @@ namespace Telegram.Views.Supergroups
         private bool _isEnabled = true;
         private int _stars;
         private bool _completed;
+        private bool _saving;
+        private NavigatingEventArgs? _leaving;
         private double _scrolled;
         private double _progress;
 
@@ -213,7 +215,7 @@ namespace Telegram.Views.Supergroups
                 else if (confirm == ModalPopupResult.Secondary)
                 {
                     _completed = true;
-                    NavigationService.GoBack(args);
+                    GoBack(args);
                 }
             }
         }
@@ -254,7 +256,30 @@ namespace Telegram.Views.Supergroups
             Continue(null);
         }
 
+        // While it saves, Done does nothing more, and leaving the page only changes where it goes once saved.
         private async void Continue(NavigatingEventArgs? args)
+        {
+            _leaving = args ?? _leaving;
+
+            if (_saving)
+            {
+                return;
+            }
+
+            _saving = true;
+
+            try
+            {
+                await SaveAsync();
+            }
+            finally
+            {
+                _saving = false;
+                _leaving = null;
+            }
+        }
+
+        private async Task SaveAsync()
         {
             if (_chat == null)
             {
@@ -272,7 +297,7 @@ namespace Telegram.Views.Supergroups
             }
 
             _completed = true;
-            NavigationService.GoBack(args);
+            GoBack(_leaving);
         }
 
         private SetChatDirectMessagesGroup GetSettings(long chatId)
