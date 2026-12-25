@@ -559,7 +559,7 @@ namespace Telegram.Views.Supergroups
 
             if (known == null)
             {
-                if (included)
+                if (included && Query.Length == 0)
                 {
                     _list.Insert(member);
                 }
