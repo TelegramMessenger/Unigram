@@ -413,6 +413,7 @@ namespace winrt::Telegram::Native::implementation
                 else
                 {
                     mask.Source(picture->brush);
+                    picture->loading = true;
 
                     {
                         std::lock_guard const guard(m_lock);
@@ -548,7 +549,7 @@ namespace winrt::Telegram::Native::implementation
 
             if (!m_thread.joinable())
             {
-                m_thread = std::thread(&PictureLoader::Run, this);
+                m_thread = std::thread(&PictureLoader::RunSafely, this);
             }
 
             SetEvent(m_signal.get());
@@ -786,6 +787,22 @@ namespace winrt::Telegram::Native::implementation
 
 #pragma region Clock
 
+    // An exception, which here means that memory has run out, would end the app if it left the thread.
+    void PictureLoader::RunSafely() noexcept
+    {
+        while (!m_closed)
+        {
+            try
+            {
+                Run();
+            }
+            catch (...)
+            {
+                // The next tick tries again.
+            }
+        }
+    }
+
     // Keeps time and nothing else: on each tick it hands the animations whose next frame is due to
     // the pool. 60 a second at most, whatever the display's rate.
     void PictureLoader::Run()
@@ -854,13 +871,14 @@ namespace winrt::Telegram::Native::implementation
                     switch (Advance(*animation, time))
                     {
                     case Step::Decode:
-                        animation->turn = Turn::Pool;
                         m_due.push_back(animation);
+                        m_decoding++;
+                        animation->turn = Turn::Pool;
                         due++;
                         break;
                     case Step::Show:
-                        animation->turn = Turn::Drawing;
                         m_decoded.push_back(animation);
+                        animation->turn = Turn::Drawing;
                         shown++;
                         break;
                     default:
@@ -868,8 +886,7 @@ namespace winrt::Telegram::Native::implementation
                     }
                 }
 
-                items = (due + c_batch - 1) / c_batch;
-                m_decoding += due;
+                items = (m_due.size() + c_batch - 1) / c_batch;
                 m_passes += due > 0 ? 1 : 0;
 
                 // While anything decodes, the last decode posts, and these are drawn in its frame.
@@ -1014,7 +1031,14 @@ namespace winrt::Telegram::Native::implementation
 
     void CALLBACK PictureLoader::OnWork(PTP_CALLBACK_INSTANCE, void* context, PTP_WORK)
     {
-        static_cast<PictureLoader*>(context)->Work();
+        try
+        {
+            static_cast<PictureLoader*>(context)->Work();
+        }
+        catch (...)
+        {
+            // Memory has run out.
+        }
     }
 
     // An item takes what it finds, a photo first, whatever it was submitted for.
@@ -1046,7 +1070,14 @@ namespace winrt::Telegram::Native::implementation
         {
             if (!picture->closed)
             {
-                Load(*picture);
+                try
+                {
+                    Load(*picture);
+                }
+                catch (...)
+                {
+                    picture->pixels = {};
+                }
             }
 
             {
@@ -1062,7 +1093,14 @@ namespace winrt::Telegram::Native::implementation
         {
             if (!batch[i]->closed)
             {
-                Decode(*batch[i]);
+                try
+                {
+                    Decode(*batch[i]);
+                }
+                catch (...)
+                {
+                    Fail(*batch[i]);
+                }
             }
         }
 
@@ -1070,13 +1108,13 @@ namespace winrt::Telegram::Native::implementation
 
         {
             std::lock_guard const guard(m_lock);
+            m_decoding -= count;
 
             for (size_t i = 0; i < count; i++)
             {
                 m_decoded.push_back(std::move(batch[i]));
             }
 
-            m_decoding -= count;
             last = m_decoding == 0 && !m_decoded.empty();
         }
 
@@ -1504,15 +1542,33 @@ namespace winrt::Telegram::Native::implementation
 
         for (auto const& [key, picture] : m_pictures)
         {
-            if (picture->kind == Kind::Text)
+            if (picture->kind == Kind::Text || picture->kind == Kind::Outline)
             {
                 m_newPictures.push_back(picture);
             }
-            else
+            else if (!picture->loading)
             {
+                picture->loading = true;
+
                 std::lock_guard const guard(m_lock);
                 m_loading.push_back(picture);
                 loads++;
+            }
+        }
+
+        {
+            std::lock_guard const guard(m_lock);
+
+            // The last frame is still in the buffer, and no other would come for a still, or for
+            // what has ended or is paused. On any other turn the pool or the drawing still has it.
+            for (auto const& [key, animation] : m_animations)
+            {
+                if (animation->turn == Turn::Clock && animation->framed && animation->frame)
+                {
+                    m_decoded.push_back(animation);
+                    animation->ready = Now();
+                    animation->turn = Turn::Drawing;
+                }
             }
         }
 
@@ -1553,6 +1609,7 @@ namespace winrt::Telegram::Native::implementation
 
         for (auto const& picture : m_drawingPictures)
         {
+            picture->loading = false;
             m_stats.Failures += (picture->closed || Draw(*picture)) ? 0 : 1;
         }
 

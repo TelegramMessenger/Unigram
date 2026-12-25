@@ -175,6 +175,8 @@ namespace winrt::Telegram::Native::implementation
             int32_t side = 0;
             int32_t users = 0;
             bool drawn = false;
+            // From when it is handed to the pool until its pixels are drawn.
+            bool loading = false;
 
             std::vector<uint8_t> pixels;
             winrt::UIComposition::CompositionDrawingSurface surface{ nullptr };
@@ -232,6 +234,7 @@ namespace winrt::Telegram::Native::implementation
 
         static void CALLBACK OnWork(PTP_CALLBACK_INSTANCE, void* context, PTP_WORK);
         void Work();
+        void RunSafely() noexcept;
         void Decode(Animation& animation);
         void DecodeLottie(Animation& animation);
         void DecodeVideo(Animation& animation);
