@@ -46,10 +46,14 @@ $WinUICommit = "276a57e627a221d22bc8fc237bcf4ecbb4314e25"
 
 $VcpkgRepository = "https://github.com/microsoft/vcpkg.git"
 
-# The Windows App SDK packages loom-rs's presenter compiles against, which its build looks up in the
-# NuGet cache at exactly this version.
-$LoomWinAppSDKVersion = "2.7.0"
-$LoomWinAppSDKPackages = @("Microsoft.WindowsAppSDK.WinUI", "Microsoft.WindowsAppSDK.Foundation", "Microsoft.WindowsAppSDK.InteractiveExperiences")
+# The packages loom-rs's presenter compiles against, which its build looks up in the NuGet cache at
+# exactly these versions.
+$LoomPackages = [ordered]@{
+  "Microsoft.WindowsAppSDK.WinUI"                  = "2.7.0"
+  "Microsoft.WindowsAppSDK.Foundation"             = "2.7.0"
+  "Microsoft.WindowsAppSDK.InteractiveExperiences" = "2.7.0"
+  "Microsoft.Web.WebView2"                         = "1.0.4129.50"
+}
 
 $Root = $PSScriptRoot
 $TdlibRoot = Join-Path $Root "Libraries\tdlib"
@@ -280,7 +284,8 @@ if (-not $vs) {
   if ($TargetList.Contains("uwp")) {
     $components["Microsoft.VisualStudio.ComponentGroup.UWP.VC"] = "C++ (v145) Universal Windows Platform tools"
   }
-  if ($ArchList.Contains("ARM64")) {
+  # Loom's package holds the presenter for both architectures whatever -Arch asks for.
+  if ($ArchList.Contains("ARM64") -or -not $SkipLoom) {
     $components["Microsoft.VisualStudio.Component.VC.Tools.ARM64"] = "MSVC ARM64 build tools"
   }
 
@@ -316,7 +321,7 @@ if (-not $SkipTdlib) {
 if (-not (Get-Command rustup -ErrorAction SilentlyContinue) -or -not (Get-Command cargo -ErrorAction SilentlyContinue)) {
   $missing.Add("Rust, through rustup (https://rustup.rs), with cargo on PATH")
 } elseif (-not $SkipLoom) {
-  # Loom's package holds the presenter for both architectures whatever -Arch asks for.
+  # Both architectures, as with the C++ tools above.
   $installed = @((Get-NativeOutput rustup @("target", "list", "--installed")) -split "\r?\n")
   foreach ($triple in @("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc")) {
     if ($installed -notcontains $triple) {
@@ -364,14 +369,14 @@ if (-not $SkipLoom) {
 
   if ((Test-ShouldBuild "Loom" $loomState) -and $PSCmdlet.ShouldProcess($LoomRoot, "Libraries\loom-rs\windows\package.ps1")) {
     $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE ".nuget\packages" }
-    $absent = @($LoomWinAppSDKPackages | Where-Object { -not (Test-Path -LiteralPath (Join-Path $packages "$($_.ToLowerInvariant())\$LoomWinAppSDKVersion")) })
+    $absent = @($LoomPackages.Keys | Where-Object { -not (Test-Path -LiteralPath (Join-Path $packages "$($_.ToLowerInvariant())\$($LoomPackages[$_])")) })
 
     # A clone that has never restored the WinUI app has none of them yet.
     if ($absent.Count -gt 0) {
       $restore = Join-Path ([System.IO.Path]::GetTempPath()) "bootstrap-loom-$PID"
       New-Item -ItemType Directory -Force $restore | Out-Null
       try {
-        $downloads = ($absent | ForEach-Object { "    <PackageDownload Include=`"$_`" Version=`"[$LoomWinAppSDKVersion]`" />" }) -join "`r`n"
+        $downloads = ($absent | ForEach-Object { "    <PackageDownload Include=`"$_`" Version=`"[$($LoomPackages[$_])]`" />" }) -join "`r`n"
         [System.IO.File]::WriteAllText((Join-Path $restore "restore.csproj"), "<Project Sdk=`"Microsoft.NET.Sdk`">`r`n  <PropertyGroup>`r`n    <TargetFramework>net10.0</TargetFramework>`r`n  </PropertyGroup>`r`n  <ItemGroup>`r`n$downloads`r`n  </ItemGroup>`r`n</Project>`r`n")
         Invoke-Native dotnet @("restore", (Join-Path $restore "restore.csproj"), "-nologo", "-v", "q")
       } finally {

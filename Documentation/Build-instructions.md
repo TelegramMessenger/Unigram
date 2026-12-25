@@ -5,6 +5,7 @@ The following tools and SDKs are mandatory for the project development:
     * .NET desktop development
     * Desktop development with C++
         * C++ Clang Compiler for Windows
+        * MSVC build tools for ARM64, on x64 PCs too: Loom is always built for both architectures
     * Universal Windows Platform deveopment
 	    * Windows 11 SDK (10.0.26100.0)
 * The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or later. The app and the
