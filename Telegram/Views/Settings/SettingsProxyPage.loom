@@ -1,6 +1,8 @@
 title "ProxySettings"
 meta structuralAnimation = 0.167
 
+import ui
+
 type Connection { id: int, name: string, status: string, tone: int, enabled: bool, selected: bool }
 
 state isDisabled = false
@@ -19,6 +21,8 @@ on key(name, modifiers) {
         emit("copySelected")
     } else if name == "forwardDelete" && selecting {
         emit("deleteSelected")
+    } else {
+        ui.pass()
     }
 }
 
