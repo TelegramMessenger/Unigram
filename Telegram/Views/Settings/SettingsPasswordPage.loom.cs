@@ -138,8 +138,11 @@ namespace Telegram.Views.Settings
             var response = await ClientService.SendAsync(new SetPassword(_password, string.Empty, string.Empty, false, string.Empty));
             if (response is PasswordState { HasPassword: false })
             {
-                NavigationService.GoBack();
-                NavigationService.ClearForwardStack();
+                GoBack(clearForward: true);
+            }
+            else if (response is Error error)
+            {
+                ShowToast(error);
             }
         }
     }
