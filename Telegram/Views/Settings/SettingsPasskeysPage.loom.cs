@@ -171,7 +171,6 @@ namespace Telegram.Views.Settings
             }
         }
 
-        // The page can't say what type its pointer's position is.
         private void Menu(string id, double x, double y)
         {
             var passkey = PasskeyOf(id);
