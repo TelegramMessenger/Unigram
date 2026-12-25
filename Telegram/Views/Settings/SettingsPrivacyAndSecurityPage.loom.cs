@@ -345,7 +345,8 @@ namespace Telegram.Views.Settings
 
         private IReadOnlyList<string> AccountTtlTitles => _accountTtlTitles;
 
-        private int _accountTtl = _accountTtlDays[2];
+        // None of the choices until TDLib answers.
+        private int _accountTtl;
         private int AccountTtl
         {
             get => Array.IndexOf(_accountTtlDays, _accountTtl);
@@ -410,8 +411,9 @@ namespace Telegram.Views.Settings
                 if (ClientService.Options.CanIgnoreSensitiveContentRestrictions)
                 {
                     ClientService.Options.IgnoreSensitiveContentRestrictions = value;
-                    RaisePropertyChanged();
                 }
+
+                RaisePropertyChanged();
             }
         }
 
