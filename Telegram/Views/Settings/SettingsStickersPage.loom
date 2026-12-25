@@ -54,7 +54,7 @@ ScrollView {
                             HStack { Text(emojiStyleIcon).fontSize(18).accessibility(role: "none") }.padding(leading: 16).frame(width: 56, alignment: .leading)
                             SettingsText(title: l10n("EmojiSet"))
                             Spacer()
-                            ComboBox(titles: ["Apple", "Microsoft"], binding: $emojiStyle).margin(leading: 8, top: 1, trailing: 16, bottom: 2)
+                            ComboBox(titles: ["Apple", "Microsoft"], binding: $emojiStyle).accessibilityLabel(l10n("EmojiSet")).margin(leading: 8, top: 1, trailing: 16, bottom: 2)
                         }
                         SettingsCheckBox(title: l10n("SuggestAnimatedEmoji"), isOn: $suggestCustomEmoji)
                     }
