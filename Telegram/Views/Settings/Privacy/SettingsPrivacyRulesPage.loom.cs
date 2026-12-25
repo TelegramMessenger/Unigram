@@ -226,6 +226,8 @@ namespace Telegram.Views.Settings.Privacy
         private ulong _forwardsItem;
 
         private bool _completed;
+        private bool _saving;
+        private NavigatingEventArgs? _leaving;
 
         public SettingsPrivacyRulesView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
@@ -1010,7 +1012,7 @@ namespace Telegram.Views.Settings.Privacy
                 else if (confirm == ModalPopupResult.Secondary)
                 {
                     _completed = true;
-                    NavigationService.GoBack(args);
+                    GoBack(args);
                 }
             }
         }
@@ -1020,14 +1022,38 @@ namespace Telegram.Views.Settings.Privacy
             Continue(null);
         }
 
+        // While it saves, Done does nothing more, and leaving the page only changes where it goes once saved.
         private async void Continue(NavigatingEventArgs? args)
         {
-            if (_setting is UserPrivacySettingAllowUnpaidMessages)
+            _leaving = args ?? _leaving;
+
+            if (_saving)
             {
-                ContinueNewChat(args);
                 return;
             }
 
+            _saving = true;
+
+            try
+            {
+                if (_setting is UserPrivacySettingAllowUnpaidMessages)
+                {
+                    await SaveNewChatAsync();
+                }
+                else
+                {
+                    await SaveAsync();
+                }
+            }
+            finally
+            {
+                _saving = false;
+                _leaving = null;
+            }
+        }
+
+        private async Task SaveAsync()
+        {
             if (_savedHideReadDate != null && _savedHideReadDate != _hideReadDate)
             {
                 ClientService.Send(new SetReadDatePrivacySettings(new ReadDatePrivacySettings(!_hideReadDate)));
@@ -1060,19 +1086,26 @@ namespace Telegram.Views.Settings.Privacy
                 }
             }
 
-            var response = await ClientService.SendAsync(new SetUserPrivacySettingRules(_setting, _rules.Write(_setting)));
-            if (response is Ok)
+            // Until TDLib has answered, the rules here are only a default, which would replace the real ones.
+            if (_cached != null)
             {
-                _completed = true;
-                NavigationService.GoBack(args);
+                var written = _rules.Write(_setting);
+                if (!_cached.AreTheSame(written))
+                {
+                    var response = await ClientService.SendAsync(new SetUserPrivacySettingRules(_setting, written));
+                    if (response is Error error)
+                    {
+                        ShowToast(error);
+                        return;
+                    }
+                }
             }
-            else if (response is Error error)
-            {
-                ShowToast(error);
-            }
+
+            _completed = true;
+            GoBack(_leaving);
         }
 
-        private async void ContinueNewChat(NavigatingEventArgs? args)
+        private async Task SaveNewChatAsync()
         {
             if (_newChat == PrivacyValue.DisallowAll && !IsPremium)
             {
@@ -1108,11 +1141,12 @@ namespace Telegram.Views.Settings.Privacy
             // Limiting who starts a chat means little while everybody can still invite you or call you.
             if (_newChat != PrivacyValue.AllowAll)
             {
-                if (await AllowsEverybodyAsync(new UserPrivacySettingAllowChatInvites()))
+                var invites = await AllowsEverybodyAsync(new UserPrivacySettingAllowChatInvites());
+                if (invites)
                 {
                     var confirm = await ShowPopupAsync(Strings.CheckPrivacyInviteText, Strings.CheckPrivacyInviteTitle, Strings.CheckPrivacyReview, Strings.Cancel);
 
-                    NavigationService.GoBack(args);
+                    GoBack(_leaving);
 
                     if (confirm == ModalPopupResult.Primary)
                     {
@@ -1122,11 +1156,12 @@ namespace Telegram.Views.Settings.Privacy
                     return;
                 }
 
-                if (await AllowsEverybodyAsync(new UserPrivacySettingAllowCalls()))
+                var calls = await AllowsEverybodyAsync(new UserPrivacySettingAllowCalls());
+                if (calls)
                 {
                     var confirm = await ShowPopupAsync(Strings.CheckPrivacyCallsText, Strings.CheckPrivacyCallsTitle, Strings.CheckPrivacyReview, Strings.Cancel);
 
-                    NavigationService.GoBack(args);
+                    GoBack(_leaving);
 
                     if (confirm == ModalPopupResult.Primary)
                     {
@@ -1137,7 +1172,7 @@ namespace Telegram.Views.Settings.Privacy
                 }
             }
 
-            NavigationService.GoBack(args);
+            GoBack(_leaving);
         }
 
         private async Task<bool> AllowsEverybodyAsync(UserPrivacySetting setting)

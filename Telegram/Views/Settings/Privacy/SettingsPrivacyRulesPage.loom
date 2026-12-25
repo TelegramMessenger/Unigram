@@ -104,7 +104,7 @@ ScrollView {
                                 }
                             }
                         }
-                        Slider(value: $pricePosition, min: 0, max: priceSteps, step: 1)
+                        Slider(value: $pricePosition, min: 0, max: priceSteps, step: 1).accessibility(l10n("PrivateMessagesPriceHeader"), value: priceText)
                     }.padding(h: 12, top: 6, bottom: 6).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
                     if !isPremium {
                         Button(action: { emit("unlockPrice") }) {
