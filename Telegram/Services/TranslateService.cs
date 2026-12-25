@@ -131,8 +131,8 @@ namespace Telegram.Services
         public bool CanTranslate(string language, bool entireChat)
         {
             var allowed = entireChat
-                ? ClientService.TranslateMessages
-                : ClientService.TranslateChats;
+                ? ClientService.TranslateChats
+                : ClientService.TranslateMessages;
 
             if (string.IsNullOrEmpty(language) || !allowed)
             {
