@@ -4,6 +4,7 @@ meta structuralAnimation = 0.167
 type Website { id: int, userId: int, name: string, app: string, place: string }
 
 state websites: [Website] = []
+state loaded = false
 
 ScrollView {
     SettingsPage {
@@ -27,6 +28,8 @@ ScrollView {
                     }
                 }
             }
+        } else if loaded {
+            Text(l10n("ClearOtherWebSessionsHelp")).font(.caption).color(.secondary).padding(top: 16)
         }
     }
 }

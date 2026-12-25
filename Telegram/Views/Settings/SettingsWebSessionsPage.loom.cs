@@ -36,6 +36,8 @@ namespace Telegram.Views.Settings
     {
         private readonly SortedObservableCollection<ConnectedWebsite> _items = new(new WebsiteComparer());
 
+        private bool _loaded;
+
         public SettingsWebSessionsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
@@ -52,10 +54,15 @@ namespace Telegram.Views.Settings
                 {
                     _items.Add(item);
                 }
+
+                _loaded = true;
+                RaisePropertyChanged(nameof(Loaded));
             }
         }
 
         private SortedObservableCollection<ConnectedWebsite> Websites => _items;
+
+        private bool Loaded => _loaded;
 
         private void Write(ConnectedWebsite website, ref WebsiteRow row)
         {
@@ -101,13 +108,16 @@ namespace Telegram.Views.Settings
                 if (response is Ok)
                 {
                     _items.Remove(website);
+
+                    if (popup.IsChecked is true)
+                    {
+                        ClientService.Send(new SetMessageSenderBlockList(new MessageSenderUser(website.BotUserId), new BlockListMain()));
+                    }
                 }
                 else if (response is Error error)
                 {
                     Logger.Error(error.Message);
                 }
-
-                ClientService.Send(new SetMessageSenderBlockList(new MessageSenderUser(website.BotUserId), new BlockListMain()));
             }
         }
 
