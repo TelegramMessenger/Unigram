@@ -143,7 +143,10 @@ namespace Telegram.Views.Settings
             _selected = value;
             RaisePropertyChanged(nameof(Selected));
 
-            ClientService.Send(new SetDefaultMessageAutoDeleteTime(new MessageAutoDeleteTime(value)));
+            if (sync)
+            {
+                ClientService.Send(new SetDefaultMessageAutoDeleteTime(new MessageAutoDeleteTime(value)));
+            }
         }
 
         private sealed record Lifetime(int Value, string Text);
