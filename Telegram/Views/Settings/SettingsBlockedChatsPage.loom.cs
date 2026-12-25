@@ -199,8 +199,17 @@ namespace Telegram.Views.Settings
                 ? new MessageSenderUser(privata.UserId)
                 : new MessageSenderChat(selected.Id);
 
-            _items.Insert(0, sender);
             ClientService.Send(new SetMessageSenderBlockList(sender, new BlockListMain()));
+
+            foreach (var item in _items)
+            {
+                if (item.AreTheSame(sender))
+                {
+                    return;
+                }
+            }
+
+            _items.Insert(0, sender);
         }
 
         private async void Unblock(MessageSender sender)
@@ -240,7 +249,6 @@ namespace Telegram.Views.Settings
             NavigationService.NavigateToSender(SenderOf(chatId, userId));
         }
 
-        // The page can't say what type its pointer's position is.
         private void Menu(long chatId, long userId, double x, double y)
         {
             var flyout = new MenuFlyout();
