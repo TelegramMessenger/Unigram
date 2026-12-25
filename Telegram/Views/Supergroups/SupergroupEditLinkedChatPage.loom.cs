@@ -373,7 +373,13 @@ namespace Telegram.Views.Supergroups
 
                 if (linkedChat.Type is ChatTypeBasicGroup)
                 {
-                    linkedChat = await UpgradeAsync(linkedChat);
+                    var upgraded = await UpgradeAsync(linkedChat);
+                    if (upgraded == null)
+                    {
+                        return;
+                    }
+
+                    linkedChat = upgraded;
                 }
 
                 if (history && linkedChat.Type is ChatTypeSupergroup super)
@@ -385,6 +391,10 @@ namespace Telegram.Views.Supergroups
                 if (response is Ok)
                 {
                     GoBack(clearForward: true);
+                }
+                else if (response is Error error)
+                {
+                    ShowToast(error);
                 }
             }
         }
@@ -422,7 +432,11 @@ namespace Telegram.Views.Supergroups
             }
 
             var response = await ClientService.SendAsync(new SetChatDiscussionGroup(supergroup.IsChannel ? chat.Id : linkedChat.Id, 0));
-            if (response is Ok && !supergroup.IsChannel)
+            if (response is Error error)
+            {
+                ShowToast(error);
+            }
+            else if (!supergroup.IsChannel)
             {
                 GoBack(clearForward: true);
             }
@@ -454,11 +468,15 @@ namespace Telegram.Views.Supergroups
                     {
                         GoBack(clearForward: true);
                     }
+                    else if (response is Error error)
+                    {
+                        ShowToast(error);
+                    }
                 }
             }
         }
 
-        private async Task<Chat> UpgradeAsync(Chat oldChat)
+        private async Task<Chat?> UpgradeAsync(Chat oldChat)
         {
             var response = await ClientService.SendAsync(new UpgradeBasicGroupChatToSupergroupChat(oldChat.Id));
             if (response is Chat newChat && newChat.Type is ChatTypeSupergroup supergroup)
@@ -468,8 +486,12 @@ namespace Telegram.Views.Supergroups
 
                 return newChat;
             }
+            else if (response is Error error)
+            {
+                ShowToast(error);
+            }
 
-            return oldChat;
+            return null;
         }
     }
 }
