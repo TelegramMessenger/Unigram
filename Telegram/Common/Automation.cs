@@ -6,8 +6,10 @@
 //
 
 using LinqToVisualTree;
+using System;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using Telegram.Controls.Messages;
 using Telegram.Converters;
 using Telegram.Services;
@@ -115,9 +117,9 @@ namespace Telegram.Common
             return summary;
         }
 
-        public static string GetSummary(MessageWithOwner message, bool details = false, bool addCaption = true)
+        public static string GetSummary(MessageWithOwner message, bool details = false, bool addCaption = true, string altText = null)
         {
-            var altText = (message.SummarizedText ?? message.TranslatedText) switch
+            altText ??= (message.SummarizedText ?? message.TranslatedText) switch
             {
                 MessageTranslateResultSummary summary => summary.Text.Text,
                 MessageTranslateResultText translated => translated.Text.Text,
@@ -128,19 +130,19 @@ namespace Telegram.Common
 
             if (message.Content.IsService() && clientService.TryGetChat(message.ChatId, out Chat chat))
             {
-                return MessageServiceText.GetText(message) + ", ";
+                return (altText ?? MessageServiceText.GetText(message)) + ", ";
             }
 
             if (message.Content is MessageAlbum album)
             {
+                var caption = string.Empty;
+                if (!string.IsNullOrEmpty(album.Caption.Text))
+                {
+                    caption = (altText ?? album.Caption.Text) + ", ";
+                }
+
                 if (album.IsMedia)
                 {
-                    var caption = string.Empty;
-                    if (!string.IsNullOrEmpty(album.Caption.Text))
-                    {
-                        caption = album.Caption.Text + ", ";
-                    }
-
                     var photos = album.Messages.Count(x => x.Content is MessagePhoto);
                     var videos = album.Messages.Count - photos;
 
@@ -163,11 +165,11 @@ namespace Telegram.Common
                 }
                 else if (album.Messages.Count > 0 && album.Messages[0].Content is MessageAudio)
                 {
-                    return Locale.Declension(Strings.R.MusicFiles, album.Messages.Count) + ", ";
+                    return Locale.Declension(Strings.R.MusicFiles, album.Messages.Count) + ", " + caption;
                 }
                 else
                 {
-                    return Locale.Declension(Strings.R.Files, album.Messages.Count) + ", ";
+                    return Locale.Declension(Strings.R.Files, album.Messages.Count) + ", " + caption;
                 }
             }
             else if (message.Content is MessagePaidAlbum paidAlbum)
@@ -175,7 +177,7 @@ namespace Telegram.Common
                 var caption = string.Empty;
                 if (!string.IsNullOrEmpty(paidAlbum.Caption.Text))
                 {
-                    caption = paidAlbum.Caption.Text + ", ";
+                    caption = (altText ?? paidAlbum.Caption.Text) + ", ";
                 }
 
                 var photos = paidAlbum.Media.Count(x => x.IsPhoto());
@@ -203,7 +205,7 @@ namespace Telegram.Common
                 var caption = string.Empty;
                 if (!string.IsNullOrEmpty(paidMedia.Caption.Text))
                 {
-                    caption = paidMedia.Caption.Text + ", ";
+                    caption = (altText ?? paidMedia.Caption.Text) + ", ";
                 }
 
                 var photos = paidMedia.Media.Count(x => x.IsPhoto());
@@ -237,7 +239,7 @@ namespace Telegram.Common
             }
             else if (message.Content is MessageRichMessage richMessage)
             {
-                return richMessage.Message.ToPlainText() + ", ";
+                return (altText ?? richMessage.Message.ToPlainText()) + ", ";
             }
             else if (message.Content is MessageDice dice)
             {
@@ -433,7 +435,7 @@ namespace Telegram.Common
             }
             else if (message.Content is MessageChecklist checklist)
             {
-                return Strings.Todo + ", " + checklist.List.Title.Text + ", ";
+                return Strings.Todo + ", " + (altText ?? checklist.List.Title.Text) + ", ";
             }
             else if (message.Content is MessageCall call)
             {
@@ -443,8 +445,81 @@ namespace Telegram.Common
             {
                 return Strings.UnsupportedAttachment + ", ";
             }
+            else if (message.Content is MessageGiveaway)
+            {
+                return Strings.BoostingGiveaway + ", ";
+            }
+            else if (message.Content is MessageGiveawayWinners)
+            {
+                return Strings.BoostingGiveawayResults + ", ";
+            }
+            else if (message.Content is MessageGroupCall groupCall)
+            {
+                return groupCall.ToOutcomeText(message.IsOutgoing) + ", ";
+            }
+            else if (message.Content is MessageStory or MessageAsyncStory)
+            {
+                return Strings.Story + ", ";
+            }
+            else if (message.Content is MessageWidget widget)
+            {
+                return Strings.AttachWidget + GetCaption(widget.Caption.Text) + ", ";
+            }
 
             return null;
+        }
+
+        /// <summary>
+        /// A summary to be read out unasked: on one line, and with the spoilers hidden.
+        /// </summary>
+        public static string GetReportSummary(MessageViewModel message, int maxLength = int.MaxValue, bool withName = true)
+        {
+            bool service = message.Content.IsService();
+            FormattedText text = message.Content switch
+            {
+                MessageChecklist checklist => checklist.List.Title,
+                _ when service => MessageServiceText.GetEntities(message, false),
+                _ when message.TranslatedText is MessageTranslateResultText translated => translated.Text.Substring(0, int.MaxValue),
+                _ when message.TranslatedText is MessageTranslateResultRichMessage translated => PageBlockHelper.GetFormattedText(translated.RichMessage),
+                _ => (message.Text ?? StyledText.Empty).Substring(0, int.MaxValue)
+            };
+
+            // Blanked out first, because a spoiler can have others inside, and comes in pieces where a
+            // line break, a link or other formatting splits it. The word goes in once for all of them.
+            char[] characters = text.Text.ToCharArray();
+            foreach (TextEntity entity in text.Entities.Where(x => x.Type is TextEntityTypeSpoiler))
+            {
+                Array.Clear(characters, entity.Offset, entity.Length);
+            }
+
+            string altText = Regex.Replace(new string(characters), "\0(\\s*\0)*", Strings.Spoiler);
+            string summary = GetSummary(message, altText: altText);
+
+            if (withName && !service)
+            {
+                IClientService clientService = message.ClientService;
+                string origin = clientService.GetTitle(message.ForwardInfo?.Origin, message.ImportInfo);
+                string name = message.SenderId.IsUser(clientService.Options.MyId)
+                    ? Strings.FromYou
+                    : clientService.GetTitle(message.SenderId);
+
+                if (!string.IsNullOrEmpty(origin))
+                {
+                    // A saved message is shown under the name of its origin alone.
+                    name = message.IsSaved ? origin : $"{name}: {Strings.AccDescrForwarding} {origin}";
+                }
+
+                summary = $"{name}: {summary}";
+            }
+
+            summary = Regex.Replace(summary ?? string.Empty, "\\s+", " ").TrimEnd(',', ' ');
+
+            if (summary.Length > maxLength)
+            {
+                return summary.Substring(0, char.IsHighSurrogate(summary[maxLength - 1]) ? maxLength - 1 : maxLength) + "…";
+            }
+
+            return summary;
         }
 
         // CallContent renders the duration into a TextBlock of its own, which a screen

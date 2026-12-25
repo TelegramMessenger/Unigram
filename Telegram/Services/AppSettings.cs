@@ -259,6 +259,13 @@ namespace Telegram.Services
             set => _local.AddOrUpdateValue(ref _swipeToReply, "SwipeToReply", value);
         }
 
+        private static bool? _reportChatEvents;
+        public static bool ReportChatEvents
+        {
+            get => _reportChatEvents ??= _local.GetValueOrDefault("ReportChatEvents", true);
+            set => _local.AddOrUpdateValue(ref _reportChatEvents, "ReportChatEvents", value);
+        }
+
         private static bool? _swipeToGoBack;
         public static bool SwipeToGoBack
         {

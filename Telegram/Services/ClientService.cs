@@ -38,6 +38,13 @@ namespace Telegram.Services
         Task<Object> SendAsync(Function function);
         Task<Object> SendPaymentAsync(long starCount, Function function);
 
+        /// <summary>
+        /// Whether a request of this client to edit or delete the message is still unanswered. TDLib
+        /// sends the updates a request causes before its answer, so this tells the user's own changes
+        /// from everybody else's, if asked as the update arrives: on the UI thread it can be too late.
+        /// </summary>
+        bool IsChangingMessage(long chatId, long messageId, bool deleting);
+
         void GetReplyTo(MessageViewModel message, Action<Object> handler);
         void GetStory(long storyPosterChatId, int storyId, Action<Object> handler);
 
@@ -1177,15 +1184,59 @@ namespace Telegram.Services
             }
         }
 
+        // What each unanswered request edits or deletes, null standing for anything in the chat.
+        private readonly ConcurrentDictionary<Function, (long ChatId, Vector<long> MessageIds, bool Deleting)> _changingMessages = new();
+
+        public bool IsChangingMessage(long chatId, long messageId, bool deleting)
+        {
+            return _changingMessages.Any(x => x.Value.ChatId == chatId
+                && x.Value.Deleting == deleting
+                && x.Value.MessageIds?.Contains(messageId) is not false);
+        }
+
         public void Send(Function function, Action<Object> handler = null)
         {
-            _client.Send(function, handler);
+            (long ChatId, Vector<long> MessageIds, bool Deleting) changing = function switch
+            {
+                DeleteMessages x => (x.ChatId, x.MessageIds, true),
+                DeleteChatMessagesBySender x => (x.ChatId, null, true),
+                DeleteChatHistory x => (x.ChatId, null, true),
+                DeleteChat x => (x.ChatId, null, true),
+                DeleteForumTopic x => (x.ChatId, null, true),
+                DeleteDirectMessagesChatTopicHistory x => (x.ChatId, null, true),
+                DeleteSavedMessagesTopicHistory => (_options.MyId, null, true),
+                EditMessageText x => (x.ChatId, new[] { x.MessageId }, false),
+                EditMessageCaption x => (x.ChatId, new[] { x.MessageId }, false),
+                EditMessageMedia x => (x.ChatId, new[] { x.MessageId }, false),
+                EditMessageChecklist x => (x.ChatId, new[] { x.MessageId }, false),
+                AddChecklistTasks x => (x.ChatId, new[] { x.MessageId }, false),
+                _ => default
+            };
+
+            if (changing.ChatId == 0)
+            {
+                _client.Send(function, handler);
+            }
+            else
+            {
+                SendChange(function, changing, handler);
+            }
+        }
+
+        private void SendChange(Function function, (long ChatId, Vector<long> MessageIds, bool Deleting) changing, Action<Object> handler)
+        {
+            _changingMessages[function] = changing;
+            _client.Send(function, result =>
+            {
+                _changingMessages.TryRemove(function, out _);
+                handler?.Invoke(result);
+            });
         }
 
         public Task<Object> SendAsync(Function function)
         {
             var tsc = new TaskCompletionSource<Object>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _client.Send(function, tsc.SetResult);
+            Send(function, tsc.SetResult);
 
             return tsc.Task;
         }

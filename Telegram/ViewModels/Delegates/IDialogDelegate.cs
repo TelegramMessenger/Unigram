@@ -12,6 +12,7 @@ using Telegram.Controls.Messages;
 using Telegram.Td.Api;
 using Telegram.ViewModels.Chats;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Automation.Peers;
 using Windows.UI.Xaml.Controls.Primitives;
 
 namespace Telegram.ViewModels.Delegates
@@ -19,6 +20,9 @@ namespace Telegram.ViewModels.Delegates
     public interface IDialogDelegate : IProfileDelegate
     {
         void UpdateChatActions(Chat chat, IDictionary<MessageSender, ChatAction> actions);
+
+        bool CanReportChatEvents { get; }
+        void ReportChatEvent(AutomationNotificationKind kind, AutomationNotificationProcessing processing, string text, string activityId);
 
         void UpdateChatTheme(Chat chat);
         void UpdateChatBackground(Chat chat);

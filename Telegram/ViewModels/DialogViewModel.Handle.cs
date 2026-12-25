@@ -175,8 +175,24 @@ namespace Telegram.ViewModels
         {
             if (update.ChatId == _chat?.Id && update.TopicId.AreTheSame(TopicId) && Type is DialogType.History or DialogType.Thread)
             {
-                BeginOnUIThread(() => Delegate?.UpdateChatActions(_chat, ClientService.GetChatActions(update.ChatId)));
+                BeginOnUIThread(UpdateChatActions);
             }
+        }
+
+        /// <summary>
+        /// Shows and reports who is typing. The view calls this too, once it is loaded and once it is
+        /// shown, as whoever was typing before that couldn't be reported yet.
+        /// </summary>
+        public void UpdateChatActions()
+        {
+            if (_chat is not Chat chat)
+            {
+                return;
+            }
+
+            IDictionary<MessageSender, ChatAction> actions = ClientService.GetChatActions(chat.Id, TopicId);
+            Delegate?.UpdateChatActions(chat, actions);
+            _chatEvents.ActionsChanged(actions);
         }
 
         public void Handle(UpdateChatBusinessBotManageBar update)
@@ -937,6 +953,8 @@ namespace Telegram.ViewModels
                         InsertMessage(message);
                     }
 
+                    _chatEvents.MessageAdded(message);
+
                     if (!update.Message.IsOutgoing)
                     {
                         PlaySound(false);
@@ -1008,9 +1026,12 @@ namespace Telegram.ViewModels
             if (IsHistoryChat(update.ChatId) && !update.FromCache)
             {
                 var table = update.MessageIds.ToHashSet();
+                bool local = ClientService.IsChangingMessage(update.ChatId, update.MessageIds[0], deleting: true);
 
                 BeginOnUIThread(() =>
                 {
+                    _chatEvents.MessagesDeleted(update, local);
+
                     List<MessageViewModel> toBeDeleted = null;
                     List<MessageViewModel> toBeUpdated = null;
 
@@ -1136,10 +1157,14 @@ namespace Telegram.ViewModels
         {
             if (IsHistoryChat(update.ChatId))
             {
+                bool local = ClientService.IsChangingMessage(update.ChatId, update.MessageId, deleting: false);
+
                 Handle(update.ChatId, update.MessageId, message =>
                 {
                     if (update.NewContent is not MessageAlbum and not MessageStory)
                     {
+                        _chatEvents.ContentChanging(message, update.NewContent, local);
+
                         message.Reset();
                         message.Content = update.NewContent;
 
@@ -1306,6 +1331,7 @@ namespace Telegram.ViewModels
 
                 Handle(update.ChatId, update.MessageId, message =>
                 {
+                    _chatEvents.ReactionsChanged(message, update.UnreadReactions);
                     message.UnreadReactions = update.UnreadReactions;
                     return true;
                 },
@@ -1342,11 +1368,35 @@ namespace Telegram.ViewModels
                 Handle(update.ChatId, update.MessageId, message =>
                 {
                     message.InteractionInfo = update.InteractionInfo;
+
+                    if (message.UnreadReactions?.Count > 0)
+                    {
+                        UpdateUnreadReactions(update.ChatId, update.MessageId);
+                    }
+
                     return true;
                 },
                 (bubble, message) => bubble.UpdateMessageInteractionInfo(message),
                 (service, message) => service.UpdateMessageInteractionInfo(message));
             }
+        }
+
+        // TDLib sends the unread reactions of a message as the first one arrives and as they are read.
+        // For any in between there is only the interaction info, which doesn't have them.
+        private void UpdateUnreadReactions(long chatId, long messageId)
+        {
+            ClientService.Send(new GetMessageLocally(chatId, messageId), result =>
+            {
+                if (result is Message current)
+                {
+                    Handle(chatId, messageId, message =>
+                    {
+                        _chatEvents.ReactionsChanged(message, current.UnreadReactions);
+                        message.UnreadReactions = current.UnreadReactions;
+                        return false;
+                    });
+                }
+            });
         }
 
         public void Handle(UpdateMessageIsPinned update)
