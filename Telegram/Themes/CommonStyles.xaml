@@ -621,6 +621,7 @@
                                    Text="{TemplateBinding Header}"
                                    Margin="12,0,0,8"
                                    Style="{StaticResource BaseTextBlockStyle}"
+                                   AutomationProperties.HeadingLevel="Level2"
                                    Visibility="{Binding Header, RelativeSource={RelativeSource Mode=TemplatedParent}, Converter={StaticResource NullToVisibilityConverter}}" />
 
                         <!--<Border x:Name="ContentPanel"
