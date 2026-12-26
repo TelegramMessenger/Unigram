@@ -6,7 +6,11 @@
 //
 
 using System;
+using System.Collections.Generic;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Automation;
+using Windows.UI.Xaml.Automation.Peers;
+using Windows.UI.Xaml.Automation.Provider;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
 
@@ -63,6 +67,9 @@ namespace Telegram.Controls
             ValueText?.Text = newValue.ToString($"D{_digits}");
 
             ValueChanged?.Invoke(this, new LoopingPickerValueChangedEventArgs(oldValue, newValue));
+
+            var peer = FrameworkElementAutomationPeer.FromElement(this);
+            peer?.RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, oldValue.ToString(), newValue.ToString());
         }
 
         protected void OnMaximumChanged(int oldMaximum, int newMaximum)
@@ -169,6 +176,11 @@ namespace Telegram.Controls
             }
         }
 
+        protected override AutomationPeer OnCreateAutomationPeer()
+        {
+            return new LoopingPickerAutomationPeer(this);
+        }
+
         public event EventHandler<LoopingPicker, LoopingPickerValueChangedEventArgs> ValueChanged;
 
         #region Value
@@ -232,5 +244,60 @@ namespace Telegram.Controls
         public int OldValue { get; }
 
         public int NewValue { get; }
+    }
+
+    /// <summary>
+    /// Makes the control read as the number it picks rather than as a button without a name.
+    /// The number is exposed as text and not as a range, which screen readers may read as a
+    /// percentage of the maximum.
+    /// </summary>
+    public partial class LoopingPickerAutomationPeer : FrameworkElementAutomationPeer, IValueProvider
+    {
+        private readonly LoopingPicker _owner;
+
+        public LoopingPickerAutomationPeer(LoopingPicker owner)
+            : base(owner)
+        {
+            _owner = owner;
+        }
+
+        protected override object GetPatternCore(PatternInterface patternInterface)
+        {
+            if (patternInterface == PatternInterface.Value)
+            {
+                return this;
+            }
+
+            return base.GetPatternCore(patternInterface);
+        }
+
+        protected override AutomationControlType GetAutomationControlTypeCore()
+        {
+            return AutomationControlType.Spinner;
+        }
+
+        protected override string GetNameCore()
+        {
+            var name = base.GetNameCore();
+            return string.IsNullOrEmpty(name) ? _owner.Header ?? string.Empty : name;
+        }
+
+        // The number and the header are already the value and the name.
+        protected override IList<AutomationPeer> GetChildrenCore()
+        {
+            return null;
+        }
+
+        public bool IsReadOnly => false;
+
+        public string Value => _owner.Value.ToString();
+
+        public void SetValue(string value)
+        {
+            if (int.TryParse(value, out int number) && number >= 0 && number <= _owner.Maximum)
+            {
+                _owner.Value = number;
+            }
+        }
     }
 }
