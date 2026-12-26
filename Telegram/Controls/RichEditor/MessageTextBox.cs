@@ -683,7 +683,7 @@ namespace Telegram.Controls.RichEditor
             _lastLeaf = e.Leaf;
             _lastLength = e.Leaf?.Length ?? 0;
 
-            if (typed && IsReplaceEmojiEnabled && !_emoticonPending && EndsWithEmoticonKey())
+            if (typed && AppSettings.IsReplaceEmojiEnabled && !_emoticonPending && EndsWithEmoticonKey())
             {
                 _emoticonPending = DispatcherQueue.GetForCurrentThread()?.TryEnqueue(ReplaceEmoticon) ?? false;
             }
@@ -1227,8 +1227,6 @@ namespace Telegram.Controls.RichEditor
 
         /// <summary>The longest text, in UTF-16 units of what is sent; 0 for no limit.</summary>
         public int MaxLength { get; set; }
-
-        public bool IsReplaceEmojiEnabled { get; set; } = true;
 
         public bool IsSubmitEnabled { get; set; } = true;
 

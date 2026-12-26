@@ -929,7 +929,6 @@ namespace Telegram.Views
             Sponsored.UpdateSponsoredMessage(ViewModel.ClientService, ViewModel.Chat, ViewModel.SponsoredMessage);
 
             _composer.IsMenuExpanded = false;
-            TextField.IsReplaceEmojiEnabled = AppSettings.IsReplaceEmojiEnabled;
 
             if (_useSystemSpellChecker != AppSettings.UseSystemSpellChecker)
             {

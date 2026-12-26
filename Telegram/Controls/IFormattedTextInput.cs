@@ -135,8 +135,6 @@ namespace Telegram.Controls
 
         bool IsReadOnly { get; set; }
 
-        bool IsReplaceEmojiEnabled { get; set; }
-
         bool IsSpellCheckEnabled { get; set; }
 
         bool IsTextPredictionEnabled { get; set; }
