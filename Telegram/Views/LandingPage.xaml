@@ -44,6 +44,7 @@
                                           AutomationProperties.Name="{CustomResource LandingTips}"
                                           ToolTipService.ToolTip="{CustomResource LandingTips}"
                                           Foreground="{ThemeResource MessageServiceForegroundBrush}"
+                                          UseLayoutRounding="False"
                                           Width="40"
                                           Height="40"
                                           CornerRadius="16"
