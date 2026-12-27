@@ -300,7 +300,15 @@ namespace Telegram.Views.Settings
                 Wear(theme);
             }
 
-            ShowThemes();
+            AfterNextFrame(ShowSelection);
+        }
+
+        private void ShowSelection()
+        {
+            if (_isShown)
+            {
+                ShowThemes();
+            }
         }
 
         private void Wear(ThemeData theme)
@@ -349,7 +357,7 @@ namespace Telegram.Views.Settings
                 theme.Select(settings);
 
                 Wear(theme);
-                ShowThemes();
+                AfterNextFrame(ShowSelection);
             }
             else if (settings.Name != ThemeData.SystemThemeId)
             {

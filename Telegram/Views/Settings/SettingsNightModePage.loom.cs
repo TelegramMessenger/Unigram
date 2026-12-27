@@ -121,7 +121,7 @@ namespace Telegram.Views.Settings
                     RaiseSchedule();
                 }
 
-                NightModeService.Current.Update();
+                AfterNextFrame(() => NightModeService.Current.Update());
             }
         }
 
@@ -146,7 +146,7 @@ namespace Telegram.Views.Settings
                     RaiseSchedule();
                 }
 
-                NightModeService.Current.Update();
+                AfterNextFrame(() => NightModeService.Current.Update());
             }
         }
 

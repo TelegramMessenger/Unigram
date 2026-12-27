@@ -11,6 +11,7 @@ using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using Telegram.Common;
 using Telegram.Controls;
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
@@ -80,6 +81,13 @@ namespace Telegram.Views
         }
 
         void ILoomHosted.OnAction() => OnAction();
+
+        // An update that brings a new theme doesn't animate, so a change that comes with one, on either side of it,
+        // is left to the frame after.
+        protected static void AfterNextFrame(Action action)
+        {
+            VisualUtilities.QueueCallbackForCompositionRendered(action);
+        }
 
         // ShowMenuUnder, with the menu's right edge at the view's.
         protected bool ShowMenuUnderRight(MenuFlyout flyout, ReadOnlySpan<byte> id)

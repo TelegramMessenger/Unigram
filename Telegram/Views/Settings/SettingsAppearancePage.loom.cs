@@ -370,6 +370,14 @@ namespace Telegram.Views.Settings
             }
         }
 
+        private void ShowSelection()
+        {
+            if (_host != null)
+            {
+                ShowSelected();
+            }
+        }
+
         private void SetTheme(int id)
         {
             if (id < 0 || id >= _themes.ChatThemes.Count)
@@ -391,7 +399,7 @@ namespace Telegram.Views.Settings
             RefreshGivenWallpaper(PreviewWallpaper);
 
             Replace(theme.ToName(), card => card with { Plays = card.Plays + 1 });
-            ShowSelected();
+            AfterNextFrame(ShowSelection);
         }
 
         private void Menu(int id, double x, double y)
@@ -456,7 +464,7 @@ namespace Telegram.Views.Settings
                     ? TelegramTheme.Dark
                     : TelegramTheme.Light;
 
-                NightModeService.Current.Update();
+                AfterNextFrame(() => NightModeService.Current.Update());
 
                 Changed();
                 RaisePropertyChanged(nameof(AutoNight));
