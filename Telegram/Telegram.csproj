@@ -342,9 +342,6 @@
     <Compile Include="Controls\Cells\Revenue\StarTransactionCell.xaml.cs">
       <DependentUpon>StarTransactionCell.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Controls\Cells\Revenue\TonTransactionCell.xaml.cs">
-      <DependentUpon>TonTransactionCell.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Controls\Cells\PlaybackItemCell.xaml.cs">
       <DependentUpon>PlaybackItemCell.xaml</DependentUpon>
     </Compile>
@@ -1924,9 +1921,6 @@
     <Compile Include="Views\Stars\GiftMarketPage.xaml.cs">
       <DependentUpon>GiftMarketPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Grams\GramsPage.xaml.cs">
-      <DependentUpon>GramsPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\News\NewsPage.xaml.cs">
       <DependentUpon>NewsPage.xaml</DependentUpon>
     </Compile>
@@ -3204,10 +3198,6 @@
     <Page Include="Controls\Cells\Revenue\StarTransactionCell.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Controls\Cells\Revenue\TonTransactionCell.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
     </Page>
     <Page Include="Controls\Cells\PlaybackItemCell.xaml">
       <Generator>MSBuild:Compile</Generator>
@@ -4529,10 +4519,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Grams\GramsPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\News\NewsPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5151,6 +5137,7 @@
     <LoomPage Include="Views\Chats\ChatAffiliatePage.loom" />
     <LoomPage Include="Views\Users\UserAffiliatePage.loom" />
     <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
+    <LoomPage Include="Views\Grams\GramsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsAppearancePage.loom" />
     <LoomPage Include="Views\Business\BusinessPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />

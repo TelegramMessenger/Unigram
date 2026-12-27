@@ -21,7 +21,6 @@ using Telegram.ViewModels.Communities;
 using Telegram.ViewModels.Create;
 using Telegram.ViewModels.Delegates;
 using Telegram.ViewModels.Folders;
-using Telegram.ViewModels.Grams;
 using Telegram.ViewModels.News;
 using Telegram.ViewModels.Payments;
 using Telegram.ViewModels.Premium;
@@ -579,6 +578,10 @@ namespace Telegram
             {
                 return new SettingsThemesPage();
             }
+            else if (type == typeof(GramsPage))
+            {
+                return new GramsPage();
+            }
             else if (type == typeof(SettingsAppearancePage))
             {
                 return new SettingsAppearancePage();
@@ -737,7 +740,6 @@ namespace Telegram
                 StarsPage => session.Resolve<StarsViewModel>(),
                 GiftMarketPage giftMarketPage => session.Resolve<GiftMarketViewModel, IGiftMarketDelegate>(giftMarketPage),
                 ResoldGiftsPopup resoldGiftsPopup => session.Resolve<GiftMarketViewModel, IGiftMarketDelegate>(resoldGiftsPopup),
-                GramsPage => session.Resolve<GramsViewModel>(),
                 BuyPopup => session.Resolve<BuyViewModel>(),
                 PayPopup => session.Resolve<PayViewModel>(),
                 StoryInteractionsPopup => session.Resolve<StoryInteractionsViewModel>(),
