@@ -1445,9 +1445,6 @@
     <Compile Include="Views\Authorization\AuthorizationRegistrationPage.xaml.cs">
       <DependentUpon>AuthorizationRegistrationPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Business\BusinessPage.xaml.cs">
-      <DependentUpon>BusinessPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Business\Popups\BusinessChatLinkPopup.xaml.cs">
       <DependentUpon>BusinessChatLinkPopup.xaml</DependentUpon>
     </Compile>
@@ -3906,10 +3903,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Business\BusinessPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Business\Popups\BusinessChatLinkPopup.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -5171,6 +5164,7 @@
     <LoomPage Include="Views\Business\BusinessIntroPage.loom" />
     <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
     <LoomPage Include="Views\Settings\SettingsAppearancePage.loom" />
+    <LoomPage Include="Views\Business\BusinessPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Views\Business\BusinessAutoReplyPage.loom.cs" />
     <Compile Include="Views\Settings\SettingsAppearancePage.loom.cs" />
