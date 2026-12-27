@@ -3475,14 +3475,9 @@ namespace Telegram.Td.Api
                 return x == y;
             }
 
-            if (x.Sticker is InputFileId xId && y.Sticker is InputFileId yId)
-            {
-                return string.Equals(x.Title, y.Title)
-                    && string.Equals(x.Message, y.Message)
-                    && xId.Id == yId.Id;
-            }
-
-            return false;
+            return string.Equals(x.Title, y.Title)
+                && string.Equals(x.Message, y.Message)
+                && (x.Sticker as InputFileId)?.Id == (y.Sticker as InputFileId)?.Id;
         }
 
         public static bool AreTheSame(this BusinessLocation x, BusinessLocation y)

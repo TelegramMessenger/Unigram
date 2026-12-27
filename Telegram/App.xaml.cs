@@ -563,6 +563,10 @@ namespace Telegram
             {
                 return new BusinessLocationPage();
             }
+            else if (type == typeof(BusinessIntroPage))
+            {
+                return new BusinessIntroPage();
+            }
             else if (type == typeof(SettingsThemesPage))
             {
                 return new SettingsThemesPage();
@@ -696,7 +700,6 @@ namespace Telegram
                 SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),
 
                 BusinessPage => session.Resolve<BusinessViewModel>(),
-                BusinessIntroPage => session.Resolve<BusinessIntroViewModel>(),
 
                 RevenuePage => session.Resolve<RevenueViewModel>(),
                 NewsPage => session.Resolve<NewsViewModel>(),

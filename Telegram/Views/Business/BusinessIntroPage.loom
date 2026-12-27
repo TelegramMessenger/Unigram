@@ -1,0 +1,60 @@
+title "BusinessIntro"
+meta structuralAnimation = 0.167
+
+import ui
+
+state heading = ""
+state headingLimit = 0
+state headingShakes = 0
+state message = ""
+state messageLimit = 0
+state messageShakes = 0
+state sticker = 0
+state stickerEmoji = ""
+state isStickerChosen = false
+state isNotDefault = false
+state editing = ""
+
+on edit { ui.focus("heading") }
+
+component Preview {
+    ZStack {
+        Media("wallpaper:default").fillWidth().fillHeight().cornerRadius(3).clip().accessibility(role: "none")
+        VStack(spacing: 0) {
+            Text(trim(heading) == "" ? l10n("NoMessages") : heading).fontWeight(.semibold).color("#ffffff").textAlign(.center).fillWidth()
+            Text(trim(message) == "" ? l10n("NoMessagesGreetingsDescription") : message).color("#ffffff").textAlign(.center).padding(bottom: 12).fillWidth()
+            Media("sticker:\(sticker)").frame(width: 140, height: 140).accessibility(role: "none")
+        }.padding(top: 8, bottom: 12, h: 12).frame(width: 216).background(.service).cornerRadius(11).margin(v: 10)
+    }.padding(1).fillWidth().cornerRadius(4).border(.cardLine, width: 1).clip()
+}
+
+component Field(hint, text, limit, name, shakes) {
+    ZStack(alignment: .bottom) {
+        TextField(hint, text: $text).lineLimit(0).limit(limit).padding(top: 12, bottom: 13, leading: 13, trailing: 7).fillWidth().background(.surface).cornerRadius(4).border(.cardLine, width: 1).accessibilityLabel(hint).onFocus { editing = focused ? name : "" }.id(name)
+        Rect().fill(.accent).frame(height: 2).fillWidth().opacity(editing == name ? 1 : 0)
+    }.fillWidth().cornerRadius(4).clip().keyframes(x: shakes == 0 ? [0, 0] : [0, -2, 2, -2, 2, 0], duration: 0.3, restart: shakes)
+}
+
+ScrollView {
+    SettingsPage {
+        Section(header: "BusinessIntroHeader", footer: "BusinessIntroInfo") {
+            Preview()
+            Field(hint: l10n("BusinessIntroTitleHint"), text: $heading, limit: headingLimit, name: "heading", shakes: headingShakes)
+            Field(hint: l10n("BusinessIntroMessageHint"), text: $message, limit: messageLimit, name: "message", shakes: messageShakes)
+            SettingsButton(title: l10n("BusinessIntroSticker"), chevron: false) {
+                slot trailing {
+                    if isStickerChosen {
+                        Media("sticker:\(sticker)").frame(width: 32, height: 32).margin(leading: 8, trailing: 16)
+                    } else {
+                        Text(l10n("BusinessIntroStickerRandom")).color(.secondary).lineLimit(1).padding(leading: 8, top: 1, trailing: 16, bottom: 2)
+                    }
+                }
+            }.onTap { emit("chooseSticker") }.accessibilityValue(isStickerChosen ? stickerEmoji : l10n("BusinessIntroStickerRandom")).id("sticker")
+        }
+        if isNotDefault {
+            Section {
+                SettingsButton(title: l10n("BusinessIntroReset"), tint: .danger, chevron: false).onTap { withAnimation(0.167) { emit("reset") } }
+            }
+        }
+    }
+}
