@@ -2423,9 +2423,6 @@
     <Compile Include="Views\Settings\Privacy\SettingsPrivacyShowForwardedPreview.xaml.cs">
       <DependentUpon>SettingsPrivacyShowForwardedPreview.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsAppearancePage.xaml.cs">
-      <DependentUpon>SettingsAppearancePage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsNetworkPage.xaml.cs">
       <DependentUpon>SettingsNetworkPage.xaml</DependentUpon>
     </Compile>
@@ -5029,10 +5026,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsAppearancePage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Settings\SettingsNetworkPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5224,8 +5217,10 @@
     <LoomPage Include="Views\Settings\SettingsShortcutsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsNightModePage.loom" />
     <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsAppearancePage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Views\Business\BusinessAutoReplyPage.loom.cs" />
+    <Compile Include="Views\Settings\SettingsAppearancePage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomProfileColors.cs" />
     <Compile Include="Loom\LoomThumbnailHost.cs" />

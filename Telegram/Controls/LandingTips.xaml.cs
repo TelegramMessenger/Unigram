@@ -151,7 +151,7 @@ namespace Telegram.Controls
 
         private void OnActualThemeChanged(FrameworkElement sender, object args)
         {
-            _appearance?.UpdateActualTheme(true);
+            _appearance?.UpdateActualTheme();
 
             SyncSelectedTheme();
             UpdateThemeOptions();

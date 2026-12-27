@@ -1,0 +1,174 @@
+title "Appearance"
+meta structuralAnimation = 0.167
+
+import scroll
+
+type ChatLook { incoming: string, outgoing: string, outgoingFill: [string], incomingText: string, outgoingText: string, incomingTime: string, outgoingTime: string, incomingEdge: string, outgoingEdge: string }
+type ChatName { color: string, line: string, stripe: string, secondStripe: string, emoji: int, model: int }
+type ChatMessage { text: string, time: string, space: string }
+
+type ChatThemeLook { id: int, name: string, plain: bool, accent: string, incoming: string, outgoing: [string], start: [double], end: [double], sticker: int, plays: int }
+type ReactionLook { media: string, size: double, name: string, background: string, foreground: string }
+
+state look: ChatLook? = nil
+state sender: ChatName? = nil
+state incoming: ChatMessage? = nil
+state outgoing: ChatMessage? = nil
+state replyTitle = ""
+state previewArea = ["width": 0, "height": 0]
+state previewBubble = ["width": 0, "height": 0]
+
+state chatThemes: [ChatThemeLook] = []
+state selectedTheme = -1
+
+state isPremiumAvailable = false
+state nameColors: [string] = []
+state profileColors: [string] = []
+
+state forceNightMode = false
+state autoNight = ""
+
+state scaling = 0
+state scalingTitles: [string] = []
+state bubbleRadius = 15.0
+state fontSize = 2.0
+state fontFamily = 0
+state fontFamilyTitles: [string] = []
+state sliders = ["width": 0, "height": 0]
+
+state swipeToShare = false
+state swipeToReply = false
+state swipeToGoBack = false
+
+state doubleClickToReply = true
+state reaction: ReactionLook? = nil
+
+state useNavigationBar = false
+state fullScreenGallery = false
+state useSystemSpellChecker = false
+state isReplaceEmojiEnabled = false
+state isAdaptiveWideEnabled = false
+state isDockedLayoutEnabled = false
+state showWindowTitleDetails = false
+state sendBy = 0
+state distanceUnit = 0
+
+on showTheme { scroll.to("themes", selectedTheme, "nearest", false) }
+
+component ChatThemeCard(theme, selected) {
+    ZStack {
+        if theme.plain {
+            VStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    Spacer()
+                    Text(l10n("ChatNoTheme")).fontWeight(.semibold).textAlign(.center).padding(h: 2)
+                    Spacer()
+                }.frame(height: 72)
+                Spacer()
+            }.fillWidth().fillHeight()
+        } else {
+            Media("wallpaper:given:\(theme.id)").fillWidth().fillHeight()
+            VStack(spacing: 0) {
+                Rect().gradient(colors: theme.outgoing, start: theme.start, end: theme.end).frame(height: 24).fillWidth().cornerRadius(12).margin(leading: 20, trailing: 8, top: 8, bottom: 4)
+                Rect().fill(theme.incoming).frame(height: 24).fillWidth().cornerRadius(12).margin(leading: 8, trailing: 20)
+                Spacer()
+            }.fillWidth().fillHeight()
+        }
+        VStack(spacing: 0) {
+            Spacer()
+            for play in theme.sticker != 0 ? [theme.plays] : [] key play {
+                Media("sticker:\(theme.sticker):1").frame(width: 30, height: 30).margin(bottom: 8).transition("none")
+            }
+        }.fillWidth().fillHeight()
+        ZStack {
+            HStack {}.fillWidth().fillHeight().cornerRadius(4).border("#ffffff|#000000", width: 4)
+            HStack {}.fillWidth().fillHeight().cornerRadius(4).border(theme.accent, width: 2)
+        }.fillWidth().fillHeight().scale(selected ? 1 : 1.05).opacity(selected ? 1 : 0).animation(duration: 0.167, curve: "easeOut")
+    }.frame(width: 87, height: 104).background(.solid).cornerRadius(4).clip().pressOpacity(1).accessibility(theme.name, role: "radioButton", value: selected)
+}
+
+// The slider is beside its title, or under it where the page is narrow.
+component SettingsSlider(title, icon, level, highest, spoken, compact) {
+    VStack(spacing: 0) {
+        HStack(spacing: 0) {
+            SettingsIcon(icon: icon)
+            Text(title).lineLimit(1)
+            Spacer()
+            if !compact { Slider(value: level, min: 0, max: highest, step: 1).accessibility(title, value: spoken).frame(width: 180).margin(leading: 12, trailing: 16) }
+        }.fillWidth().frame(height: 46)
+        if compact { Slider(value: level, min: 0, max: highest, step: 1).accessibility(title, value: spoken).fillWidth().margin(leading: 12, trailing: 16, v: 6) }
+    }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+}
+
+component ReactionButton(reaction) {
+    HStack(spacing: 0) {
+        Media(reaction.media).frame(width: reaction.size, height: reaction.size).margin(v: -4)
+        Text("1").font(.caption).color(reaction.foreground).lineLimit(1).padding(top: 1, trailing: 8, bottom: 2)
+    }.frame(minWidth: 44).background(reaction.background).cornerRadius(12).pressOpacity(1).accessibilityLabel(reaction.name)
+}
+
+ScrollView {
+    SettingsPage {
+        Section {
+            VStack(spacing: 0) {
+                ChatPreview(look: look, name: sender, incoming: incoming, outgoing: outgoing, title: replyTitle, reply: l10n("FontSizePreviewReply"), radius: bubbleRadius, textSize: 12 + round(fontSize), area: $previewArea, bubble: $previewBubble, wallpaper: "wallpaper:given:-1").cornerRadius(topLeading: 4, topTrailing: 4).clip()
+                ScrollView(.horizontal) {
+                    List(.horizontal, spacing: 4) {
+                        for theme, i in chatThemes key theme.id {
+                            ChatThemeCard(theme: theme, selected: i == selectedTheme)
+                                .onTap { emit("setTheme", theme.id) }
+                                .onMenu { emit("menu", theme.id, rootX, rootY) }
+                        }
+                    }.padding(12).accessibility(l10n("ChatThemes")).id("themes")
+                }.scrollIndicators(false).fillWidth().frame(height: 128)
+            }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+            SettingsButton(title: l10n("ChatThemes"), icon: "PaintBrush").onTap { emit("openThemes") }
+            SettingsButton(title: l10n("ChatWallpaper"), icon: "Wallpaper").onTap { emit("openWallpaper") }
+            if isPremiumAvailable {
+                SettingsButton(title: l10n("YourNameColor"), icon: "Color") {
+                    slot trailing { ProfileColorBadge(name: nameColors, profile: profileColors).padding(leading: 8, trailing: 16) }
+                }.onTap { emit("changeProfileColor") }
+            }
+        }
+        Section {
+            SettingsCheckBox(title: l10n("SettingsSwitchToNightMode"), isOn: $forceNightMode)
+            SettingsButton(title: l10n("AutoNightTheme"), icon: "Moon", badge: autoNight).onTap { emit("openNightMode") }
+        }
+        Section {
+            SettingsComboBox(title: l10n("InterfaceScale"), titles: scalingTitles, chosen: $scaling, icon: "Resize")
+            VStack(spacing: 3) {
+                SettingsSlider(title: l10n("BubbleRadius"), icon: "Shapes", level: $bubbleRadius, highest: 15, spoken: "\(round(bubbleRadius))", compact: sliders.width > 0 && sliders.width < 452)
+                SettingsSlider(title: l10n("TextSizeHeader"), icon: "TextFontSize", level: $fontSize, highest: 6, spoken: "\(12 + round(fontSize))", compact: sliders.width > 0 && sliders.width < 452)
+            }.fillWidth().geometry($sliders)
+            SettingsComboBox(title: l10n("FontFamily"), titles: fontFamilyTitles, chosen: $fontFamily, icon: "TextFont")
+        }
+        Section(footer: "StickersNameInfo") {
+            SettingsButton(title: l10n("StickersName"), icon: "Sticker").onTap { emit("openStickers") }
+        }
+        Section(header: "ChatQuickActions") {
+            SettingsCheckBox(title: l10n("SwipeShare"), isOn: $swipeToShare)
+            SettingsCheckBox(title: l10n("SwipeReply"), isOn: $swipeToReply)
+            SettingsCheckBox(title: l10n("SwipeGoBack"), isOn: $swipeToGoBack)
+        }
+        Section(header: "ChatDoubleClickAction", footer: doubleClickToReply ? "QuickReactionInfo2" : "QuickReactionInfo") {
+            SettingsRadioButton(title: l10n("DoubleClickReply"), selected: doubleClickToReply).onTap { emit("setDoubleClick", true) }
+            ZStack(alignment: .trailing) {
+                SettingsRadioButton(title: l10n("DoubleClickReact"), selected: !doubleClickToReply).onTap { emit("setDoubleClick", false) }
+                if reaction != nil {
+                    ReactionButton(reaction: reaction).id("reaction").onTap { emit("chooseReaction") }.margin(trailing: 16)
+                }
+            }.fillWidth()
+        }
+        Section(header: "OtherSettings") {
+            SettingsCheckBox(title: l10n("UseNavigationBar"), isOn: $useNavigationBar)
+            SettingsCheckBox(title: l10n("EnableFullScreenGallery"), isOn: $fullScreenGallery)
+            SettingsCheckBox(title: l10n("UseSystemSpellChecker"), isOn: $useSystemSpellChecker)
+            SettingsCheckBox(title: l10n("ReplaceEmoji"), isOn: $isReplaceEmojiEnabled)
+            SettingsCheckBox(title: l10n("AdaptiveLayout"), isOn: $isAdaptiveWideEnabled)
+            SettingsCheckBox(title: l10n("DockedLayout"), isOn: $isDockedLayoutEnabled)
+            SettingsCheckBox(title: l10n("ShowWindowTitleDetails"), isOn: $showWindowTitleDetails)
+            SettingsComboBox(title: l10n("SendByEnter2"), titles: [l10n("SendByEnterKey"), l10n("SendByEnterCtrl")], chosen: $sendBy, icon: "Send")
+            SettingsComboBox(title: l10n("DistanceUnits"), titles: [l10n("DistanceUnitsAutomatic"), l10n("DistanceUnitsKilometers"), l10n("DistanceUnitsMiles")], chosen: $distanceUnit, icon: "Location")
+        }
+    }
+}

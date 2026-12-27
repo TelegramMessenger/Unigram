@@ -133,6 +133,7 @@ namespace Telegram.Services
             typeof(Telegram.Views.Settings.SettingsSessionsView),
             typeof(Telegram.Views.Settings.SettingsWebSessionsView),
             typeof(Telegram.Views.Settings.SettingsProxyView),
+            typeof(Telegram.Views.Settings.SettingsAppearanceView),
             typeof(Telegram.Views.Settings.SettingsThemesView),
             typeof(Telegram.Views.Settings.SettingsNightModeView),
             typeof(Telegram.Views.Settings.SettingsShortcutsView),
