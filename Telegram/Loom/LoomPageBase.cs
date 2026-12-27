@@ -21,6 +21,7 @@ using Telegram.Td.Api;
 using Telegram.Views.Popups;
 using Windows.System;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.Views
@@ -79,6 +80,12 @@ namespace Telegram.Views
         }
 
         void ILoomHosted.OnAction() => OnAction();
+
+        // ShowMenuUnder, with the menu's right edge at the view's.
+        protected bool ShowMenuUnderRight(MenuFlyout flyout, ReadOnlySpan<byte> id)
+        {
+            return Host != null && Bounds(id, out var bounds) && Host.ShowMenuAlignedRight(flyout, bounds);
+        }
 
         // How much of the page's top the banner of the music or the call covers, for a page with UseStickyChrome.
         public double Banner => Host?.BannerHeight ?? 0;

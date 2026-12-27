@@ -25,7 +25,6 @@ using Windows.Foundation;
 using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.Views.Chats
@@ -729,18 +728,14 @@ namespace Telegram.Views.Chats
 
         private void PrimaryMenu()
         {
-            if (_primaryLink == null || Presenter is not LoomPresenter presenter || !Bounds("more"u8, out var bounds))
+            if (_primaryLink == null)
             {
                 return;
             }
 
             var flyout = new MenuFlyout();
             flyout.CreateFlyoutItem(RevokeLink, _primaryLink, Strings.RevokeLink, Icons.Delete, destructive: true);
-            flyout.ShowAt(presenter.Element, new FlyoutShowOptions
-            {
-                Position = new Point((float)(bounds.X + bounds.Width), (float)(bounds.Y + bounds.Height)),
-                Placement = FlyoutPlacementMode.BottomEdgeAlignedRight
-            });
+            ShowMenuUnderRight(flyout, "more"u8);
         }
 
         private void CopyPrimary()

@@ -23,7 +23,6 @@ using Telegram.Views.Stars.Popups;
 using Windows.Foundation;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.Views.Chats
@@ -500,21 +499,12 @@ namespace Telegram.Views.Chats
 
         private void Sort()
         {
-            if (Presenter is not LoomPresenter presenter || !Bounds("sort"u8, out var bounds))
-            {
-                return;
-            }
-
             var flyout = new MenuFlyout();
             flyout.Items.Add(CreateSortItem(Strings.ChannelAffiliateProgramProgramsSortDate, new AffiliateProgramSortOrderCreationDate(), _sortOrder is AffiliateProgramSortOrderCreationDate));
             flyout.Items.Add(CreateSortItem(Strings.ChannelAffiliateProgramProgramsSortRevenue, new AffiliateProgramSortOrderRevenue(), _sortOrder is AffiliateProgramSortOrderRevenue));
             flyout.Items.Add(CreateSortItem(Strings.ChannelAffiliateProgramProgramsSortProfitability, new AffiliateProgramSortOrderProfitability(), _sortOrder is AffiliateProgramSortOrderProfitability));
 
-            flyout.ShowAt(presenter.Element, new FlyoutShowOptions
-            {
-                Position = new Point((float)(bounds.X + bounds.Width), (float)(bounds.Y + bounds.Height)),
-                Placement = FlyoutPlacementMode.BottomEdgeAlignedRight
-            });
+            ShowMenuUnderRight(flyout, "sort"u8);
         }
 
         private ToggleMenuFlyoutItem CreateSortItem(string text, AffiliateProgramSortOrder sortOrder, bool selected)

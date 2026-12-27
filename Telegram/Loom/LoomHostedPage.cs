@@ -21,6 +21,7 @@ using Windows.UI;
 using Windows.UI.Composition;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Media;
 
 namespace Telegram.Views
@@ -127,6 +128,32 @@ namespace Telegram.Views
         private void OnActionClick(object sender, RoutedEventArgs e)
         {
             (DataContext as ILoomHosted)?.OnAction();
+        }
+
+        private Border? _anchor;
+
+        // A MenuFlyout shown at a position ignores its Placement and always opens to the right of it, so one that
+        // ends at the right of its view has to open under an element.
+        internal bool ShowMenuAlignedRight(MenuFlyout flyout, LoomRect bounds)
+        {
+            if (_anchor == null)
+            {
+                _anchor = new Border
+                {
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    IsHitTestVisible = false
+                };
+
+                _root.Children.Add(_anchor);
+            }
+
+            _anchor.Margin = new Thickness(bounds.X, bounds.Y, 0, 0);
+            _anchor.Width = bounds.Width;
+            _anchor.Height = bounds.Height;
+            _anchor.UpdateLayout();
+
+            return flyout.ShowAt(_anchor, FlyoutPlacementMode.BottomEdgeAlignedRight, FlyoutShowMode.Auto, MenuFlyoutAnimation.Standard);
         }
 
         // From 0 at rest to 1 collapsed, as StickyHeader's Progress.
