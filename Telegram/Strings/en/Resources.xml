@@ -14095,4 +14095,13 @@
     <!--NOT FINAL: deleting a community. Replace with the final string once it ships, and remove
         this block.-->
     <string name="CommunityDeleteAlert">Are you sure you want to delete the community **{0}**? This action cannot be undone.</string>
+
+
+
+    <!--NOT FINAL: what a screen reader says about a row that can be moved in a list. Replace with
+        the final strings once they ship, and remove this block.-->
+    <string name="AccDescrMoveEarlier">Move Earlier</string>
+    <string name="AccDescrMoveLater">Move Later</string>
+    <string name="AccDescrMoveUpDownHint">Press Alt+Shift+Up or Alt+Shift+Down to move it</string>
+    <string name="AccDescrMoveLeftRightHint">Press Alt+Shift+Left or Alt+Shift+Right to move it</string>
 </resources>

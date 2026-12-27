@@ -138,6 +138,16 @@ namespace Telegram.Common
             }
         }
 
+        /// <summary>
+        /// Whether anybody still waits for the file. One that was collected without unsubscribing
+        /// can still count, so a yes may be too many, and a no never is.
+        /// </summary>
+        public static bool HasSubscribers(int sessionId, File file)
+        {
+            var token = CreateToken(sessionId, file.Id);
+            return _subscriptions.ContainsKey(token) || _subscriptions.ContainsKey(token | CompletionOnly);
+        }
+
         #region Publish
 
         private static readonly ConcurrentDictionary<long, Subscription> _subscriptions = new();

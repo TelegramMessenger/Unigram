@@ -81,7 +81,7 @@ component SettingsComboBox(title, titles, chosen, icon = "", enabled = true) {
         }
         SettingsText(title: title, enabled: enabled)
         Spacer()
-        ComboBox(titles: titles, binding: chosen).margin(leading: 8, top: 1, trailing: 16, bottom: 2)
+        ComboBox(titles: titles, binding: chosen).accessibilityLabel(title).margin(leading: 8, top: 1, trailing: 16, bottom: 2)
     }
 }
 
@@ -92,9 +92,9 @@ component SettingsCheckBox(title, isOn, description = "", enabled = true) {
 component SettingsCheckBoxItem(title, selected, description = "", enabled = true, locked = false, chevron = false) {
     SettingsRow(enabled: enabled) {
         if locked && selected {
-            HStack { Image("LockClosed16").foreground(.accentText).frame(width: 16, height: 16) }.padding(2).background(.accent).cornerRadius(4).margin(leading: 18, trailing: 20)
+            HStack { Image("LockClosed16").foreground(.accentText).frame(width: 16, height: 16) }.padding(2).background(.accent).cornerRadius(4).margin(leading: 18, trailing: 20).accessibility(role: "checkBox", value: true)
         } else if locked {
-            Image("LockClosed20").foreground(.secondary).frame(width: 20, height: 20).margin(leading: 18, trailing: 20)
+            Image("LockClosed20").foreground(.secondary).frame(width: 20, height: 20).margin(leading: 18, trailing: 20).accessibility(role: "checkBox", value: false)
         } else {
             CheckBox(value: selected).padding(leading: 18, trailing: 20)
         }
@@ -106,8 +106,10 @@ component SettingsCheckBoxItem(title, selected, description = "", enabled = true
 
 component SettingsRadioButton(title, selected, description = "", enabled = true, locked = false, chevron = false) {
     SettingsRow(enabled: enabled) {
-        if locked {
-            Image("LockClosed20").foreground(.secondary).frame(width: 20, height: 20).margin(leading: 18, trailing: 20)
+        if locked && selected {
+            HStack { Image("LockClosed16").foreground(.accentText).frame(width: 16, height: 16) }.padding(2).background(.accent).cornerRadius(10).margin(leading: 18, trailing: 20).accessibility(role: "radioButton", value: true)
+        } else if locked {
+            Image("LockClosed20").foreground(.secondary).frame(width: 20, height: 20).margin(leading: 18, trailing: 20).accessibility(role: "radioButton", value: false)
         } else {
             RadioButton(value: selected).padding(leading: 18, trailing: 20)
         }
@@ -138,12 +140,23 @@ component ManagePanel {
     HStack(spacing: 0) { HStack(spacing: 0) { content }.fillWidth().padding(h: 4) }.fillWidth().frame(height: 48).background(.header).cornerRadius(24).border(.stroke, width: 1, background: .inner).shadow(color: "#0000001a|#00000042", radius: 3.33, y: 2, opacity: 1)
 }
 
-component Badge(name) {
-    Image(name).foreground(.accent).padding(leading: 4)
+component Badge(name, label, tint = .accent) {
+    Image(name).foreground(tint).padding(leading: 4).accessibilityLabel(l10n(label))
 }
 
 component ProfilePicture(chat = 0, user = 0, community = 0, size = 36) {
     Media(chat != 0 ? "chat:\(chat)" : user != 0 ? "user:\(user)" : "community:\(community)").frame(width: size, height: size)
+}
+
+component CommunityAvatar(community, size) {
+    let unit = size / 216
+    ZStack(alignment: .topLeading) {
+        Path("M68.36,174.14L67.95,174.02C66.18,173.46 64.32,172.57 61.33,170.32C60.56,169.74 59.4,168.16 57.84,165.58L57.74,165.34L25.6,93.17C18.08,76.27 24.77,56.65 40.53,47.71L40.76,47.58C39.66,53.9 39.72,60.54 41.14,67.21L59.72,154.62C61.26,161.89 64.27,168.48 68.36,174.14Z")
+            .fill(.text).frame(width: 50.28 * unit, height: 126.56 * unit).offset(x: -60.92 * unit, y: 61.58 * unit).opacity(0.08).flipsForRightToLeft()
+        Path("M80.71,13.31C75.04,23.26 71.8,34.77 71.8,47.04L71.8,140.96C71.8,155.33 76.24,168.67 83.83,179.67C75.39,173.43 69.11,164.2 66.76,153.12L48.18,65.71C43.22,42.38 57.52,19.42 80.34,13.4L80.71,13.31Z")
+            .fill(.text).frame(width: 40.61 * unit, height: 166.36 * unit).offset(x: -35.78 * unit, y: 27.31 * unit).opacity(0.1552).flipsForRightToLeft()
+        ProfilePicture(community: community, size: size)
+    }.frame(width: size, height: size)
 }
 
 component CustomEmoji(id, size = 20, plays = 0) {
@@ -178,19 +191,54 @@ component ProfileColorBadge(name = [], profile = []) {
     }
 }
 
+component ThemeCard(theme) {
+    VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
+            Rect().fill(theme.incoming).frame(width: 56, height: 16).cornerRadius(8)
+            Rect().fill(theme.outgoing).frame(width: 56, height: 16).cornerRadius(8).margin(leading: 12)
+        }.padding(8).frame(width: 84).background(theme.background).cornerRadius(8).border(theme.selected ? theme.selection : theme.line, width: 2, background: .inner).hoverBorder(theme.selected ? theme.selection : theme.lineOver)
+        Text(theme.name).font(.caption).lineLimit(1).textAlign(.center).frame(minWidth: 84)
+    }.pressOpacity(1).accessibility(theme.name, role: "radioButton", value: theme.selected)
+}
+
+component ThemePreview(theme) {
+    VStack(spacing: 4) {
+        ZStack {
+            Media("wallpaper:given:\(theme.wallpaper)").fillWidth().fillHeight()
+            VStack(spacing: 4) {
+                Rect().fill(theme.incoming).fillWidth().frame(height: 24).cornerRadius(12).margin(trailing: 12)
+                Rect().gradient(colors: theme.outgoing, start: theme.start, end: theme.end).fillWidth().frame(height: 24).cornerRadius(12).margin(leading: 12)
+            }.padding(8).fillWidth()
+            ZStack {
+                HStack {}.fillWidth().fillHeight().cornerRadius(4).border("#ffffff|#000000", width: 4)
+                HStack {}.fillWidth().fillHeight().cornerRadius(4).border(theme.accent, width: 2)
+            }.fillWidth().fillHeight().scale(theme.selected ? 1 : 1.05).opacity(theme.selected ? 1 : 0).animation(duration: 0.167, curve: "easeOut")
+        }.fillWidth().cornerRadius(4).clip()
+        Text(theme.name).lineLimit(1)
+    }.padding(bottom: 4).frame(minWidth: 88).cornerRadius(4).hoverColor(.subtleOver).pressColor(.subtlePressed).accessibility(theme.name, role: "radioButton", value: theme.selected)
+}
+
 component AnimatedAsset(path, size = 140, plays = 0) {
     Media("asset:\(path):\(plays)").frame(width: size, height: size)
 }
 
-component HeroHeader(asset, title, scrolled, rest, span, geometry, info = "", infoSpans = []) {
+component Figure(scene, size = 156) {
+    Media("scene:\(scene)").foreground(.accent).frame(width: size, height: size)
+}
+
+component HeroHeader(title, scrolled, rest, span, geometry, asset = "", scene = "", sceneSize = 156, info = "", infoSpans = [], line = 1, banner = 0) {
     let collapsed = clamp((scrolled - rest) / span, 0, 1)
     let shown = clamp((scrolled - rest - span / 2) / (span / 2), 0, 1)
-    ZStack(alignment: .top) { AnimatedAsset(path: asset, plays: 1) }.frame(height: 120).margin(top: 16)
+    if scene != "" {
+        ZStack(alignment: .top) { Figure(scene: scene, size: sceneSize) }.frame(height: sceneSize - 20)
+    } else {
+        ZStack(alignment: .top) { AnimatedAsset(path: asset, plays: 1) }.frame(height: 120).margin(top: 16)
+    }
     ZStack(alignment: .top) {
-        Rect().fill(.header).frame(height: 48).fillWidth().opacity(shown)
-        Rect().fill(.headerLine).frame(height: 1).fillWidth().margin(top: 47).opacity(shown)
+        Rect().fill(.header).frame(height: 48 + banner).fillWidth().margin(top: -banner).opacity(shown)
+        Rect().fill(.headerLine).frame(height: 1).fillWidth().margin(top: 47).opacity(shown * line)
         VStack {
-            Text(title).font(.title).padding(h: 1, v: 3).geometry(geometry).scale(1 - 0.417 * collapsed).offset(y: -(20 + geometry.height / 2 - 24) * collapsed)
+            Text(title).font(.title).padding(h: 1, v: 3).accessibilityRole("heading").geometry(geometry).scale(1 - 0.417 * collapsed).offset(y: -(20 + geometry.height / 2 - 24) * collapsed)
         }.padding(top: 20, h: 52).maxWidth(1048)
     }.fillWidth().sticky()
     if !isEmpty(infoSpans) {
@@ -200,14 +248,40 @@ component HeroHeader(asset, title, scrolled, rest, span, geometry, info = "", in
     }
 }
 
-component ProfileTitle(title, fake = false, scam = false, verified = false, premium = false, emojiStatus = 0, emojiStatusColor = 0, botVerification = 0) {
+// Tabs that come to rest under HeroHeader's title, 8 px inside its bar, whose surface then reaches over them. The block
+// is 40 px taller than the tabs, so that it can stick to the top of the page. place is its geometry, and starts far
+// below: the page hides the title's own line, with line, from 48 px before the tabs arrive.
+component TabStrip(titles, selected, scrolled, place, content, page, banner = 0) {
+    let away = max(place.rootY - banner - scrolled, 0)
+    let near = clamp(1 - away / clamp(place.rootY - banner, 1, 48), 0, 1)
+    let reach = 32 * (1.5 * min(near / 0.65, 1) - 0.5 * clamp((near - 0.65) / 0.35, 0, 1))
+    ZStack(alignment: .top) {
+        Rect().fill(.header).frame(height: reach).fillWidth().offset(y: 48 - away).opacity(near > 0 ? 1 : 0)
+        Rect().fill(.headerLine).frame(height: 1).fillWidth().offset(y: 47 - away + reach).opacity(near > 0 ? 1 : 0)
+        ZStack {
+            Rect().fill(.card).cornerRadius(20).border(.cardLine, width: 1, background: .inner).fillWidth().fillHeight().opacity(clamp(1 - near * 2, 0, 1))
+            ScrollView(.horizontal, reveal: "tab-\(selected)") {
+                HStack(spacing: 0) {
+                    for i in range(count(titles)) key i {
+                        ZStack {
+                            if i == selected { Rect().fill(.accent).cornerRadius(12).fillWidth().frame(height: 24).margin(h: 4).opacity(0.15).matchedGeometry("tab").animation(duration: 0.3, curve: "easeOut") }
+                            Text(titles[i]).lineLimit(1).color(i == selected ? .accent : .textSecondary).padding(h: 12, bottom: 3)
+                        }.frame(height: 40).onTap { selected = i }.accessibility(titles[i], role: "button", selected: i == selected).id("tab-\(i)")
+                    }
+                }.padding(h: 4).geometry(content)
+            }.scrollIndicators(false).elastic(false)
+        }.frame(width: min(content.width, page - 48), height: 40).margin(top: 40)
+    }.fillWidth().frame(height: 80).sticky().geometry(place)
+}
+
+component ProfileTitle(title, fake = false, scam = false, verified = false, premium = false, emojiStatus = 0, emojiStatusColor = 0, botVerification = 0, tint = .accent) {
     HStack(spacing: 0) {
         if !fake && !scam && botVerification != 0 {
-            HStack { CustomEmoji(id: botVerification, plays: 3).color(.accent) }.padding(trailing: 4)
+            HStack { CustomEmoji(id: botVerification, plays: 3).color(tint) }.padding(trailing: 4)
         }
         Text(title).lineLimit(1)
         if fake || scam {
-            Badge(name: fake ? "Fake16" : "Scam16")
+            Badge(name: fake ? "Fake16" : "Scam16", label: fake ? "FakeMessage" : "ScamMessage", tint: tint)
         } else {
             if emojiStatus != 0 {
                 HStack {
@@ -215,13 +289,13 @@ component ProfileTitle(title, fake = false, scam = false, verified = false, prem
                         if emojiStatusColor != 0 {
                             Media("particles:\(emojiStatusColor)").frame(width: 24, height: 24).offset(x: -2, y: -2)
                         }
-                        CustomEmoji(id: emojiStatus, plays: 3).color(.accent)
+                        CustomEmoji(id: emojiStatus, plays: 3).color(tint)
                     }.frame(width: 20, height: 20)
                 }.padding(leading: 4)
             } else {
-                if premium { Badge(name: "Premium16") }
+                if premium { Badge(name: "Premium16", label: "AccDescrPremium", tint: tint) }
             }
-            if verified { Badge(name: "Verified16") }
+            if verified { Badge(name: "Verified16", label: "AccDescrVerified", tint: tint) }
         }
     }
 }
@@ -248,3 +322,281 @@ component ProfileCell(title, subtitle = "", chat = 0, user = 0, community = 0, f
     }.padding(h: 12).fillWidth()
 }
 
+component QuickReplyMore(text) {
+    if text != "" {
+        HStack { Text(text).fontSize(11).color(.textSecondary).lineLimit(1) }.padding(h: 4, bottom: 1.4).frame(minWidth: 16, height: 16).background(.badge).cornerRadius(4).margin(leading: 8, top: 2, bottom: 0.6).priority(1)
+    }
+}
+
+component QuickReplyThumbnail(key) {
+    if key != 0 { Media("given:\(key)").frame(width: 18, height: 18).margin(top: 1, trailing: 6) }
+}
+
+component QuickReplyPreview(reply, icon, template = false) {
+    HStack(spacing: 0) {
+        HStack { ProfilePicture(user: reply.user) }.padding(trailing: 8, v: 6)
+        if template {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(reply.name).fontWeight(.semibold).lineLimit(1)
+                HStack(alignment: .top, spacing: 0) {
+                    QuickReplyThumbnail(key: reply.thumbnail)
+                    Text(reply.brief).color(.secondary).lineLimit(1)
+                    QuickReplyMore(text: reply.more)
+                }
+            }.padding(trailing: 12).fillWidth()
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                if reply.thumbnail != 0 {
+                    HStack(alignment: .top, spacing: 0) {
+                        Text(reply.name).fontWeight(.semibold).lineLimit(1).margin(trailing: 4)
+                        QuickReplyThumbnail(key: reply.thumbnail)
+                        HStack(alignment: .bottom, spacing: 0) {
+                            Text(reply.brief).color(.secondary).lineLimit(2)
+                            QuickReplyMore(text: reply.more)
+                        }
+                    }
+                } else {
+                    HStack(alignment: .bottom, spacing: 0) {
+                        Text { Span(reply.name + " ").fontWeight(.semibold).color(.text); Span(reply.brief) }.color(.secondary).lineLimit(2)
+                        QuickReplyMore(text: reply.more)
+                    }
+                }
+                Spacer()
+            }.padding(trailing: 12).fillWidth().frame(height: 40)
+        }
+        Image(icon).foreground(.text).frame(width: 16, height: 16).flipsForRightToLeft()
+    }.padding(h: 12).fillWidth()
+}
+
+component RecipientCell(recipient) {
+    HStack(spacing: 0) {
+        HStack(spacing: 0) {
+            HStack {
+                if recipient.id == 0 {
+                    Media("given:\(recipient.flag)").frame(width: 36, height: 36)
+                } else {
+                    ProfilePicture(chat: recipient.id)
+                }
+            }.padding(trailing: 10, v: 6)
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer()
+                ProfileTitle(title: recipient.name, fake: recipient.fake, scam: recipient.scam, verified: recipient.verified, premium: recipient.premium, emojiStatus: recipient.emojiStatus, emojiStatusColor: recipient.emojiStatusColor, botVerification: recipient.botVerification)
+                Spacer()
+            }.padding(bottom: 2).fillWidth().frame(height: 48)
+        }.padding(h: 12).fillWidth()
+    }.padding(1).fillWidth().frame(minHeight: 48).background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+}
+
+component RecipientList(recipients, included, footer = "") {
+    VStack(spacing: 0) {
+        Section(header: included ? "BusinessChatsIncluded" : "BusinessChatsExcluded") {
+            SettingsButton(title: l10n(included ? "BusinessChatsIncludedAdd" : "BusinessChatsExcludedAdd"), icon: "ChatAdd", chevron: false).onTap { emit("addRecipients", included) }
+        }
+        List(spacing: 4) {
+            for recipient in recipients key recipient.key {
+                RecipientCell(recipient: recipient).onMenu { emit("menu", included, recipient.key, rootX, rootY) }
+            }
+        }.padding(top: count(recipients) > 0 ? 4 : 0).accessibilityLabel(l10n(included ? "BusinessChatsIncluded" : "BusinessChatsExcluded"))
+        if footer != "" { Text(l10n(footer)).font(.caption).color(.secondary).fillWidth().padding(top: 8) }
+    }.fillWidth()
+}
+
+let patternOrbit = [["x": -0.9, "y": -10.7, "scale": 0.911, "opacity": 0.259], ["x": 66.8, "y": 27.1, "scale": 0.698, "opacity": 0.336], ["x": 69.8, "y": 111.7, "scale": 0.911, "opacity": 0.313], ["x": -3.4, "y": 149.9, "scale": 0.729, "opacity": 0.231], ["x": -71.1, "y": 112.1, "scale": 0.941, "opacity": 0.310], ["x": -72.4, "y": 29.2, "scale": 0.850, "opacity": 0.335], ["x": 110.8, "y": 68.3, "scale": 0.729, "opacity": 0.244], ["x": 54.1, "y": 167.7, "scale": 0.759, "opacity": 0.127], ["x": -58.0, "y": 169.8, "scale": 0.911, "opacity": 0.121], ["x": -118.1, "y": 67.9, "scale": 0.698, "opacity": 0.236], ["x": 123.4, "y": -5.6, "scale": 0.698, "opacity": 0.105], ["x": 123.8, "y": 141.7, "scale": 0.729, "opacity": 0.098], ["x": -129.3, "y": 143.0, "scale": 0.820, "opacity": 0.094], ["x": -131.5, "y": -6.0, "scale": 0.668, "opacity": 0.101], ["x": 178.2, "y": 70.4, "scale": 0.880, "opacity": 0.057], ["x": -181.6, "y": 69.6, "scale": 0.820, "opacity": 0.056]]
+
+component ColorChoices(choices, chosen) {
+    VStack(spacing: 0) {
+        LazyGrid(minCellWidth: 40, spacing: 0) {
+            for choice, index in choices key choice.id {
+                HStack {
+                    ZStack {
+                        ColorCircle(colors: choice.colors).scale(1.5)
+                        Circle().fill(.clear).frame(width: 32, height: 32).border(choice.id == chosen ? "dialog" : "dialog@0", width: 2).hoverBorder(choice.id == chosen ? "dialog" : "dialog@0.8").pressBorder(choice.id == chosen ? "dialog" : "dialog@0.6")
+                    }.frame(width: 36, height: 36)
+                }.frame(height: 40).fillWidth().pressOpacity(1).onTap { chosen = choice.id }.accessibility("\(l10n("PaintColor")) \(index + 1)", role: "radioButton", value: choice.id == chosen)
+            }
+        }.accessibilityLabel(l10n("PaintColor"))
+    }.padding(10).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+}
+
+component LevelBadge(level) {
+    HStack(spacing: 2) {
+        Image("LockClosedFilled12").foreground("#ffffff").frame(width: 12, height: 12)
+        Text(level).fontSize(11).fontWeight(.semibold).color("#ffffff")
+    }.padding(h: 4).frame(height: 16).gradient(colors: ["#6b93ff", "#976fff", "#cc6cdd"], stops: [0, 0.533, 1], angle: 0).cornerRadius(4)
+}
+
+component EmojiRow(id, title, icon = "", level = "", emoji = 0, stickerSet = 0, tint = .text, off = "UserReplyIconOff") {
+    SettingsRow {
+        SettingsIcon(icon: icon)
+        SettingsText(title: title)
+        if level != "" { LevelBadge(level: level).margin(leading: -8, trailing: 12) }
+        Spacer()
+        HStack(spacing: 0) {
+            if emoji != 0 {
+                CustomEmoji(id: emoji).color(tint)
+            } else if stickerSet != 0 {
+                Media("stickerset:\(stickerSet)").foreground(tint).frame(width: 20, height: 20)
+            } else if off != "" {
+                Text(l10n(off)).color(.secondary).lineLimit(1)
+            }
+        }.frame(minWidth: 20, minHeight: 20).id(id).margin(leading: 8, trailing: 16)
+    }
+}
+
+component ProfileCover(cover, title, subtitle, chat = 0, user = 0, fake = false, scam = false, verified = false, premium = false, emojiStatus = 0, emojiStatusColor = 0, botVerification = 0) {
+    ZStack(alignment: .top) {
+        ZStack(alignment: .top) {
+            Rect().gradient(type: "radial", colors: ["#ffffff32", "#ffffff00"]).frame(width: 680, height: 326).offset(x: -340, y: -84)
+            if cover.emoji != 0 {
+                for icon, index in patternOrbit key index {
+                    HStack { CustomEmoji(id: cover.emoji, size: 28, plays: 1).color("#000000") }.scale(icon.scale).offset(x: icon.x - 14, y: icon.y).opacity(icon.opacity).keyframes(scale: [0, icon.scale], duration: 0.3, restart: cover.emoji)
+                }
+            }
+        }.frame(width: 1, height: 1).accessibilityRole("none")
+        VStack(spacing: 0) {
+            ZStack {
+                for part, index in cover.ring key index {
+                    Path("M58.5 0 A58.5 58.5 0 0 1 58.5 117 A58.5 58.5 0 0 1 58.5 0").border(part, width: 2).stroke(start: index / 16, end: (index + 1) / 16 + 0.002).frame(width: 117, height: 117)
+                }
+                ProfilePicture(chat: chat, user: user, size: 112)
+            }.frame(width: 119, height: 119).margin(bottom: 9).accessibilityLabel(l10n("AccDescrProfilePicture"))
+            ProfileTitle(title: title, fake: fake, scam: scam, verified: verified, premium: premium, emojiStatus: emojiStatus, emojiStatusColor: emojiStatusColor, botVerification: botVerification, tint: cover.colored ? "#ffffff" : .accent).font(.title).fontSize(20).color(cover.colored ? "#ffffff" : .text).frame(height: 28)
+            Text(subtitle).color(cover.colored ? "#ffffff99" : .secondary).lineLimit(1).margin(top: -2)
+        }.padding(v: 16, h: 12).fillWidth()
+    }.fillWidth().gradient(colors: cover.background).cornerRadius(4).clip().border(.cardLine, width: 1)
+}
+
+component NameColorPart(choices, chosen, title, footer, emoji = 0, tint = .text, level = "") {
+    Section(footer: footer) {
+        content
+        ColorChoices(choices: choices, chosen: chosen)
+        EmojiRow(id: "nameEmoji", title: title, icon: "Color", level: level, emoji: emoji, tint: tint).onTap { emit("chooseNameEmoji") }
+    }
+}
+
+component ProfileColorPart(choices, chosen, title, footer, emoji = 0, tint = .text, level = "", canReset = false) {
+    Section(footer: footer) {
+        content
+        ColorChoices(choices: choices, chosen: chosen)
+        EmojiRow(id: "profileEmoji", title: title, icon: "Color", level: level, emoji: emoji, tint: tint).onTap { emit("chooseProfileEmoji") }
+        if canReset { SettingsButton(title: l10n("UserProfileColorReset"), icon: "ArrowReset", chevron: false).onTap { emit("resetProfileColor") } }
+    }
+}
+
+// The preview of a chat: an incoming message with a reply, and an outgoing one, over the wallpaper. What it shows comes from ChatLook, ChatName and ChatMessage records, made by LoomChatPreview.cs.
+component ChatPreview(look, name, incoming, outgoing, title, reply, radius, textSize, area, bubble, wallpaper = "wallpaper:default") {
+    ChatPreviewArea(wallpaper: wallpaper) {
+        ChatPreviewIncoming(look: look, name: name, message: incoming, title: title, reply: reply, radius: radius, textSize: textSize)
+        ChatPreviewOutgoing(look: look, message: outgoing, radius: radius, textSize: textSize, area: area, bubble: bubble)
+    }.geometry(area)
+}
+
+component ChatPreviewArea(wallpaper = "wallpaper:default") {
+    ZStack {
+        Media(wallpaper).fillWidth().fillHeight()
+        VStack(spacing: 0) { content }.padding(top: 4, bottom: 10).fillWidth()
+    }.fillWidth()
+}
+
+// A bubble is as wide as its text, up to 432, and never as wide as the reply needs: a Grid asks for 80 and takes what it gets.
+// The name is shown with the sender's picture, and the link under the text, as in a group.
+component ChatPreviewIncoming(look, name, message, title, reply, radius, textSize, sender = "", user = 0, chat = 0, site = "", linkTitle = "", linkText = "") {
+    HStack(spacing: 0, alignment: .bottom) {
+        if user != 0 || chat != 0 { ProfilePicture(user: user, chat: chat, size: 30).margin(trailing: 8, bottom: 2) }
+        ChatPreviewBubble(edge: look.incomingEdge, radius: radius, leading: radius > 0 ? 15 : 0, trailing: radius) {
+            VStack(spacing: 0, alignment: .leading) {
+                if sender != "" { Text(sender).font(.caption, weight: .semibold).color(name.color).lineLimit(1).padding(h: 10, v: 2) }
+                Grid(columns: 1) {
+                    ChatPreviewQuote(name: name) {
+                        Text(title).font(.caption, weight: .semibold).color(name.color).lineLimit(1)
+                        Text(reply).font(.caption).color(look.incomingText).lineLimit(1)
+                    }
+                }.padding(h: 10, v: 4).frame(minWidth: 164)
+                if site != "" {
+                    Text(message.text).font(.body, size: textSize).color(look.incomingText).padding(h: 10, bottom: 8)
+                    Grid(columns: 1) {
+                        ChatPreviewQuote(name: name, top: 4, bottom: 0) {
+                            Text(site).font(.caption, weight: .semibold).color(name.color).lineLimit(1)
+                            Text(linkTitle).font(.caption, weight: .semibold).color(look.incomingText).lineLimit(1)
+                            Text(linkText).font(.caption).color(look.incomingText).lineLimit(8)
+                        }
+                    }.padding(h: 10, bottom: 6)
+                    HStack(spacing: 0) {
+                        Spacer()
+                        ChatPreviewTime(time: message.time, color: look.incomingTime)
+                    }.padding(h: 10, bottom: 4).fillWidth()
+                } else {
+                    ChatPreviewText(message: message, color: look.incomingText, timeColor: look.incomingTime, textSize: textSize)
+                }
+            }.padding(top: 4).frame(minHeight: 30).background(look.incoming).cornerRadius(topLeading: radius, topTrailing: radius, bottomLeading: radius > 0 ? 15 : 0, bottomTrailing: radius)
+        }
+        Spacer()
+    }.padding(leading: 12, trailing: 50, top: 8).frame(maxWidth: user != 0 || chat != 0 ? 532 : 494).alignSelf(.leading)
+}
+
+// The gradient runs over the whole preview, and the bubble shows its part of it: area and bubble are the page's states for the sizes of the two.
+component ChatPreviewOutgoing(look, message, radius, textSize, area, bubble) {
+    HStack(spacing: 0) {
+        Spacer()
+        ChatPreviewBubble(edge: look.outgoingEdge, radius: radius, leading: radius, trailing: radius > 0 ? 15 : 0) {
+            VStack(spacing: 0, alignment: .leading) {
+                ChatPreviewText(message: message, color: look.outgoingText, timeColor: look.outgoingTime, textSize: textSize, ticks: true)
+            }.padding(top: 4).frame(minHeight: 30).background(look.outgoing).gradient(colors: look.outgoingFill, start: [0, (bubble.height + 12 - area.height) / max(bubble.height, 1)], end: [0, (bubble.height + 12) / max(bubble.height, 1)]).cornerRadius(topLeading: radius, topTrailing: radius, bottomLeading: radius, bottomTrailing: radius > 0 ? 15 : 0).geometry(bubble)
+        }
+    }.padding(leading: 50, trailing: 12, top: 6).frame(maxWidth: 494).alignSelf(.trailing)
+}
+
+component ChatPreviewBubble(edge, radius, leading, trailing) {
+    VStack(spacing: 0) { content }.padding(bottom: 2).background(radius > 0 ? edge : "clear").cornerRadius(topLeading: radius, topTrailing: radius, bottomLeading: leading, bottomTrailing: trailing)
+}
+
+// The time is on the last line of the text when it fits there. The text ends in the same time without a color, which leaves the room for it, or takes a line.
+component ChatPreviewText(message, color, timeColor, textSize, ticks = false) {
+    ZStack(alignment: .bottomTrailing) {
+        Text(spans: [["text": message.text], ["text": message.space, "size": 10, "color": "#00000000"], ["text": message.time, "size": 12, "color": "#00000000"]]).font(.body, size: textSize).color(color).padding(h: 10, bottom: 6).alignSelf(.topLeading).accessibilityLabel(message.text)
+        ChatPreviewTime(time: message.time, color: timeColor, ticks: ticks).padding(h: 10, bottom: 4)
+    }.fillWidth().frame(minHeight: 26)
+}
+
+component ChatPreviewTime(time, color, ticks = false) {
+    HStack(spacing: 2, alignment: .top) {
+        Text(time).font(.caption).color(color).lineLimit(1)
+        if ticks { Path("M0 0M20 11M2.67 5.78L6.94 10.06L15.34 1.67M10.94 10.06L19.34 1.67").border(color, 1.33).lineCap(.round).lineJoin(.round).frame(width: 20, height: 11).margin(top: 3) }
+    }
+}
+
+component ChatPreviewQuote(name, top = 6, bottom = 6) {
+    ZStack(alignment: .topLeading) {
+        if name.emoji != 0 {
+            ChatPreviewEmoji(id: name.emoji, x: 9, y: 5, size: 20, opacity: 0.1, tint: name.color)
+            ChatPreviewEmoji(id: name.emoji, x: 41, y: 12, size: 19, opacity: 0.2, tint: name.color)
+            ChatPreviewEmoji(id: name.emoji, x: 64, y: 0, size: 13, opacity: 0.2, tint: name.color)
+            ChatPreviewEmoji(id: name.emoji, x: 77, y: 18, size: 15, opacity: 0.3, tint: name.color)
+            if name.model != 0 {
+                ChatPreviewEmoji(id: name.model, x: 103, y: 7, size: 19, opacity: 1, tint: name.color)
+            } else {
+                ChatPreviewEmoji(id: name.emoji, x: 103, y: 7, size: 19, opacity: 0.4, tint: name.color)
+            }
+            ChatPreviewEmoji(id: name.emoji, x: 23, y: 33, size: 13, opacity: 0.2, tint: name.color)
+            ChatPreviewEmoji(id: name.emoji, x: 58, y: 37, size: 19, opacity: 0.3, tint: name.color)
+            ChatPreviewEmoji(id: name.emoji, x: 99, y: 34, size: 15, opacity: 0.4, tint: name.color)
+        }
+        Rect().fill(name.line).frame(width: 3).fillHeight()
+        if name.secondStripe != "" {
+            ChatPreviewStripes(color: name.stripe, path: "M0 0M4 175M3.5 14v7L0 24.5v-7zM3.5 35v7L0 45.5v-7zM3.5 56v7L0 66.5v-7zM3.5 77v7L0 87.5v-7zM3.5 98v7L0 108.5v-7zM3.5 119v7L0 129.5v-7zM3.5 140v7L0 150.5v-7z")
+            ChatPreviewStripes(color: name.secondStripe, path: "M0 0M4 175M3.5 7v7L0 17.5v-7zM3.5 28v7L0 38.5v-7zM3.5 49v7L0 59.5v-7zM3.5 70v7L0 80.5v-7zM3.5 91v7L0 101.5v-7zM3.5 112v7L0 122.5v-7zM3.5 133v7L0 143.5v-7z")
+        } else if name.stripe != "" {
+            ChatPreviewStripes(color: name.stripe, path: "M0 0M4 175M3.5 3.5v8L0 15v-8zM3.5 19.5v8L0 31v-8zM3.5 35.5v8L0 47v-8zM3.5 51.5v8L0 63v-8zM3.5 67.5v8L0 79v-8zM3.5 83.5v8L0 95v-8zM3.5 99.5v8L0 111v-8zM3.5 115.5v8L0 127v-8zM3.5 131.5v8L0 143v-8zM3.5 147.5v8L0 159v-8z")
+        }
+        VStack(spacing: 0, alignment: .leading) { content }.padding(leading: 11, trailing: 8, top: top, bottom: bottom)
+    }.background(name.color, opacity: 0.1).cornerRadius(4).clip()
+}
+
+// As tall as the longest link preview, and no part of the layout.
+component ChatPreviewStripes(color, path) {
+    VStack(spacing: 0) { Path(path).fill(color).frame(width: 4, height: 175) }.justify(.top).frame(width: 4, height: 0)
+}
+
+component ChatPreviewEmoji(id, x, y, size, opacity, tint) {
+    CustomEmoji(id: id, size: size, plays: 1).color(tint).opacity(opacity).alignSelf(.topTrailing).offset(x: x + size - 129, y: y - 3)
+}

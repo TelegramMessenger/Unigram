@@ -18,6 +18,8 @@ namespace Telegram.Controls.Media
 {
     public partial class SolidGaussianBrush : PowerSavingBrushBase
     {
+        public const float Saturation = 1.7f;
+
         protected override CompositionBrush OnUpdateBrush()
         {
             return CreateBrush(BootStrapper.Current.Compositor, TintColor);
@@ -41,7 +43,7 @@ namespace Telegram.Controls.Media
             var saturationEffect = new SaturationEffect
             {
                 Name = "Saturation",
-                Saturation = 1.7f,
+                Saturation = Saturation,
                 Source = gaussianBlur
             };
 

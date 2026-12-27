@@ -55,6 +55,7 @@ namespace Telegram.Controls.Media
         public const string TextboxAlignBottom = "\uEB16";
         public const string TextboxAlignCenter = "\uEB18";
 
+        public const string BoostFilled = "\uEA3A";
         public const string Boosters12 = "\uEA6A";
         public const string Boosters212 = "\uEA6B";
 
@@ -79,6 +80,7 @@ namespace Telegram.Controls.Media
         public const string TicketDiagonal = "\uEA9D";
         public const string LinkDiagonal = "\uE9F8";
         public const string LinkDiagonalBroken = "\uE9F7";
+        public const string Connected = "\uEAA6";
 
         public const string ArrowMinimizeFilled24 = "\uEA94";
         public const string ArrowMaximizeFilled24 = "\uEA95";
@@ -504,6 +506,7 @@ namespace Telegram.Controls.Media
         public const string Speaker1Filled = "\uEA2F";
         public const string SpeakerMuteFilled = "\uEA30";
         public const string SpeakerOff = "\uE74F";
+        public const string SpeakerMute16 = "\uE979";
         public const string SendFilled = "\uE919";
         public const string SendFilled32 = "\uEAE8";
 
@@ -560,8 +563,12 @@ namespace Telegram.Controls.Media
         public const string PaintBrushFilled = "\uEA51";
         public const string Brush = "\uF7BC";
         public const string Brush16 = "\uF7BD";
+        public const string Wallpaper = "\uE9E7";
         public const string WallpaperFilled = "\uEA50";
+        public const string Resize = "\uEA89";
+        public const string TextFontSize = "\uE9EB";
 
+        public const string HandWave = "\uEA74";
         public const string HandWaveFilled = "\uEA7B";
         public const string ChatSnoozeFilled = "\uEA7D";
         public const string ArrowReplyFilled = "\uEA7C";

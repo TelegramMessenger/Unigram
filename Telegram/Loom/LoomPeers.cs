@@ -66,6 +66,9 @@ namespace Telegram.Views
                 CommunityBannedMember member => member.MemberId,
                 CommunityAdministrator administrator => new MessageSenderUser(administrator.UserId),
                 CommunityChat communityChat => new MessageSenderChat(communityChat.ChatId),
+                FoundAffiliateProgram program => new MessageSenderUser(program.BotUserId),
+                ConnectedAffiliateProgram program => new MessageSenderUser(program.BotUserId),
+                ChatBoost boost => new MessageSenderUser(boost.UserId()),
                 _ => item
             };
 

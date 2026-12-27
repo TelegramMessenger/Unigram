@@ -10,17 +10,23 @@ using System;
 using System.Buffers.Text;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Numerics;
+using System.Runtime.InteropServices;
 using Telegram.Common;
 using Telegram.Controls;
 using Telegram.Native;
 using Telegram.Navigation;
 using Telegram.Services;
 using Telegram.Td.Api;
+using Windows.UI.Composition;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Media;
 
 namespace Telegram.Views
 {
+    // A given picture that is the small preview of a message's media, round for a video message.
+    public sealed record LoomThumbnailSource(MinithumbnailId Thumbnail) : ProfilePictureSource(ProfilePictureShape.None);
+
     // The profile pictures of one open page, each a visual whose contents change while Loom places it:
     // what to show is ProfilePictureSource's, as for the XAML control, and the drawing PictureLoader's.
     public sealed unsafe class LoomPictureHost
@@ -31,10 +37,13 @@ namespace Telegram.Views
         private const int StickerPriority = 15;
         private const int OnScreenStickerPriority = 16;
 
+        private const double ThumbnailRadius = 2;
+
         private readonly IClientService _clientService;
         private readonly ILoomPictures _service;
         private readonly Func<long, ProfilePictureSource> _given;
         private readonly Func<long, StickerSetInfo> _stickerSets;
+        private readonly Func<long, Sticker> _stickers;
         private readonly FrameworkElement _element;
         private readonly DispatcherQueue _dispatcherQueue;
         private readonly PictureLoader _loader;
@@ -59,12 +68,13 @@ namespace Telegram.Views
         private bool _inPopup;
 
         // Without a session, only the given pictures are shown.
-        public LoomPictureHost(IClientService clientService, FrameworkElement element, Func<long, ProfilePictureSource> given, Func<long, StickerSetInfo> stickerSets = null)
+        public LoomPictureHost(IClientService clientService, FrameworkElement element, Func<long, ProfilePictureSource> given, Func<long, StickerSetInfo> stickerSets = null, Func<long, Sticker> stickers = null)
         {
             _clientService = clientService;
             _service = clientService?.Session.Resolve<ILoomPictures>();
             _given = given;
             _stickerSets = stickerSets;
+            _stickers = stickers;
             _element = element;
             _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
 
@@ -86,16 +96,18 @@ namespace Telegram.Views
 
         public static bool TryParse(ReadOnlySpan<byte> name, out LoomPictureKey key)
         {
-            return TryParse(name, out key, out _);
+            return TryParse(name, out key, out _, out _);
         }
 
-        // An emoji's name may end in how many times it plays, as in emoji:5:3. Without it, always.
-        public static bool TryParse(ReadOnlySpan<byte> name, out LoomPictureKey key, out int plays)
+        // An emoji's or a sticker's name may end in how many times it plays, as in emoji:5:3. Without it, always.
+        // pattern:5 is the emoji many times over, as behind a gift, and plays once.
+        public static bool TryParse(ReadOnlySpan<byte> name, out LoomPictureKey key, out int plays, out bool pattern)
         {
             LoomPictureOwner owner;
             int length;
 
             plays = 0;
+            pattern = false;
 
             if (name.StartsWith("chat:"u8))
             {
@@ -121,6 +133,13 @@ namespace Telegram.Views
             {
                 owner = LoomPictureOwner.StickerSet;
                 length = 11;
+            }
+            else if (name.StartsWith("pattern:"u8))
+            {
+                owner = LoomPictureOwner.Emoji;
+                length = 8;
+                plays = 1;
+                pattern = true;
             }
             else if (name.StartsWith("particles:"u8))
             {
@@ -163,10 +182,11 @@ namespace Telegram.Views
                 key = new LoomPictureKey(LoomPictureOwner.Asset, AssetOf(asset));
                 return true;
             }
-            else if (name.StartsWith("emoji:"u8))
+            else if (name.StartsWith("emoji:"u8) || name.StartsWith("sticker:"u8))
             {
-                owner = LoomPictureOwner.Emoji;
-                length = 6;
+                var emoji = name[0] == (byte)'e';
+                owner = emoji ? LoomPictureOwner.Emoji : LoomPictureOwner.Sticker;
+                length = emoji ? 6 : 8;
 
                 var options = name.Slice(length).IndexOf((byte)':');
                 if (options >= 0)
@@ -240,10 +260,17 @@ namespace Telegram.Views
             var picture = new Picture(this, item->Id, SizeOf(item));
             _pictures[item->Id] = picture;
 
-            if (item->Content != null && TryParse(item->Content->Name.Span, out _, out int plays))
+            if (item->Content != null && TryParse(item->Content->Name.Span, out _, out int plays, out bool pattern))
             {
                 picture.Plays = plays;
                 picture.Tint = item->Content->Tint;
+
+                if (pattern)
+                {
+                    picture.Pattern = new Pattern(visual, _loader.RasterizationScale);
+                    picture.Size = Pattern.EmojiSize;
+                    visual = LoomView.ToNative(picture.Pattern.Visual);
+                }
             }
 
             var follows = FollowsOf(key);
@@ -268,12 +295,12 @@ namespace Telegram.Views
             }
 
             var content = item->Content;
-            if (content == null || !TryParse(content->Name.Span, out var key, out int plays))
+            if (content == null || !TryParse(content->Name.Span, out var key, out int plays, out bool pattern) || pattern != (picture.Pattern != null))
             {
                 return false;
             }
 
-            var size = SizeOf(item);
+            var size = pattern ? Pattern.EmojiSize : SizeOf(item);
             if (key == picture.Key && size == picture.Size && plays == picture.Plays)
             {
                 if (content->Tint != picture.Tint)
@@ -318,6 +345,8 @@ namespace Telegram.Views
             {
                 Hide(picture.Key, picture.Follows);
             }
+
+            picture.Pattern?.Dispose();
 
             if (!_closed)
             {
@@ -378,6 +407,7 @@ namespace Telegram.Views
             foreach (var picture in _pictures.Values)
             {
                 UpdateManager.Unsubscribe(picture, ref picture.FileToken);
+                picture.Pattern?.Dispose();
             }
 
             if (_xamlRoot != null)
@@ -510,7 +540,7 @@ namespace Telegram.Views
                 ApplyEmoji(picture, force);
                 return;
             }
-            else if (picture.Key.Owner == LoomPictureOwner.StickerSet)
+            else if (picture.Key.Owner is LoomPictureOwner.StickerSet or LoomPictureOwner.Sticker)
             {
                 ApplyStickerSet(picture, force);
                 return;
@@ -552,6 +582,13 @@ namespace Telegram.Views
             {
                 UpdateManager.Unsubscribe(picture, ref picture.FileToken);
                 _loader.Clear(picture.Item);
+                return;
+            }
+
+            if (source is LoomThumbnailSource { Thumbnail: var thumbnail })
+            {
+                UpdateManager.Unsubscribe(picture, ref picture.FileToken);
+                _loader.SetThumbnail(picture.Item, thumbnail.Id, thumbnail.Data, PictureShape.Rounded, thumbnail.IsVideoNote ? picture.Size / 2d : ThumbnailRadius, picture.Size);
                 return;
             }
 
@@ -652,11 +689,18 @@ namespace Telegram.Views
         }
 
         // The set's own thumbnail, or its first cover, in the text's color if the set is drawn in one.
+        // A sticker by itself is drawn as a cover is.
         private void ApplyStickerSet(Picture picture, bool force)
         {
-            var stickerSet = _stickerSets?.Invoke(picture.Key.Id);
+            var single = picture.Key.Owner == LoomPictureOwner.Sticker;
+            var stickerSet = single ? null : _stickerSets?.Invoke(picture.Key.Id);
             var thumbnail = stickerSet?.Thumbnail;
             var cover = thumbnail == null && stickerSet?.Covers?.Count > 0 ? stickerSet.Covers[0] : null;
+
+            if (single)
+            {
+                cover = _stickers?.Invoke(picture.Key.Id);
+            }
 
             var file = thumbnail?.File ?? cover?.StickerValue;
             var completed = file != null && file.Local.IsDownloadingCompleted;
@@ -885,6 +929,7 @@ namespace Telegram.Views
 
             foreach (var picture in _pictures.Values)
             {
+                picture.Pattern?.Arrange(_loader.RasterizationScale);
                 Apply(picture, true);
             }
         }
@@ -903,6 +948,102 @@ namespace Telegram.Views
         private static int SizeOf(LoomItem* item)
         {
             return (int)Math.Round(Math.Min(item->Frame.Width, item->Frame.Height));
+        }
+
+        // One picture shown where ProfilePatternCover places its own around a picture of 88, from the middle of the
+        // item's top edge. They share its surface, as there.
+        private sealed class Pattern
+        {
+            public const int EmojiSize = 20;
+
+            private static readonly (float X, float Y, float Scale, float Opacity)[] _places =
+            {
+                (-0.8f, 3.6f, 0.8f, 0.246f),
+                (42.9f, 28.0f, 0.6f, 0.246f),
+                (44.9f, 82.8f, 0.8f, 0.246f),
+                (-2.3f, 107.7f, 0.65f, 0.246f),
+                (-46.0f, 83.3f, 0.85f, 0.246f),
+                (-47.0f, 29.5f, 0.75f, 0.246f),
+                (71.6f, 54.9f, 0.65f, 0.185f),
+                (34.7f, 118.9f, 0.65f, 0.185f),
+                (-37.8f, 120.4f, 0.8f, 0.185f),
+                (-76.7f, 54.4f, 0.6f, 0.185f),
+                (79.5f, 6.9f, 0.6f, 0.123f),
+                (80.0f, 102.4f, 0.65f, 0.123f),
+                (-83.6f, 103.4f, 0.75f, 0.123f),
+                (-85.1f, 6.9f, 0.6f, 0.123f),
+                (115.4f, 56.4f, 0.8f, 0.062f),
+                (-117.5f, 55.9f, 0.75f, 0.062f)
+            };
+
+            private readonly SpriteVisual _emoji;
+            private readonly CompositionVisualSurface _surface;
+            private readonly CompositionSurfaceBrush _brush;
+
+            // Takes the reference to the emoji's visual.
+            public Pattern(nint emoji, double scale)
+            {
+                _emoji = (SpriteVisual)FromNative(emoji);
+
+                var compositor = BootStrapper.Current.Compositor;
+
+                _surface = compositor.CreateVisualSurface();
+                _surface.SourceVisual = _emoji;
+
+                _brush = compositor.CreateSurfaceBrush(_surface);
+                _brush.Stretch = CompositionStretch.Fill;
+
+                Visual = compositor.CreateContainerVisual();
+
+                foreach (var place in _places)
+                {
+                    var size = EmojiSize * place.Scale;
+
+                    var sprite = compositor.CreateSpriteVisual();
+                    sprite.Brush = _brush;
+                    sprite.Size = new Vector2(size);
+                    sprite.Offset = new Vector3(place.X - size / 2, place.Y - size / 2, 0);
+                    sprite.RelativeOffsetAdjustment = new Vector3(0.5f, 0, 0);
+                    sprite.Opacity = place.Opacity;
+
+                    Visual.Children.InsertAtTop(sprite);
+                }
+
+                Arrange(scale);
+            }
+
+            public ContainerVisual Visual { get; }
+
+            // In pixels, as the emoji is drawn, for nothing scales what is outside the tree.
+            public void Arrange(double scale)
+            {
+                var side = new Vector2((float)Math.Round(EmojiSize * scale));
+
+                _emoji.Size = side;
+                _surface.SourceSize = side;
+            }
+
+            public void Dispose()
+            {
+                _brush.Dispose();
+                _surface.Dispose();
+            }
+
+            private static object FromNative(nint value)
+            {
+                try
+                {
+#if WINUI3
+                    return LoomNative.ToManaged(value);
+#else
+                    return Marshal.GetObjectForIUnknown(value);
+#endif
+                }
+                finally
+                {
+                    Marshal.Release(value);
+                }
+            }
         }
 
         private sealed class Picture
@@ -941,6 +1082,8 @@ namespace Telegram.Views
             public File StickerSetFile;
 
             public int Plays;
+
+            public Pattern Pattern;
 
             // The page's, and what was given to the loader, which is none for an emoji in its own colors.
             public uint Tint;

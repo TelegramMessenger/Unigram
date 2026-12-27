@@ -30,6 +30,9 @@ namespace Telegram.Services
         // A set the page has at hand, by its id.
         StickerSet,
 
+        // A sticker the page has at hand, by its file's id.
+        Sticker,
+
         // Not a picture: what a supergroup's chat looks like follows the supergroup, which its updates name.
         Supergroup
     }

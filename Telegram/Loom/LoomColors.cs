@@ -33,7 +33,18 @@ namespace Telegram.Views
                 : Array.Empty<string>();
         }
 
-        private static IReadOnlyList<string> Pairs(IReadOnlyList<Color> light, IReadOnlyList<Color> dark)
+        // For either theme.
+        public static string ToHex(Color color)
+        {
+            return string.Format("#{0:x2}{1:x2}{2:x2}{3:x2}", color.R, color.G, color.B, color.A);
+        }
+
+        public static string Pair(Color light, Color dark)
+        {
+            return ToHex(light) + "|" + ToHex(dark);
+        }
+
+        public static IReadOnlyList<string> Pairs(IReadOnlyList<Color> light, IReadOnlyList<Color> dark)
         {
             var pairs = new string[Math.Min(light.Count, dark.Count)];
 

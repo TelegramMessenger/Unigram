@@ -713,6 +713,7 @@ namespace Telegram.Common
             // theme's, as XAML draws them.
             UpdateElevationBorderBrush(brushes, lookup, "ControlElevationBorderBrush", "ControlStrokeColorSecondaryBrush", "ControlStrokeColorDefaultBrush", light);
             UpdateElevationBorderBrush(brushes, lookup, "AccentControlElevationBorderBrush", "ControlStrokeColorOnAccentSecondaryBrush", "ControlStrokeColorOnAccentDefaultBrush", true);
+            UpdateElevationBorderBrush(brushes, lookup, "TextControlBorderBrush", "ControlStrongStrokeColorDefaultBrush", "ControlStrokeColorDefaultBrush", true);
 
             // App.xaml's and Accent.xaml's, which hold one value per theme.
             if (!brushes.ContainsKey("PageSubHeaderBackgroundBrush2"))
@@ -723,6 +724,17 @@ namespace Telegram.Common
                     TintOpacity = light ? 0 : 0.15,
                     TintLuminosityOpacity = 1,
                     FallbackColor = light ? Color.FromArgb(0xFF, 0xF9, 0xF9, 0xF9) : Color.FromArgb(0xFF, 0x2C, 0x2C, 0x2C)
+                };
+            }
+
+            if (!brushes.ContainsKey("AcrylicToastFillColorBaseBrush"))
+            {
+                brushes["AcrylicToastFillColorBaseBrush"] = new Microsoft.UI.Xaml.Media.AcrylicBrush
+                {
+                    TintColor = light ? Color.FromArgb(0xFF, 0xF3, 0xF3, 0xF3) : Color.FromArgb(0xFF, 0x20, 0x20, 0x20),
+                    TintOpacity = light ? 0 : 0.5,
+                    TintLuminosityOpacity = light ? 0.9 : 0.96,
+                    FallbackColor = light ? Color.FromArgb(0xFF, 0xEE, 0xEE, 0xEE) : Color.FromArgb(0xFF, 0x1C, 0x1C, 0x1C)
                 };
             }
 

@@ -5253,6 +5253,11 @@
     <LoomPage Include="Views\Supergroups\SupergroupEditTypePage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
+    <Compile Include="Loom\LoomProfileColors.cs" />
+    <Compile Include="Loom\LoomThumbnailHost.cs" />
+    <Compile Include="Loom\LoomChatPreview.cs" />
+    <Compile Include="Loom\LoomSceneHost.cs" />
+    <Compile Include="Loom\LoomQuickReply.cs" />
     <Compile Include="Loom\LoomColors.cs" />
     <Compile Include="Views\Business\LoomBusinessPage.cs" />
     <Compile Include="ViewModels\Business\BusinessDay.cs" />

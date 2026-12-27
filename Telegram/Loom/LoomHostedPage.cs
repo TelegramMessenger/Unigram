@@ -92,6 +92,15 @@ namespace Telegram.Views
             }
         }
 
+        // For a page whose action isn't always the same.
+        internal void SetActionText(string text)
+        {
+            if (_action != null)
+            {
+                _action.Content = text;
+            }
+        }
+
         private void OnActionClick(object sender, RoutedEventArgs e)
         {
             (DataContext as ILoomHosted)?.OnAction();
@@ -143,6 +152,18 @@ namespace Telegram.Views
 
                 DataContext = view;
             }
+        }
+
+        // In place of Activate, for a page in a frame with no navigation service, whose owner makes the view and
+        // drives it. The frame's Released has to call Deactivate.
+        internal void Show(LoomView view)
+        {
+            if (view is ILoomHosted hosted)
+            {
+                hosted.Host = this;
+            }
+
+            DataContext = view;
         }
 
         // Not in OnNavigatedFrom, which comes before the exit animation: the page would play it empty.
@@ -208,9 +229,22 @@ namespace Telegram.Views
 
         private static string Localize(string key, long? count)
         {
-            return count is long number
-                ? Locale.Declension(key, number)
-                : LocaleService.Current.GetString(key);
+            if (count is long number)
+            {
+                return Locale.Declension(key, number);
+            }
+
+            // The first six are the engine's own, for screen readers on rows that can be moved. It asks for them in English.
+            return key switch
+            {
+                "Move up" => Strings.LinkAbove,
+                "Move down" => Strings.LinkBelow,
+                "Move earlier" => Strings.AccDescrMoveEarlier,
+                "Move later" => Strings.AccDescrMoveLater,
+                "Press Alt+Shift+Up or Alt+Shift+Down to move it" => Strings.AccDescrMoveUpDownHint,
+                "Press Alt+Shift+Left or Alt+Shift+Right to move it" => Strings.AccDescrMoveLeftRightHint,
+                _ => LocaleService.Current.GetString(key)
+            };
         }
 
         // A name ending in a size is drawn at it, as ChevronRight16, and any other at 24. A character
@@ -264,7 +298,7 @@ namespace Telegram.Views
             if (_emojiFont != emojiFont)
             {
                 _emojiFont = emojiFont;
-                LoomPages.UseFonts(emojiFont, "Assets/Fonts/Telegram.ttf");
+                LoomPages.UseFonts(emojiFont, "Assets/Fonts/Telegram.ttf", "Assets/Fonts/Nunito.ttf");
             }
         }
 
@@ -285,8 +319,11 @@ namespace Telegram.Views
             ("secondary", "SystemControlDisabledChromeDisabledLowBrush"),
             ("disabled", "SystemControlForegroundBaseLowBrush"),
             ("danger", "DangerButtonForeground"),
+            ("critical", "SystemFillColorCriticalBrush"),
+            ("success", "SystemFillColorSuccessBrush"),
             ("call", "MessageCallForegroundBrush"),
             ("callMissed", "MessageCallMissedForegroundBrush"),
+            ("messageHeader", "MessageHeaderForegroundBrush"),
             ("subtleOver", "NavigationViewItemBackgroundPointerOver"),
             ("subtlePressed", "NavigationViewItemBackgroundPressed"),
             ("stroke", "ControlStrokeColorDefaultBrush"),
@@ -306,6 +343,21 @@ namespace Telegram.Views
             ("shimmer", "MenuFlyoutItemBackgroundPointerOver"),
             ("header", "PageSubHeaderBackgroundBrush2"),
             ("headerLine", "NavigationViewContentGridBorderBrush"),
+            ("textSecondary", "TextFillColorSecondaryBrush"),
+            ("unread", "ChatUnreadBadgeBrush"),
+            ("unreadText", "ChatUnreadLabelBrush"),
+            ("toast", "AcrylicToastFillColorBaseBrush"),
+            ("toastLine", "SurfaceStrokeColorDefaultBrush"),
+            ("dialog", "ContentDialogBackground"),
+            ("solid", "SolidBackgroundFillColorBaseBrush"),
+            // What the engine puts under a row while it is dragged. In dark, "solid" is too close to the page's own color.
+            ("background", "SolidBackgroundFillColorTertiaryBrush"),
+            ("placeholder", "TextControlPlaceholderForeground"),
+            ("badge", "ControlAltFillColorTertiaryBrush"),
+            ("fieldLine", "TextControlBorderBrush"),
+            ("buttonDisabled", "ButtonBackgroundDisabled"),
+            ("buttonTextDisabled", "ButtonForegroundDisabled"),
+            ("lineOver", "SystemControlHighlightBaseMediumLowBrush"),
             // The engine's defaults: a titled Button's text, links, Divider and border, a text field's background.
             ("accentText", "AccentButtonForeground"),
             ("link", "SystemControlHyperlinkTextBrush"),
@@ -326,9 +378,12 @@ namespace Telegram.Views
                 new("subtitle", family, 14, 600),
                 new("caption", family, 12),
                 new("title", family, 24, 600),
+                new("balance", $"Nunito, {family}", 28, 600),
+                new("toast", "Segoe UI Variable, Segoe UI", 14),
+                new("toastCaption", "Segoe UI Variable, Segoe UI", 12),
                 new("icon", "Telegram", 25),
                 new("iconSmall", "Telegram", 16)
-            ]);
+            ], LocaleService.Current.FlowDirection == FlowDirection.RightToLeft);
         }
 
         private LoomThemeColor[] GetColors(Theme theme)
@@ -350,6 +405,14 @@ namespace Telegram.Views
                         : null;
 
                     colors.Add(new LoomThemeColor(name, ToArgb(acrylic.FallbackColor), material: material));
+                }
+                else if (brush is SolidGaussianBrush gaussian)
+                {
+                    var material = PowerSavingPolicy.AreMaterialsEnabled
+                        ? LoomMaterial.Blur(ToArgb(gaussian.TintColor), SolidGaussianBrush.Saturation)
+                        : null;
+
+                    colors.Add(new LoomThemeColor(name, ToArgb(gaussian.FallbackColor), material: material));
                 }
                 else if (brush is XamlCompositionBrushBase composition)
                 {

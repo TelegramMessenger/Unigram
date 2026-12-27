@@ -127,12 +127,13 @@ namespace Telegram.Controls.Messages
             Closed?.Invoke(this, EventArgs.Empty);
         }
 
-        public static EmojiMenuFlyout ShowAt(IClientService clientService, EmojiDrawerMode mode, FrameworkElement element, EmojiFlyoutAlignment alignment, EmojiDrawerViewModel viewModel = null)
+        // With bounds, it opens at that part of the element rather than at the whole of it.
+        public static EmojiMenuFlyout ShowAt(IClientService clientService, EmojiDrawerMode mode, FrameworkElement element, EmojiFlyoutAlignment alignment, EmojiDrawerViewModel viewModel = null, Rect? bounds = null)
         {
-            return new EmojiMenuFlyout(clientService, mode, element, alignment, viewModel);
+            return new EmojiMenuFlyout(clientService, mode, element, alignment, viewModel, bounds);
         }
 
-        private EmojiMenuFlyout(IClientService clientService, EmojiDrawerMode mode, FrameworkElement element, EmojiFlyoutAlignment alignment, EmojiDrawerViewModel viewModel = null)
+        private EmojiMenuFlyout(IClientService clientService, EmojiDrawerMode mode, FrameworkElement element, EmojiFlyoutAlignment alignment, EmojiDrawerViewModel viewModel = null, Rect? bounds = null)
         {
             InitializeComponent();
 
@@ -141,7 +142,7 @@ namespace Telegram.Controls.Messages
 
             _popup = new Popup();
 
-            Initialize(clientService, element, alignment, viewModel);
+            Initialize(clientService, element, alignment, viewModel, bounds);
         }
 
         public static EmojiMenuFlyout ShowAt(FrameworkElement element, StoryViewModel story, FrameworkElement reserved, AvailableReactions reactions, EmojiDrawerViewModel viewModel, EmojiFlyoutAlignment alignment = EmojiFlyoutAlignment.Center)
@@ -163,10 +164,12 @@ namespace Telegram.Controls.Messages
             Initialize(story.ClientService, element, alignment, viewModel);
         }
 
-        private void Initialize(IClientService clientService, FrameworkElement element, EmojiFlyoutAlignment alignment, EmojiDrawerViewModel viewModel = null)
+        private void Initialize(IClientService clientService, FrameworkElement element, EmojiFlyoutAlignment alignment, EmojiDrawerViewModel viewModel = null, Rect? bounds = null)
         {
+            var anchor = bounds ?? new Rect(0, 0, element.ActualSize.X, element.ActualSize.Y);
+
             var transform = element.TransformToVisual(null);
-            var position = transform.TransformPoint(new Point());
+            var position = transform.TransformPoint(new Point(anchor.X, anchor.Y));
 
             var count = 8;
 
@@ -313,13 +316,13 @@ namespace Telegram.Controls.Messages
             var compositor = rootVisual.Compositor;
 
             double x = position.X - 6;
-            var y = position.Y + element.ActualHeight + 8;
+            var y = position.Y + anchor.Height + 8;
 
-            var widthDiff = (width - element.ActualSize.X) / 2;
+            var widthDiff = (width - anchor.Width) / 2;
 
             if (alignment == EmojiFlyoutAlignment.TopRight)
             {
-                x = position.X - width + element.ActualWidth + 6;
+                x = position.X - width + anchor.Width + 6;
             }
             else if (alignment == EmojiFlyoutAlignment.Center)
             {
@@ -328,13 +331,13 @@ namespace Telegram.Controls.Messages
             }
             else if (alignment == EmojiFlyoutAlignment.Top)
             {
-                y = position.Y - (height - element.ActualHeight) - 32;
+                y = position.Y - (height - anchor.Height) - 32;
                 x = position.X - widthDiff;
             }
             else if (alignment == EmojiFlyoutAlignment.BottomRight)
             {
                 y = position.Y - height - 8;
-                x = position.X - width + element.ActualWidth + 6;
+                x = position.X - width + anchor.Width + 6;
             }
 
             _popup.Child = this;
