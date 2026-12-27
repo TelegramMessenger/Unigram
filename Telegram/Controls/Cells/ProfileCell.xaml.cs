@@ -1523,42 +1523,6 @@ namespace Telegram.Controls.Cells
             }
         }
 
-        public void UpdateLinkedChat(IClientService clientService, ContainerContentChangingEventArgs args, ContainerContentChangingHandler callback)
-        {
-            var chat = args.Item as Chat;
-
-            if (args.Phase == 0)
-            {
-                TitleLabel.Text = chat.Title;
-            }
-            else if (args.Phase == 1)
-            {
-                if (clientService.TryGetSupergroup(chat, out Supergroup supergroup))
-                {
-                    if (supergroup.HasActiveUsername(out string username))
-                    {
-                        SubtitleLabel.Text = $"@{username}";
-                    }
-                    else
-                    {
-                        SubtitleLabel.Text = Locale.Declension(supergroup.IsChannel ? Strings.R.Subscribers : Strings.R.Members, supergroup.MemberCount);
-                    }
-                }
-            }
-            else if (args.Phase == 2)
-            {
-                Photo.Source = ProfilePictureSource.Chat(clientService, chat);
-                Identity.SetStatus(clientService, chat, BotVerified);
-            }
-
-            if (args.Phase < 2)
-            {
-                args.RegisterUpdateCallback(callback);
-            }
-
-            args.Handled = true;
-        }
-
         public void UpdateCommunity(IClientService clientService, Community community, string subtitle, ContainerContentChangingEventArgs args, ContainerContentChangingHandler callback)
         {
             if (args.Phase == 0)
