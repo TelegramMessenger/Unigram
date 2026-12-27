@@ -1,161 +1,327 @@
-title "Boosts"
-meta structuralAnimation = 0.167
-
+// converted
 type Booster { id: string, title: string, subtitle: string, user: int, picture: int, count: string }
 
-state progress = 0.0
-state boosts = "0"
-state minimumLevel = ""
-state maximumLevel = ""
-state arrowColor = "#6b93ff"
-state level = 0
-state premiumMembers = ""
-state premiumShare = ""
-state boostCount = 0
-state boostsToLevel = 0
-state boosters: [Booster] = []
-state isEmpty = false
-state isChannel = true
-state remaining = ""
-state link = ""
-state scrolled = 0.0
-state span = 1.0
-state banner = 0.0
-state title = ["height": 38.0]
-state bar = ["width": 0.0]
-state bubble = ["width": 0.0]
-
-component StickyTitle(text, scrolled, span, geometry) {
+component StickyTitle(
+    text: string,
+    scrolled: number,
+    span: number,
+    $geometry: Frame,
+    banner: number
+) {
     let collapsed = clamp(scrolled / span, 0, 1)
     let shown = clamp((scrolled - span / 2) / (span / 2), 0, 1)
+
     ZStack(alignment: .top) {
-        Rect().fill(.header).frame(height: 48 + banner).fillWidth().margin(top: -banner).opacity(shown)
-        Rect().fill(.headerLine).frame(height: 1).fillWidth().margin(top: 47).opacity(shown)
-        HStack(spacing: 0) {
-            Text(text).font(.title).lineLimit(1).accessibilityRole("heading").padding(h: 1, v: 3).geometry(geometry).anchor(.leading).scale(1 - 0.417 * collapsed).offset(y: -(20 + geometry.height / 2 - 24) * collapsed)
+        Rectangle()
+            .fill(.header)
+            .frame(height: 48 + banner)
+            .fillWidth()
+            .margin(top: -banner)
+            .opacity(shown)
+        Rectangle().fill(.headerLine).frame(height: 1).fillWidth().margin(top: 47).opacity(shown)
+        HStack {
+            Text(text)
+                .font(.title)
+                .lineLimit(1)
+                .accessibility(role: .heading)
+                .padding(h: 1, v: 3)
+                .geometry($geometry)
+                .anchor(.leading)
+                .scale(1 - 0.417 * collapsed)
+                .offset(y: -(20 + geometry.height / 2 - 24) * collapsed)
             Spacer()
-        }.padding(top: 20, h: 52).maxWidth(1048)
+        }.padding(h: 52, top: 20).frame(maxWidth: 1048)
     }.fillWidth().sticky()
 }
 
-component LevelLabels(minimum, maximum, tint) {
-    HStack(spacing: 0) {
-        Text(minimum).fontWeight(.semibold).color(tint).lineLimit(1)
+component LevelLabels(minimum: string, maximum: string, tint: color) {
+    HStack {
+        Text(minimum).font(weight: .semibold).foreground(tint).lineLimit(1)
         Spacer()
-        Text(maximum).fontWeight(.semibold).color(tint).lineLimit(1)
-    }.padding(top: 4, bottom: 5, h: 8).frame(height: 28)
+        Text(maximum).font(weight: .semibold).foreground(tint).lineLimit(1)
+    }.padding(h: 8, top: 4, bottom: 5).frame(height: 28)
 }
 
-component PremiumProgress(value, text, minimum, maximum, icon, arrowColor, bar, bubble) {
+component PremiumProgress(
+    value: number,
+    text: string,
+    minimum: string,
+    maximum: string,
+    icon: image,
+    arrowColor: color,
+    $bar: Frame,
+    $bubble: Frame
+) {
     let at = bar.width * value
     let left = clamp(at, 0, 2.5) == at
     let right = !left && bar.width - at <= 2.5
-    let slant = left ? at + 5.5 : right ? bar.width - at + 5.5 : 0
+    let slant: number = left ? at + 5.5 : right ? bar.width - at + 5.5 : 0
     let start = left ? "M\(6 - slant) -1" : "M0 0 L0 2 C0.923074 2 1.80816 2.36679 2.46094 3.01953"
-    let end = right ? "L\(11 + slant) -1 Z" : "L14.5391 3.01953 C15.1918 2.36679 16.0769 2 17 2 L17 0 Z"
-    VStack(spacing: 6) {
+    let end = right
+        ? "L\(11 + slant) -1 Z"
+        : "L14.5391 3.01953 C15.1918 2.36679 16.0769 2 17 2 L17 0 Z"
+
+    VStack(spacing: 6, alignment: .center) {
         ZStack(alignment: .topLeading) {
-            Path("\(start) L6.76172 7.32031 C7.23956 7.79815 8 8 8.5 8 C9 8 9.76044 7.79815 10.2383 7.32031 \(end)").fill(arrowColor).frame(width: left || right ? 11 + slant : 17, height: left || right ? 9 : 8).flipsForRightToLeft().offset(x: at - 8.5 + (left ? 6 - slant : 0), y: left || right ? 37 : 38)
+            Path(
+                "\(start) L6.76172 7.32031 C7.23956 7.79815 8 8 8.5 8 C9 8 9.76044 7.79815 10.2383 7.32031 \(end)"
+            )
+                .fill(arrowColor)
+                .frame(width: left || right ? 11 + slant : 17, height: left || right ? 9 : 8)
+                .scale(x: env.rightToLeft ? -1 : 1)
+                .offset(x: at - 8.5 + (left ? 6 - slant : 0), y: left || right ? 37 : 38)
             HStack(spacing: 4) {
-                Image(icon).foreground("#ffffff").frame(width: 20, height: 20)
-                Text(text).contentTransition("pushNumeric").fontSize(20).fontWeight(.semibold).color("#ffffff").lineLimit(1)
-            }.padding(h: 12).frame(height: 40).geometry(bubble).gradient(colors: ["#6b93ff", "#976fff", "#cc6cdd"], stops: [0.0064, 0.5333, 1], angle: 0).cornerRadius(topLeading: 20, topTrailing: 20, bottomLeading: clamp(at + 5.5, 8, 20), bottomTrailing: clamp(bar.width - at + 5.5, 8, 20)).offset(x: clamp(at - bubble.width / 2, -12, bar.width - bubble.width + 12))
+                Image(icon).foreground(#fff).frame(width: 20, height: 20)
+                Text(text)
+                    .textTransition(.fade)
+                    .font(size: 20, weight: .semibold)
+                    .foreground(#fff)
+                    .lineLimit(1)
+            }
+            .padding(h: 12)
+            .frame(height: 40)
+            .geometry($bubble)
+            .background(.linear([#6b93ff, #976fff, #cc6cdd], angle: 0, stops: [0.0064, 0.5333, 1]))
+            .cornerRadius(
+                topLeading: 20,
+                topTrailing: 20,
+                bottomLeading: clamp(at + 5.5, 8, 20),
+                bottomTrailing: clamp(bar.width - at + 5.5, 8, 20)
+            )
+            .offset(x: clamp(at - bubble.width / 2, -12, bar.width - bubble.width + 12))
         }.fillWidth().frame(height: 46)
         ZStack(alignment: .topLeading) {
-            LevelLabels(minimum: minimum, maximum: maximum, tint: .text).fillWidth().background(.surface).cornerRadius(4)
+            LevelLabels(minimum: minimum, maximum: maximum, tint: .text)
+                .fillWidth()
+                .background(.surface)
+                .cornerRadius(4)
             if at > 0 {
                 ZStack(alignment: .topLeading) {
-                    LevelLabels(minimum: minimum, maximum: maximum, tint: "#ffffff").frame(width: bar.width).gradient(colors: ["#6b93ff", "#976fff", "#cc6cdd"], stops: [0.0064, 0.5333, 1], angle: 0)
-                }.frame(width: "\(value * 100)%", height: 28).cornerRadius(4).clip().accessibilityRole("none")
+                    LevelLabels(minimum: minimum, maximum: maximum, tint: #fff)
+                        .frame(width: bar.width)
+                        .background(
+                            .linear(
+                                [#6b93ff, #976fff, #cc6cdd],
+                                angle: 0,
+                                stops: [0.0064, 0.5333, 1]
+                            )
+                        )
+                }
+                .frame(width: value * 100%, height: 28)
+                .cornerRadius(4)
+                .clip()
+                .accessibility(hidden: true)
             }
-            Rect().fill(.clear).fillWidth().frame(height: 28).cornerRadius(4).border(.cardLine, width: 1)
-        }.fillWidth().frame(height: 28).geometry(bar)
-    }.fillWidth().accessibility(l10n("BoostsExisting"), role: "group", value: "\(text), \(minimum) – \(maximum)")
+            Rectangle().fill(.clear).fillWidth().frame(height: 28).cornerRadius(4).border(.cardLine)
+        }.fillWidth().frame(height: 28).geometry($bar)
+    }
+    .fillWidth()
+    .accessibility(l10n("BoostsExisting"), role: .group, value: "\(text), \(minimum) – \(maximum)")
 }
 
-component OverviewItem(value, title, share = "") {
-    VStack(alignment: .leading, spacing: 0) {
-        HStack(alignment: .bottom, spacing: 4) {
+component OverviewItem(value: string, title: string, share: string = "") {
+    VStack {
+        HStack(spacing: 4, alignment: .bottom) {
             Text(value).font(.subtitle).lineLimit(1)
-            if share != "" { Text(share).font(.caption).color(.secondary).lineLimit(1) }
+            if share != "" { Text(share).font(.caption).foreground(.secondary).lineLimit(1) }
         }
-        Text(title).font(.caption).color(.secondary)
-    }.padding(h: 12, v: 8).accessibility(title, role: "group", value: share != "" ? "\(value), \(share)" : value)
+        Text(title).font(.caption).foreground(.secondary)
+    }
+    .justify(.center)
+    .padding(h: 12, v: 8)
+    .accessibility(title, role: .group, value: share != "" ? "\(value), \(share)" : value)
 }
 
-component BoosterCell(title, subtitle, user, picture, count) {
-    HStack(spacing: 0) {
-        HStack {
+component BoosterCell(title: string, subtitle: string, user: int, picture: int, count: string) {
+    HStack {
+        HStack(spacing: 8) {
             if user != 0 {
                 ProfilePicture(user: user)
             } else {
-                Media("given:\(picture)").frame(width: 36, height: 36)
+                Surface("given:\(picture)").frame(width: 36, height: 36)
             }
-        }.padding(trailing: 8, v: 6)
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
+        }.padding(v: 6, trailing: 8)
+        VStack {
+            VStack {
                 Spacer()
-                HStack(alignment: .bottom, spacing: 4) {
+                HStack(spacing: 4, alignment: .bottom) {
                     Text(title).lineLimit(1)
                     if count != "" {
-                        HStack(spacing: 0) {
-                            Image("Boosters12").foreground(.unreadText).frame(width: 11, height: 11).accessibilityLabel(l10n("Boosts"))
-                            Text(count).fontSize(11).monospaced("digits").color(.unreadText).lineLimit(1)
-                        }.padding(h: 4).frame(minWidth: 16).frame(height: 16).background(.unread).cornerRadius(8).priority(1)
+                        HStack {
+                            Image(.Boosters12)
+                                .foreground(.unreadText)
+                                .frame(width: 11, height: 11)
+                                .accessibility(l10n("Boosts"))
+                            Text(count)
+                                .font(size: 11, digits: .equal)
+                                .foreground(.unreadText)
+                                .lineLimit(1)
+                        }
+                        .justify(.center)
+                        .padding(h: 4)
+                        .frame(height: 16, minWidth: 16)
+                        .background(.unread)
+                        .cornerRadius(8)
+                        .priority(1)
                     }
                 }
             }.frame(height: 24)
-            VStack(alignment: .leading, spacing: 0) { Text(subtitle).font(.caption).color(.secondary).lineLimit(1); Spacer() }.frame(height: 24)
+            VStack {
+                Text(subtitle).font(.caption).foreground(.secondary).lineLimit(1)
+                Spacer()
+            }.frame(height: 24)
         }.fillWidth()
     }.padding(h: 12).fillWidth()
 }
 
-ScrollView(offset: $scrolled) {
-    VStack(spacing: 0) {
-        StickyTitle(text: l10n("Boosts"), scrolled: scrolled, span: span, geometry: $title)
-        VStack(spacing: 16) {
-            PremiumProgress(value: progress, text: boosts, minimum: minimumLevel, maximum: maximumLevel, icon: "BoostFilled", arrowColor: arrowColor, bar: $bar, bubble: $bubble)
-            Section(header: "StatisticOverview") {
-                Grid(2, spacing: 0) {
-                    OverviewItem(value: "\(level)", title: l10n("BoostsLevel2"))
-                    OverviewItem(value: premiumMembers, title: l10n(isChannel ? "PremiumSubscribers" : "PremiumMembers"), share: premiumShare)
-                    OverviewItem(value: "\(boostCount)", title: l10n("BoostsExisting"))
-                    OverviewItem(value: "\(boostsToLevel)", title: l10n("BoostsToLevel"))
-                }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
-            }
-            if isEmpty {
-                Section(header: "Boosters") {
-                    HStack(spacing: 0) {
-                        Text(l10n(isChannel ? "NoBoostersHint" : "NoBoostersGroupHint")).color(.secondary)
-                        Spacer()
-                    }.padding(h: 13, v: 9).fillWidth().frame(minHeight: 50).background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+component ChatBoostsPage(
+    progress: number = 0.0,
+    boosts: string = "0",
+    minimumLevel: string = "",
+    maximumLevel: string = "",
+    arrowColor: color = #6b93ff,
+    level: int = 0,
+    premiumMembers: string = "",
+    premiumShare: string = "",
+    boostCount: int = 0,
+    boostsToLevel: int = 0,
+    boosters: [Booster] = [],
+    isEmpty: bool = false,
+    isChannel: bool = true,
+    remaining: string = "",
+    link: string = "",
+    $scrolled: number,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event copyLink()
+    event loadMore()
+    event open(user: int)
+    event shareLink()
+    state title = Frame(height: 38.0)
+    state bar = Frame(width: 0.0)
+    state bubble = Frame(width: 0.0)
+
+    ScrollView(offset: $scrolled) {
+        VStack(alignment: .center) {
+            StickyTitle(
+                text: l10n("Boosts"),
+                scrolled: scrolled,
+                span: span,
+                geometry: $title,
+                banner: banner
+            )
+            VStack(spacing: 16, alignment: .center) {
+                PremiumProgress(
+                    value: progress,
+                    text: boosts,
+                    minimum: minimumLevel,
+                    maximum: maximumLevel,
+                    icon: .BoostFilled,
+                    arrowColor: arrowColor,
+                    bar: $bar,
+                    bubble: $bubble
+                )
+                Section(header: "StatisticOverview") {
+                    Grid(columns: 2, spacing: 0, rowSpacing: 0) {
+                        OverviewItem(value: "\(level)", title: l10n("BoostsLevel2"))
+                        OverviewItem(
+                            value: premiumMembers,
+                            title: l10n(isChannel ? "PremiumSubscribers" : "PremiumMembers"),
+                            share: premiumShare
+                        )
+                        OverviewItem(value: "\(boostCount)", title: l10n("BoostsExisting"))
+                        OverviewItem(value: "\(boostsToLevel)", title: l10n("BoostsToLevel"))
+                    }
+                    .padding(1)
+                    .fillWidth()
+                    .background(.card)
+                    .cornerRadius(4)
+                    .border(.cardLine, background: .inner)
                 }
-            } else {
-                Section(header: "Boosters", footer: isChannel ? "BoostersInfoDescription" : "BoostersInfoGroupDescription") {
-                    VStack(spacing: 4) {
-                        List(spacing: 4) {
-                            for booster in boosters key booster.id {
-                                SettingsRow {
-                                    BoosterCell(title: booster.title, subtitle: booster.subtitle, user: booster.user, picture: booster.picture, count: booster.count)
-                                }.onTap { emit("open", booster.user) }
-                            }
-                        }.accessibilityLabel(l10n("Boosters"))
-                        if remaining != "" {
-                            SettingsButton(title: remaining, icon: "ChevronDown", chevron: false).onTap { emit("loadMore") }
+                if isEmpty {
+                    Section(header: "Boosters") {
+                        HStack {
+                            Text(l10n(isChannel ? "NoBoostersHint" : "NoBoostersGroupHint"))
+                                .foreground(.secondary)
+                            Spacer()
                         }
-                    }.fillWidth()
+                        .padding(h: 13, v: 9)
+                        .fillWidth()
+                        .frame(minHeight: 50)
+                        .background(.card)
+                        .cornerRadius(4)
+                        .border(.cardLine, background: .inner)
+                    }
+                } else {
+                    Section(
+                        header: "Boosters",
+                        footer: isChannel
+                            ? "BoostersInfoDescription"
+                            : "BoostersInfoGroupDescription"
+                    ) {
+                        VStack(spacing: 4, alignment: .center) {
+                            List(spacing: 4) {
+                                for booster in boosters key booster.id {
+                                    SettingsRow {
+                                        BoosterCell(
+                                            title: booster.title,
+                                            subtitle: booster.subtitle,
+                                            user: booster.user,
+                                            picture: booster.picture,
+                                            count: booster.count
+                                        )
+                                    }.onTap { emit open(booster.user) }
+                                }
+                            }.accessibility(l10n("Boosters"))
+                            if remaining != "" {
+                                SettingsButton(
+                                    title: remaining,
+                                    icon: "ChevronDown",
+                                    chevron: false
+                                ).onTap { emit loadMore() }
+                            }
+                        }.fillWidth()
+                    }
                 }
-            }
-            Section(header: "LinkForBoosting") {
-                VStack(spacing: 8) {
-                    Button(action: { emit("copyLink") }) {
-                        Text(link).color(.text).lineLimit(1)
-                    }.fillWidth().frame(height: 32).background(.surface).hoverColor(.cardOver).pressColor(.cardPressed).cornerRadius(4).border(.cardLineOver, width: 1, background: .inner).pressBorder(.stroke).colorAnimation(duration: 0.083).cursor(.pointingHand).opacity(link == "" ? 0.5 : 1).disabled(link == "").accessibilityHelp(l10n("CopyLink"))
-                    Button(action: { emit("shareLink") }) {
-                        Text(l10n("ShareLink")).color(.accentText).lineLimit(1)
-                    }.fillWidth().frame(height: 32).background(.accent).hoverColor(.accentOver).pressColor(.accentPressed).cornerRadius(4).border(.accentLine, width: 1, background: .inner).hoverBorder(.accentLineOver).pressBorder(.accentLinePressed).colorAnimation(duration: 0.083).cursor(.pointingHand).opacity(link == "" ? 0.5 : 1).disabled(link == "")
-                }.padding(h: 13, v: 9).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
-            }
-        }.padding(top: 24, bottom: 80, h: 24).maxWidth(1048)
-    }
-}.contentInsets(top: banner)
+                Section(header: "LinkForBoosting") {
+                    VStack(spacing: 8, alignment: .center) {
+                        Button { Text(link).foreground(.text).lineLimit(1) }
+                            .onTap { emit copyLink() }
+                            .fillWidth()
+                            .frame(height: 32)
+                            .background(.surface, hover: .cardOver, press: .cardPressed)
+                            .cornerRadius(4)
+                            .border(.cardLineOver, background: .inner, press: .stroke)
+                            .animation(.ease(0.083), for: .color)
+                            .cursor(.hand)
+                            .opacity(link == "" ? 0.5 : 1)
+                            .disabled(link == "")
+                            .accessibility(hint: l10n("CopyLink"))
+                        Button { Text(l10n("ShareLink")).foreground(.accentText).lineLimit(1) }
+                            .onTap { emit shareLink() }
+                            .fillWidth()
+                            .frame(height: 32)
+                            .background(.accent, hover: .accentOver, press: .accentPressed)
+                            .cornerRadius(4)
+                            .border(
+                                .accentLine,
+                                background: .inner,
+                                hover: .accentLineOver,
+                                press: .accentLinePressed
+                            )
+                            .animation(.ease(0.083), for: .color)
+                            .cursor(.hand)
+                            .opacity(link == "" ? 0.5 : 1)
+                            .disabled(link == "")
+                    }
+                    .padding(h: 13, v: 9)
+                    .fillWidth()
+                    .background(.card)
+                    .cornerRadius(4)
+                    .border(.cardLine, background: .inner)
+                }
+            }.padding(h: 24, top: 24, bottom: 80).frame(maxWidth: 1048)
+        }
+    }.contentInsets(top: banner).contentAnimation(.easeOut(0.167))
+}

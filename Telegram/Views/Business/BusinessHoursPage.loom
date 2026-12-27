@@ -1,54 +1,74 @@
-title "BusinessHours"
-meta structuralAnimation = 0.167
-
+// converted
 type Day { index: int, name: string, description: string, isOpen: bool }
 
-type Part { text: string, weight: int, italic: bool }
+component DayRow(day: Day) {
+    event changeHours(index: int)
+    event toggleHours(index: int)
 
-state info: [Part] = []
-state isEnabled = false
-state days: [Day] = []
-state zoneName = ""
-state scrolled = 0.0
-state rest = 0.0
-state span = 1.0
-state banner = 0.0
-state title = ["height": 38.0]
-
-component DayRow(day) {
     ZStack(alignment: .trailing) {
         SettingsRow {
             SettingsIcon(icon: "")
             SettingsText(title: day.name, description: day.description)
             Spacer()
-            Rect().frame(width: 73, height: 1)
-        }.onTap { emit("changeHours", day.index) }
-        HStack(spacing: 0) {
-            Rect().fill(.cardLine).frame(width: 1, height: 24)
-            Toggle(value: day.isOpen).onChange { emit("toggleHours", day.index) }.accessibilityLabel(day.name).margin(leading: 12, trailing: 20)
+            Rectangle().frame(width: 73, height: 1)
+        }.onTap { emit changeHours(day.index) }
+        HStack {
+            Rectangle().fill(.cardLine).frame(width: 1, height: 24)
+            Toggle(day.isOpen)
+                .onChange { emit toggleHours(day.index) }
+                .accessibility(day.name)
+                .margin(leading: 12, trailing: 20)
         }
     }.fillWidth()
 }
 
-ScrollView(offset: $scrolled) {
-    VStack(spacing: 0) {
-        HeroHeader(asset: "Assets/Animations/BusinessHours.tgs", title: l10n("BusinessHours"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info)
-        VStack(spacing: 16) {
-            Section {
-                SettingsCheckBoxItem(title: l10n("BusinessHoursShow"), selected: isEnabled).onTap { withAnimation(0.167) { isEnabled = !isEnabled } }
-            }
-            if isEnabled {
-                VStack(spacing: 16) {
-                    Section(header: "BusinessHours") {
-                        for day in slice(days, 0, 7) key day.index {
-                            DayRow(day: day)
+component BusinessHoursPage(
+    info: [Span] = [],
+    $isEnabled: bool,
+    days: [Day] = [],
+    zoneName: string = "",
+    $scrolled: number,
+    rest: number = 0.0,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event changeTimeZone()
+    state title = Frame(height: 38.0)
+
+    ScrollView(offset: $scrolled) {
+        VStack(alignment: .center) {
+            HeroHeader(
+                asset: "Assets/Animations/BusinessHours.tgs",
+                title: l10n("BusinessHours"),
+                scrolled: scrolled,
+                rest: rest,
+                span: span,
+                geometry: $title,
+                banner: banner,
+                infoSpans: info
+            )
+            VStack(spacing: 16, alignment: .center) {
+                Section {
+                    SettingsCheckBoxItem(title: l10n("BusinessHoursShow"), selected: isEnabled)
+                        .onTap { withAnimation(.ease(0.167)) { isEnabled = !isEnabled } }
+                }
+                if isEnabled {
+                    VStack(spacing: 16, alignment: .center) {
+                        Section(header: "BusinessHours") {
+                            for day in days.slice(0, 7) key day.index {
+                                DayRow(day: day)
+                            }
                         }
-                    }
-                    Section {
-                        SettingsButton(title: l10n("BusinessHoursTimezone"), badge: zoneName, chevron: false).onTap { emit("changeTimeZone") }
-                    }
-                }.fillWidth()
-            }
-        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
-    }
-}.contentInsets(top: banner)
+                        Section {
+                            SettingsButton(
+                                title: l10n("BusinessHoursTimezone"),
+                                badge: zoneName,
+                                chevron: false
+                            ).onTap { emit changeTimeZone() }
+                        }
+                    }.fillWidth()
+                }
+            }.padding(h: 24, top: 16, bottom: 32).frame(maxWidth: 1048)
+        }
+    }.contentInsets(top: banner).contentAnimation(.easeOut(0.167))
+}

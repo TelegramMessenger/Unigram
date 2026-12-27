@@ -1,60 +1,102 @@
-title "PrivacySettings"
-
-type Part { text: string, weight: int, italic: bool, spoiler: bool }
+// converted
 type Rule { id: int, title: string, glyph: string, badge: string, premium: bool }
 
-state blockedUsers = ""
-state hasPasscode = ""
-state hasPasskeys = ""
-state hasPassword = ""
-state defaultTtl = ""
-state hasEmailAddress = false
-state emailAddressPattern: [Part] = []
-state rules: [Rule] = []
-state accountTtlTitles: [string] = []
-state accountTtl = 0
-state isContactsSuggestEnabled = true
-state showsSensitiveContent = false
-state ignoreSensitiveContentRestrictions = false
-state isSecretPreviewsEnabled = true
+component SettingsPrivacyAndSecurityPage(
+    blockedUsers: string = "",
+    hasPasscode: string = "",
+    hasPasskeys: string = "",
+    hasPassword: string = "",
+    defaultTtl: string = "",
+    hasEmailAddress: bool = false,
+    emailAddressPattern: [Span] = [],
+    rules: [Rule] = [],
+    accountTtlTitles: [string] = [],
+    $accountTtl: int,
+    $isContactsSuggestEnabled: bool,
+    showsSensitiveContent: bool = false,
+    $ignoreSensitiveContentRestrictions: bool,
+    $isSecretPreviewsEnabled: bool
+) {
+    event archiveSettings()
+    event changeEmail()
+    event clearPayments()
+    event openAutoDelete()
+    event openBlockedUsers()
+    event openRule(id: int)
+    event openWebSessions()
+    event passcode()
+    event passkeys()
+    event password()
 
-ScrollView {
-    SettingsPage {
-        Section {
-            SettingsButton(title: l10n("BlockedUsers"), icon: "HandRight", badge: blockedUsers).onTap { emit("openBlockedUsers") }
-            SettingsButton(title: l10n("Passcode"), icon: "LockClosed", badge: hasPasscode).onTap { emit("passcode") }
-            SettingsButton(title: l10n("Passkey"), icon: "Key", badge: hasPasskeys).onTap { emit("passkeys") }
-            SettingsButton(title: l10n("TwoStepVerification"), icon: "ShieldCheckmark", badge: hasPassword).onTap { emit("password") }
-            SettingsButton(title: l10n("AutoDeleteMessages"), icon: "Timer", badge: defaultTtl).onTap { emit("openAutoDelete") }
-            if hasEmailAddress {
-                SettingsButton(title: l10n("EmailLogin"), icon: "Mention", badgeSpans: emailAddressPattern).onTap { emit("changeEmail") }
+    ScrollView {
+        SettingsPage {
+            Section {
+                SettingsButton(title: l10n("BlockedUsers"), icon: "HandRight", badge: blockedUsers)
+                    .onTap { emit openBlockedUsers() }
+                SettingsButton(title: l10n("Passcode"), icon: "LockClosed", badge: hasPasscode)
+                    .onTap { emit passcode() }
+                SettingsButton(title: l10n("Passkey"), icon: "Key", badge: hasPasskeys)
+                    .onTap { emit passkeys() }
+                SettingsButton(
+                    title: l10n("TwoStepVerification"),
+                    icon: "ShieldCheckmark",
+                    badge: hasPassword
+                ).onTap { emit password() }
+                SettingsButton(title: l10n("AutoDeleteMessages"), icon: "Timer", badge: defaultTtl)
+                    .onTap { emit openAutoDelete() }
+                if hasEmailAddress {
+                    SettingsButton(
+                        title: l10n("EmailLogin"),
+                        icon: "Mention",
+                        badgeSpans: emailAddressPattern
+                    ).onTap { emit changeEmail() }
+                }
             }
-        }
-        Section(header: "PrivacyTitle", footer: "GroupsAndChannelsHelp") {
-            for rule in slice(rules, 0, 12) key rule.id {
-                SettingsButton(title: rule.title, icon: rule.glyph, badge: rule.badge, premium: rule.premium).onTap { emit("openRule", rule.id) }
+            Section(header: "PrivacyTitle", footer: "GroupsAndChannelsHelp") {
+                for rule in rules.slice(0, 12) key rule.id {
+                    SettingsButton(
+                        title: rule.title,
+                        icon: rule.glyph,
+                        badge: rule.badge,
+                        premium: rule.premium
+                    ).onTap { emit openRule(rule.id) }
+                }
             }
-        }
-        Section {
-            SettingsButton(title: l10n("ArchiveSettings"), icon: "Archive", chevron: false).onTap { emit("archiveSettings") }
-        }
-        Section(header: "DeleteMyAccount", footer: "DeleteAccountHelp") {
-            SettingsComboBox(title: l10n("DeleteAccountIfAwayFor3"), titles: accountTtlTitles, chosen: $accountTtl)
-        }
-        Section(header: "PrivacyBots", footer: "PrivacyBotsInfo") {
-            SettingsButton(title: l10n("PrivacyPaymentsClear"), icon: "Delete", tint: .danger, chevron: false).onTap { emit("clearPayments") }
-            SettingsButton(title: l10n("WebSessionsTitle"), icon: "Globe").onTap { emit("openWebSessions") }
-        }
-        Section(header: "Contacts", footer: "SuggestContactsInfo") {
-            SettingsCheckBox(title: l10n("SuggestContacts"), isOn: $isContactsSuggestEnabled)
-        }
-        if showsSensitiveContent {
-            Section(footer: "ShowSensitiveContentInfo") {
-                SettingsCheckBox(title: l10n("ShowSensitiveContent"), isOn: $ignoreSensitiveContentRestrictions)
+            Section {
+                SettingsButton(title: l10n("ArchiveSettings"), icon: "Archive", chevron: false)
+                    .onTap { emit archiveSettings() }
             }
-        }
-        Section(header: "SecretChat", footer: "SecretWebPageInfo") {
-            SettingsCheckBox(title: l10n("SecretWebPage"), isOn: $isSecretPreviewsEnabled)
+            Section(header: "DeleteMyAccount", footer: "DeleteAccountHelp") {
+                SettingsComboBox(
+                    title: l10n("DeleteAccountIfAwayFor3"),
+                    titles: accountTtlTitles,
+                    chosen: $accountTtl
+                )
+            }
+            Section(header: "PrivacyBots", footer: "PrivacyBotsInfo") {
+                SettingsButton(
+                    title: l10n("PrivacyPaymentsClear"),
+                    icon: "Delete",
+                    tint: .danger,
+                    chevron: false
+                ).onTap { emit clearPayments() }
+                SettingsButton(title: l10n("WebSessionsTitle"), icon: "Globe")
+                    .onTap { emit openWebSessions() }
+            }
+            Section(header: "Contacts", footer: "SuggestContactsInfo") {
+                SettingsCheckBox(title: l10n("SuggestContacts"), isOn: $isContactsSuggestEnabled)
+            }
+            if showsSensitiveContent {
+                Section(footer: "ShowSensitiveContentInfo") {
+                    SettingsCheckBox(
+                        title: l10n("ShowSensitiveContent"),
+                        isOn: $ignoreSensitiveContentRestrictions
+                    )
+                }
+            }
+            Section(header: "SecretChat", footer: "SecretWebPageInfo") {
+                SettingsCheckBox(title: l10n("SecretWebPage"), isOn: $isSecretPreviewsEnabled)
+            }
         }
     }
 }

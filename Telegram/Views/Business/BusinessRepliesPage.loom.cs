@@ -150,8 +150,10 @@ namespace Telegram.Views.Business
         }
 
         // The page takes the drop from this one change, so it has to come before any other update.
-        private async void Move(int from, int to)
+        private async void Move(int id, int? before)
         {
+            var (from, to) = PlacesOf(_shortcuts, x => x.Id == id, before == null ? null : x => x.Id == before);
+
             if (from < 0 || to < 0 || from >= _shortcuts.Count || to >= _shortcuts.Count)
             {
                 return;

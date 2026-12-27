@@ -1,66 +1,109 @@
-title "Language"
-meta structuralAnimation = 0.167
-
+// converted
 type Language { id: string, name: string, nativeName: string }
 
-state translateMessages = false
-state translateChats = false
-state isPremium = false
-state doNotTranslate = ""
-state query = ""
-state selectedId = ""
-state languages: [Language] = []
-state loadingLanguages = true
-state skeleton = ["width": 0.0, "height": 0.0]
-
-component Shimmer(width, height, left, travel) {
+component Shimmer(width: number, height: number, left: int, travel: number) {
     ZStack(alignment: .leading) {
-        Rect().fill(.shimmer)
-        Rect().gradient(colors: ["clear", "shimmer", "clear"], angle: 0).frame(width: travel, height: height).keyframes(x: [-travel - left, travel - left], duration: 1, repeat: true, restart: travel)
+        Rectangle().fill(.shimmer)
+        Rectangle()
+            .fill(.linear([.clear, .shimmer, .clear], angle: 0))
+            .frame(width: travel, height: height)
+            .keyframes(
+                x: [-travel - left, travel - left],
+                duration: 1,
+                repeat: .forever,
+                restart: travel
+            )
     }.frame(width: width, height: height).cornerRadius(height / 2).clip()
 }
 
-component LanguageSkeleton(title, subtitle, travel) {
-    HStack(spacing: 0) {
+component LanguageSkeleton(title: number, subtitle: number, travel: number) {
+    HStack {
         Shimmer(width: 20, height: 20, left: 19, travel: travel).margin(leading: 18, trailing: 20)
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(spacing: 8) {
             Shimmer(width: title, height: 12, left: 59, travel: travel)
             Shimmer(width: subtitle, height: 12, left: 59, travel: travel)
         }.padding(top: 15, bottom: 16)
         Spacer()
-    }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+    }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, background: .inner)
 }
 
-ScrollView {
-    SettingsPage {
-        Section(header: "TranslateMessages", footer: "TranslateMessagesInfo1") {
-            SettingsCheckBox(title: l10n("ShowTranslateButton"), isOn: $translateMessages)
-            SettingsCheckBoxItem(title: l10n("ShowTranslateChatButton"), selected: translateChats && isPremium, locked: !isPremium, chevron: isPremium).onTap { emit("changeTranslateChat") }
-            if translateMessages || translateChats {
-                SettingsButton(title: l10n("DoNotTranslate"), icon: "HandRight", badge: doNotTranslate).onTap { emit("changeDoNotTranslate") }
+component SettingsLanguagePage(
+    $translateMessages: bool,
+    translateChats: bool = false,
+    isPremium: bool = false,
+    doNotTranslate: string = "",
+    $query: string,
+    selectedId: string = "",
+    languages: [Language] = [],
+    loadingLanguages: bool = true
+) {
+    event change(id: string)
+    event changeDoNotTranslate()
+    event changeTranslateChat()
+    event menu(id: string, rootX: number, rootY: number)
+    state isSearching = false
+    state skeleton = Frame(width: 0.0, height: 0.0)
+
+    ScrollView {
+        SettingsPage {
+            Section(header: "TranslateMessages", footer: "TranslateMessagesInfo1") {
+                SettingsCheckBox(title: l10n("ShowTranslateButton"), isOn: $translateMessages)
+                SettingsCheckBoxItem(
+                    title: l10n("ShowTranslateChatButton"),
+                    selected: translateChats && isPremium,
+                    locked: !isPremium,
+                    chevron: isPremium
+                ).onTap { emit changeTranslateChat() }
+                if translateMessages || translateChats {
+                    SettingsButton(
+                        title: l10n("DoNotTranslate"),
+                        icon: "HandRight",
+                        badge: doNotTranslate
+                    ).onTap { emit changeDoNotTranslate() }
+                }
+            }
+            Section(header: "Language") {
+                SearchField(text: $query, isFocused: $isSearching, placeholder: l10n("Search"), id: "search")
+                    .frame(maxWidth: 280)
+                    .alignSelf(.leading)
+                if loadingLanguages {
+                    VStack(spacing: 4, alignment: .center) {
+                        for widths, i in [
+                            [96, 64],
+                            [72, 88],
+                            [120, 72],
+                            [84, 56],
+                            [104, 80],
+                            [68, 96],
+                            [112, 64],
+                            [88, 72],
+                            [100, 60],
+                            [76, 84]
+                        ] key i {
+                            LanguageSkeleton(
+                                title: widths[0],
+                                subtitle: widths[1],
+                                travel: skeleton.width
+                            ).opacity((10.0 - i) / 10.0)
+                        }
+                    }.fillWidth().padding(top: 2).geometry($skeleton)
+                } else {
+                    List(spacing: 4) {
+                        for language in languages key language.id {
+                            SettingsRow {
+                                RadioButton(language.id, selectedId)
+                                    .padding(leading: 18, trailing: 20)
+                                VStack {
+                                    Text(language.nativeName).font(.subtitle).lineLimit(1)
+                                    Text(language.name).foreground(.secondary).lineLimit(1)
+                                }.padding(top: 11, bottom: 12, trailing: 12).fillWidth()
+                            }
+                            .onTap { emit change(language.id) }
+                            .onMenu { e => emit menu(language.id, e.inPage.x, e.inPage.y) }
+                        }
+                    }.padding(top: 2).accessibility(l10n("Language"))
+                }
             }
         }
-        Section(header: "Language") {
-            SearchField(l10n("Search"), text: $query).maxWidth(280).alignSelf(.leading).id("search")
-            if loadingLanguages {
-                VStack(spacing: 4) {
-                    for widths, i in [[96, 64], [72, 88], [120, 72], [84, 56], [104, 80], [68, 96], [112, 64], [88, 72], [100, 60], [76, 84]] key i {
-                        LanguageSkeleton(title: widths[0], subtitle: widths[1], travel: skeleton.width).opacity((10.0 - i) / 10.0)
-                    }
-                }.fillWidth().padding(top: 2).geometry($skeleton)
-            } else {
-                List(spacing: 4) {
-                    for language in languages key language.id {
-                        SettingsRow {
-                            RadioButton(value: language.id == selectedId).padding(leading: 18, trailing: 20)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(language.nativeName).font(.subtitle).lineLimit(1)
-                                Text(language.name).color(.secondary).lineLimit(1)
-                            }.padding(top: 11, bottom: 12, trailing: 12).fillWidth()
-                        }.onTap { emit("change", language.id) }.onMenu { emit("menu", language.id, rootX, rootY) }
-                    }
-                }.padding(top: 2).accessibilityLabel(l10n("Language"))
-            }
-        }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

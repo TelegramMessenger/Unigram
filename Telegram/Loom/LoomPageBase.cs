@@ -8,6 +8,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -99,6 +100,28 @@ namespace Telegram.Views
         public double Banner => Host?.BannerHeight ?? 0;
 
         void ILoomHosted.OnBannerHeightChanged() => RaisePropertyChanged(nameof(Banner));
+
+        // A page names the row that was moved and the one it now stands before, or none at the end. A
+        // collection's Move wants places, and counts the second one without the moved row.
+        protected static (int From, int To) PlacesOf<T>(IList<T> rows, Func<T, bool> isMoved, Func<T, bool>? isNext)
+        {
+            var from = -1;
+            var next = isNext == null ? rows.Count : -1;
+
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (isMoved(rows[i]))
+                {
+                    from = i;
+                }
+                else if (isNext != null && isNext(rows[i]))
+                {
+                    next = i;
+                }
+            }
+
+            return (from, from >= 0 && next > from ? next - 1 : next);
+        }
 
         #region Properties
 

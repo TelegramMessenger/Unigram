@@ -1,152 +1,298 @@
-title "YourNameColor"
-meta structuralAnimation = 0.167
-
-type ColorChoice { id: int, colors: [string] }
-
-type Cover { colored: bool, background: [string], ring: [string], emoji: int }
-
-type Peer { id: int, name: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
-
-type ChatLook { incoming: string, outgoing: string, outgoingFill: [string], incomingText: string, outgoingText: string, incomingTime: string, outgoingTime: string, incomingEdge: string, outgoingEdge: string }
-
-type ChatName { color: string, line: string, stripe: string, secondStripe: string, emoji: int, model: int }
-
-type ChatMessage { text: string, time: string, space: string }
-
-type Part { text: string, weight: int, italic: bool, link: string? }
-
+// converted
+type Peer {
+    id: int,
+    name: string,
+    fake: bool,
+    scam: bool,
+    verified: bool,
+    premium: bool,
+    emojiStatus: int,
+    emojiStatusColor: int,
+    botVerification: int
+}
 type Collection { id: int, title: string, sticker: int }
-
-type Gift { id: int, name: string, sticker: string, symbol: int, center: string, edge: string, symbolColor: string, ribbon: string, ribbonTop: string, ribbonBottom: string, price: string, priceIcon: string, priceColor: string, gramOnly: bool }
-
-state tab = 0
-state peer: Peer? = nil
-state cover: Cover? = nil
-state profileColors: [ColorChoice] = []
-state profileColor = -1
-state profileEmoji = 0
-state profileEmojiColor = ""
-state canResetProfileColor = false
-state nameColors: [ColorChoice] = []
-state nameColor = -1
-state nameEmoji = 0
-state nameEmojiColor = ""
-state look: ChatLook? = nil
-state nameStyle: ChatName? = nil
-state message: ChatMessage? = nil
-state bubbleRadius = 15.0
-state messageSize = 14.0
-state collections: [Collection] = []
-state collection = 0
-state collectionTitle = ""
-state gifts: [Gift] = []
-state selectedGift = 0
-state isEmpty = false
-state emptyText: [Part] = []
-state hasMore = false
-state loading = false
-state loadedPages = 0
-state scrolled = 0.0
-state grid = ["width": 0, "height": 0]
-
-on loadMore(id) { emit("loadGifts") }
-
-component PartTab(title, index, chosen) {
-    ZStack {
-        if chosen == index { Rect().fill(.accent, opacity: 0.15).cornerRadius(12).frame(height: 24).fillWidth().margin(h: 4).matchedGeometry("part").animation(duration: 0.3, curve: "easeOut") }
-        Text(title).color(chosen == index ? .accent : .textSecondary).lineLimit(1).padding(h: 12)
-    }.frame(height: 40).pressOpacity(1).onTap { withAnimation(0.167) { chosen = index } }.accessibility(title, role: "radioButton", value: chosen == index)
+type Gift {
+    id: int,
+    name: string,
+    sticker: string,
+    symbol: int,
+    center: color,
+    edge: color,
+    symbolColor: color,
+    ribbon: string,
+    ribbonTop: color,
+    ribbonBottom: color,
+    price: string,
+    priceIcon: string,
+    priceColor: color,
+    gramOnly: bool
 }
 
-component CollectionTab(item, selected) {
+component PartTab(title: string, index: int, $chosen: int) {
     ZStack {
-        if selected { Rect().fill(.subtleOver).cornerRadius(12).frame(height: 24).fillWidth().matchedGeometry("collection").animation(duration: 0.3, curve: "easeOut") }
+        if chosen == index {
+            Rectangle()
+                .fill(.accent.opacity(0.15))
+                .cornerRadius(12)
+                .frame(height: 24)
+                .fillWidth()
+                .margin(h: 4)
+                .matchedGeometry("part")
+                .animation(.easeOut(0.3), for: .all)
+        }
+        Text(title)
+            .foreground(chosen == index ? .accent : .textSecondary)
+            .lineLimit(1)
+            .padding(h: 12)
+    }
+    .frame(height: 40)
+    .opacity(1, press: 1)
+    .onTap { withAnimation(.ease(0.167)) { chosen = index } }
+    .accessibility(title, role: .radioButton, selected: chosen == index)
+}
+
+component CollectionTab(item: Collection, selected: bool) {
+    ZStack {
+        if selected {
+            Rectangle()
+                .fill(.subtleOver)
+                .cornerRadius(12)
+                .frame(height: 24)
+                .fillWidth()
+                .matchedGeometry("collection")
+                .animation(.easeOut(0.3), for: .all)
+        }
         HStack(spacing: 8) {
-            if item.sticker != 0 { Media("sticker:\(item.sticker):1").frame(width: 20, height: 20) }
+            if item.sticker != 0 {
+                Surface("sticker:\(item.sticker):1").frame(width: 20, height: 20)
+            }
             Text(item.title).lineLimit(1)
         }.padding(h: 12)
-    }.frame(height: 40).pressOpacity(1).accessibility(item.title, role: "radioButton", value: selected)
+    }
+    .frame(height: 40)
+    .opacity(1, press: 1)
+    .accessibility(item.title, role: .radioButton, selected: selected)
 }
 
-component GiftRibbon(text, top, bottom) {
+component GiftRibbon(text: string, top: color, bottom: color) {
     ZStack {
-        Rect().gradient(colors: [top, bottom], angle: 0).frame(width: 90, height: 17.7)
-        Text(text).fontSize(12).fontWeight(.medium).color("#ffffff").lineLimit(1)
-    }.frame(width: 90, height: 18).rotation(env.rtl ? -45 : 45).alignSelf(.topTrailing).offset(x: 21, y: 14).accessibilityRole("none")
+        Rectangle().fill(.linear([top, bottom], angle: 0)).frame(width: 90, height: 17.7)
+        Text(text).font(size: 12, weight: .medium).foreground(#fff).lineLimit(1)
+    }
+    .frame(width: 90, height: 18)
+    .rotation(env.rightToLeft ? -45 : 45)
+    .alignSelf(.topTrailing)
+    .offset(x: 21, y: 14)
+    .accessibility(hidden: true)
 }
 
-component GiftCell(gift, selected) {
+component GiftCell(gift: Gift, selected: bool) {
     ZStack(alignment: .top) {
         if gift.symbol != 0 {
-            Media("pattern:\(gift.symbol)").foreground(gift.symbolColor).fillWidth().frame(height: 104).accessibilityRole("none")
+            Surface("pattern:\(gift.symbol)")
+                .foreground(gift.symbolColor)
+                .fillWidth()
+                .frame(height: 104)
+                .accessibility(hidden: true)
         }
-        VStack(spacing: 0) {
-            Media(gift.sticker).frame(width: 88, height: 88).margin(top: 12, bottom: 4)
+        VStack(alignment: .center) {
+            Surface(gift.sticker).frame(width: 88, height: 88).margin(top: 12, bottom: 4)
             if gift.price != "" {
                 HStack(spacing: 4) {
-                    Image(gift.priceIcon).foreground("#ffffff").frame(width: 14, height: 14)
-                    Text(gift.price).font(.caption, weight: .semibold).color("#ffffff").lineLimit(1)
-                }.padding(h: 8).frame(height: 24).background(gift.priceColor).cornerRadius(12).margin(bottom: 12)
+                    Image(gift.priceIcon).foreground(#fff).frame(width: 14, height: 14)
+                    Text(gift.price).font(.caption, weight: .semibold).foreground(#fff).lineLimit(1)
+                }
+                .padding(h: 8)
+                .frame(height: 24)
+                .background(gift.priceColor)
+                .cornerRadius(12)
+                .margin(bottom: 12)
             }
         }.padding(h: 4, bottom: gift.price != "" ? 0 : 4).fillWidth()
-        if gift.ribbon != "" { GiftRibbon(text: gift.ribbon, top: gift.ribbonTop, bottom: gift.ribbonBottom) }
-        if gift.gramOnly {
-            HStack { Image("Gram14").foreground("#ffffff").frame(width: 14, height: 14) }.frame(width: 20, height: 20).background(gift.priceColor).cornerRadius(10).margin(4).alignSelf(.topLeading)
+        if gift.ribbon != "" {
+            GiftRibbon(text: gift.ribbon, top: gift.ribbonTop, bottom: gift.ribbonBottom)
         }
-    }.fillWidth().gradient(type: "radial", colors: [gift.center, gift.edge]).cornerRadius(4).clip().border(selected ? .accent : .cardLine, width: selected ? 2 : 1).pressOpacity(1).accessibility(gift.name, role: "radioButton", value: selected)
+        if gift.gramOnly {
+            HStack(spacing: 8) { Image(.Gram14).foreground(#fff).frame(width: 14, height: 14) }
+                .justify(.center)
+                .frame(width: 20, height: 20)
+                .background(gift.priceColor)
+                .cornerRadius(10)
+                .margin(4)
+                .alignSelf(.topLeading)
+        }
+    }
+    .fillWidth()
+    .background(.radial([gift.center, gift.edge]))
+    .cornerRadius(4)
+    .clip()
+    .border(selected ? .accent : .cardLine, selected ? 2 : 1)
+    .opacity(1, press: 1)
+    .accessibility(gift.name, role: .radioButton, selected: selected)
 }
 
-ScrollView(offset: $scrolled) {
-    VStack(spacing: 0) {
-        Rect().fill(.clear).frame(height: 48)
-        ZStack(alignment: .top) {
-            Rect().fill(.header).frame(height: 80).fillWidth().opacity(clamp((scrolled - 32) / 16, 0, 1))
-            Rect().fill(.headerLine).frame(height: 1).fillWidth().margin(top: 79).opacity(clamp((scrolled - 32) / 16, 0, 1))
-            ZStack(alignment: .leading) {
-                Rect().fill(.card).fillWidth().frame(height: 48).cornerRadius(4).border(.cardLine, width: 1, background: .inner).opacity(1 - clamp((scrolled - 32) / 16, 0, 1))
-                HStack(spacing: 0) {
-                    PartTab(title: l10n("UserColorTabProfile"), index: 0, chosen: $tab)
-                    PartTab(title: l10n("UserColorTabName"), index: 1, chosen: $tab)
-                }.padding(h: 8).accessibility(l10n("YourNameColor"), role: "tabGroup")
-            }.padding(top: 32, h: 24).maxWidth(1048)
-        }.fillWidth().sticky()
-        VStack(spacing: 16) {
-            if peer != nil && cover != nil {
-                if tab == 0 {
-                    ProfileColorPart(choices: profileColors, chosen: $profileColor, title: l10n("UserProfileIcon"), footer: "UserProfileHint", emoji: profileEmoji, tint: profileEmojiColor != "" ? profileEmojiColor : .text, canReset: canResetProfileColor) {
-                        ProfileCover(cover: cover, title: peer.name, subtitle: l10n("Online"), user: peer.id, fake: peer.fake, scam: peer.scam, verified: peer.verified, premium: peer.premium, emojiStatus: peer.emojiStatus, emojiStatusColor: peer.emojiStatusColor, botVerification: peer.botVerification)
-                    }
-                } else {
-                    NameColorPart(choices: nameColors, chosen: $nameColor, title: l10n("UserReplyIcon"), footer: "UserColorHint", emoji: nameEmoji, tint: nameEmojiColor != "" ? nameEmojiColor : .text) {
-                        ChatPreviewArea {
-                            ChatPreviewIncoming(look: look, name: nameStyle, message: message, title: peer.name, reply: l10n("UserColorPreviewReply"), radius: bubbleRadius, textSize: messageSize, sender: peer.name, user: peer.id, site: l10n("AppName"), linkTitle: l10n("UserColorPreviewLinkTitle"), linkText: l10n("UserColorPreviewLinkDescription"))
-                        }.cornerRadius(4).clip()
-                    }
-                }
-                VStack(spacing: 4) {
-                    ScrollView(.horizontal) {
-                        ZStack {
-                            HList(spacing: 0) {
-                                for item in collections key item.id {
-                                    CollectionTab(item: item, selected: item.id == collection).onTap { emit("chooseCollection", item.id) }
-                                }
-                            }.accessibilityLabel(l10n("Gift2ResaleFilterCollection"))
-                        }.frame(minWidth: grid.width)
-                    }.scrollIndicators(false).frame(height: 40).fillWidth()
-                    LazyGrid(columns: grid.width >= 796 ? 5 : grid.width >= 596 ? 4 : grid.width >= 356 ? 3 : 2, spacing: 4) {
-                        for gift in gifts key gift.id {
-                            GiftCell(gift: gift, selected: gift.id == selectedGift).onTap { emit("chooseGift", gift.id) }
+component SettingsProfileColorPage(
+    $tab: int,
+    peer: Peer? = nil,
+    cover: Cover? = nil,
+    profileColors: [ColorChoice] = [],
+    $profileColor: int,
+    profileEmoji: int = 0,
+    profileEmojiColor: color? = nil,
+    canResetProfileColor: bool = false,
+    nameColors: [ColorChoice] = [],
+    $nameColor: int,
+    nameEmoji: int = 0,
+    nameEmojiColor: color? = nil,
+    look: ChatLook? = nil,
+    nameStyle: ChatName? = nil,
+    message: ChatMessage? = nil,
+    bubbleRadius: number = 15.0,
+    messageSize: number = 14.0,
+    collections: [Collection] = [],
+    collection: int = 0,
+    collectionTitle: string = "",
+    gifts: [Gift] = [],
+    selectedGift: int = 0,
+    isEmpty: bool = false,
+    emptyText: [Span] = [],
+    hasMore: bool = false,
+    loading: bool = false,
+    loadedPages: int = 0
+) {
+    event browse()
+    event chooseCollection(id: int)
+    event chooseGift(id: int)
+    event loadGifts()
+    state scrolled = 0.0
+    state grid = Frame(width: 0, height: 0)
+    func loadMore(id: string) { emit loadGifts() }
+
+    ScrollView(offset: $scrolled) {
+        VStack(alignment: .center) {
+            Rectangle().fill(.clear).frame(height: 48)
+            ZStack(alignment: .top) {
+                Rectangle()
+                    .fill(.header)
+                    .frame(height: 80)
+                    .fillWidth()
+                    .opacity(clamp((scrolled - 32) / 16, 0, 1))
+                Rectangle()
+                    .fill(.headerLine)
+                    .frame(height: 1)
+                    .fillWidth()
+                    .margin(top: 79)
+                    .opacity(clamp((scrolled - 32) / 16, 0, 1))
+                ZStack(alignment: .leading) {
+                    Rectangle()
+                        .fill(.card)
+                        .fillWidth()
+                        .frame(height: 48)
+                        .cornerRadius(4)
+                        .border(.cardLine, background: .inner)
+                        .opacity(1 - clamp((scrolled - 32) / 16, 0, 1))
+                    HStack {
+                        PartTab(title: l10n("UserColorTabProfile"), index: 0, chosen: $tab)
+                        PartTab(title: l10n("UserColorTabName"), index: 1, chosen: $tab)
+                    }.padding(h: 8).accessibility(l10n("YourNameColor"), role: .tabs)
+                }.padding(h: 24, top: 32).frame(maxWidth: 1048)
+            }.fillWidth().sticky()
+            VStack(spacing: 16, alignment: .center) {
+                if let peer && let cover {
+                    if tab == 0 {
+                        ProfileColorPart(
+                            choices: profileColors,
+                            chosen: $profileColor,
+                            title: l10n("UserProfileIcon"),
+                            footer: "UserProfileHint",
+                            emoji: profileEmoji,
+                            tint: profileEmojiColor ?? .text,
+                            canReset: canResetProfileColor
+                        ) {
+                            ProfileCover(
+                                cover: cover,
+                                title: peer.name,
+                                subtitle: l10n("Online"),
+                                user: peer.id,
+                                fake: peer.fake,
+                                scam: peer.scam,
+                                verified: peer.verified,
+                                premium: peer.premium,
+                                emojiStatus: peer.emojiStatus,
+                                emojiStatusColor: peer.emojiStatusColor,
+                                botVerification: peer.botVerification
+                            )
                         }
-                    }.fillWidth().geometry($grid).accessibilityLabel(collectionTitle)
-                    if isEmpty {
-                        VStack(spacing: 0) {
-                            AnimatedAsset(path: "Assets/Animations/ProfileColor.tgs", plays: 1).margin(top: 48, bottom: 12)
-                            Text(spans: emptyText).textAlign(.center).padding(h: 12, top: 4)
-                            Text(l10n("Gift2PeerColorEmptyButton")).color(.accent).lineLimit(1).padding(h: 12, v: 6).cornerRadius(4).hoverColor(.subtleOver).pressColor(.subtlePressed).margin(top: 4).cursor(.pointingHand).onTap { emit("browse") }
-                        }.fillWidth()
+                    } else {
+                        NameColorPart(
+                            choices: nameColors,
+                            chosen: $nameColor,
+                            title: l10n("UserReplyIcon"),
+                            footer: "UserColorHint",
+                            emoji: nameEmoji,
+                            tint: nameEmojiColor ?? .text
+                        ) {
+                            ChatPreviewArea {
+                                ChatPreviewIncoming(
+                                    look: look,
+                                    name: nameStyle,
+                                    message: message,
+                                    title: peer.name,
+                                    reply: l10n("UserColorPreviewReply"),
+                                    radius: bubbleRadius,
+                                    textSize: messageSize,
+                                    sender: peer.name,
+                                    user: peer.id,
+                                    site: l10n("AppName"),
+                                    linkTitle: l10n("UserColorPreviewLinkTitle"),
+                                    linkText: l10n("UserColorPreviewLinkDescription")
+                                )
+                            }.cornerRadius(4).clip()
+                        }
                     }
-                }.fillWidth()
-            }
-        }.padding(bottom: 34, h: 24).maxWidth(1048)
-    }.fillWidth().loadMore(id: "gifts", hasMore: hasMore, loading: loading, token: loadedPages)
+                    VStack(spacing: 4, alignment: .center) {
+                        ScrollView(.horizontal) {
+                            ZStack {
+                                List(.horizontal) {
+                                    for item in collections key item.id {
+                                        CollectionTab(item: item, selected: item.id == collection)
+                                            .onTap { emit chooseCollection(item.id) }
+                                    }
+                                }.accessibility(l10n("Gift2ResaleFilterCollection"))
+                            }.frame(minWidth: grid.width)
+                        }.scrollBar(.hidden).frame(height: 40).fillWidth()
+                        List(
+                            spacing: 4,
+                            columns: grid.width >= 796
+                                ? 5
+                                : grid.width >= 596 ? 4 : grid.width >= 356 ? 3 : 2
+                        ) {
+                            for gift in gifts key gift.id {
+                                GiftCell(gift: gift, selected: gift.id == selectedGift)
+                                    .onTap { emit chooseGift(gift.id) }
+                            }
+                        }.fillWidth().geometry($grid).accessibility(collectionTitle)
+                        if isEmpty {
+                            VStack(alignment: .center) {
+                                AnimatedAsset(path: "Assets/Animations/ProfileColor.tgs", plays: 1)
+                                    .margin(top: 48, bottom: 12)
+                                Text(spans: emptyText).textAlign(.center).padding(h: 12, top: 4)
+                                Text(l10n("Gift2PeerColorEmptyButton"))
+                                    .foreground(.accent)
+                                    .lineLimit(1)
+                                    .padding(h: 12, v: 6)
+                                    .cornerRadius(4)
+                                    .background(.clear, hover: .subtleOver, press: .subtlePressed)
+                                    .margin(top: 4)
+                                    .cursor(.hand)
+                                    .onTap { emit browse() }
+                            }.fillWidth()
+                        }
+                    }.fillWidth()
+                }
+            }.padding(h: 24, bottom: 34).frame(maxWidth: 1048)
+        }.fillWidth()
+    }
+    .onLoadMore(within: 1500, when: hasMore && !loading) { loadMore("gifts") }
+    .contentAnimation(.easeOut(0.167))
 }

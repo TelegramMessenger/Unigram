@@ -226,7 +226,7 @@ namespace Telegram.Views.Settings
 
         #region Themes
 
-        private sealed record ChatThemeLook(int Id, string Name, bool Plain, string Accent, string Incoming, IReadOnlyList<string> Outgoing, IReadOnlyList<double> Start, IReadOnlyList<double> End, int Sticker, int Plays);
+        private sealed record ChatThemeLook(int Id, string Name, bool Plain, string Accent, string Incoming, IReadOnlyList<string> Outgoing, Windows.Foundation.Point Start, Windows.Foundation.Point End, int Sticker, int Plays);
 
         private IReadOnlyList<ChatThemeLook> ChatThemes { get; set; } = Array.Empty<ChatThemeLook>();
 
@@ -288,7 +288,7 @@ namespace Telegram.Views.Settings
             if (settings == null)
             {
                 var accent = dark ? Theme.AccentDark.Default : Theme.AccentLight.Default;
-                return new ChatThemeLook(id, name, true, LoomColors.ToHex(accent), string.Empty, Array.Empty<string>(), Array.Empty<double>(), Array.Empty<double>(), sticker, plays);
+                return new ChatThemeLook(id, name, true, LoomColors.ToHex(accent), string.Empty, Array.Empty<string>(), default, default, sticker, plays);
             }
 
             var info = ThemeAccentInfo.FromSettings(dark ? TelegramTheme.Dark : TelegramTheme.Light, settings);

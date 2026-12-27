@@ -1,121 +1,246 @@
-title "ChannelColorTitle2"
-meta structuralAnimation = 0.167
+// converted
+type Peer {
+    id: int,
+    name: string,
+    subtitle: string,
+    fake: bool,
+    scam: bool,
+    verified: bool,
+    premium: bool,
+    emojiStatus: int,
+    emojiStatusColor: int,
+    botVerification: int
+}
+type ThemeCardData {
+    id: int,
+    name: string,
+    plain: bool,
+    outgoing: [color],
+    incoming: color,
+    accent: color?,
+    sticker: int
+}
 
-type ColorChoice { id: int, colors: [string] }
+component ChatThemeCard(theme: ThemeCardData, selected: bool) {
+    let line: color = theme.accent ?? .accent
 
-type Cover { colored: bool, background: [string], ring: [string], emoji: int }
-
-type Peer { id: int, name: string, subtitle: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
-
-type ThemeCard { id: int, name: string, plain: bool, outgoing: [string], incoming: string, accent: string, sticker: int }
-
-type ChatLook { incoming: string, outgoing: string, outgoingFill: [string], incomingText: string, outgoingText: string, incomingTime: string, outgoingTime: string, incomingEdge: string, outgoingEdge: string }
-
-type ChatName { color: string, line: string, stripe: string, secondStripe: string, emoji: int, model: int }
-
-type ChatMessage { text: string, time: string, space: string }
-
-state isChannel = false
-state peer: Peer? = nil
-state cover: Cover? = nil
-state profileColors: [ColorChoice] = []
-state profileColor = -1
-state profileEmoji = 0
-state profileEmojiColor = ""
-state profileEmojiLevel = ""
-state canResetProfileColor = false
-state nameColors: [ColorChoice] = []
-state nameColor = -1
-state nameEmoji = 0
-state nameEmojiColor = ""
-state nameEmojiLevel = ""
-state statusEmoji = 0
-state statusEmojiLevel = ""
-state emojiSetId = 0
-state emojiSetLevel = ""
-state stickerSetId = 0
-state canSetStickerSet = false
-state chatThemes: [ThemeCard] = []
-state selectedTheme = 0
-state look: ChatLook? = nil
-state nameStyle: ChatName? = nil
-state incoming: ChatMessage? = nil
-state outgoing: ChatMessage? = nil
-state senderName = ""
-state bubbleRadius = 15.0
-state messageSize = 14.0
-state wallpaper = "wallpaper:default"
-state previewArea = ["width": 0, "height": 0]
-state previewBubble = ["width": 0, "height": 0]
-
-component ChatThemeCard(theme, selected) {
-    let line = theme.accent != "" ? theme.accent : .accent
     ZStack {
         if theme.plain {
-            VStack(spacing: 0) {
-                VStack(spacing: 0) {
+            VStack(alignment: .center) {
+                VStack(alignment: .center) {
                     Spacer()
-                    Text(theme.name).fontWeight(.semibold).textAlign(.center).padding(h: 2)
+                    Text(theme.name).font(weight: .semibold).textAlign(.center).padding(h: 2)
                     Spacer()
                 }.frame(height: 72)
-                Text("❌").fontSize(16)
+                Text("❌").font(size: 16)
                 Spacer()
             }.fillWidth().fillHeight()
         } else {
-            Media("wallpaper:given:\(theme.id)").fillWidth().fillHeight()
-            VStack(spacing: 0) {
-                Rect().gradient(colors: theme.outgoing).frame(height: 24).fillWidth().cornerRadius(12).margin(leading: 20, trailing: 8, top: 8, bottom: 4)
-                Rect().fill(theme.incoming).frame(height: 24).fillWidth().cornerRadius(12).margin(leading: 8, trailing: 20)
+            Surface("wallpaper:given:\(theme.id)").fillWidth().fillHeight()
+            VStack(alignment: .center) {
+                Rectangle()
+                    .fill(.linear(theme.outgoing))
+                    .frame(height: 24)
+                    .fillWidth()
+                    .cornerRadius(12)
+                    .margin(top: 8, bottom: 4, leading: 20, trailing: 8)
+                Rectangle()
+                    .fill(theme.incoming)
+                    .frame(height: 24)
+                    .fillWidth()
+                    .cornerRadius(12)
+                    .margin(leading: 8, trailing: 20)
                 Spacer()
-                if theme.sticker != 0 { Media("sticker:\(theme.sticker):1").frame(width: 30, height: 30).margin(bottom: 8) }
+                if theme.sticker != 0 {
+                    Surface("sticker:\(theme.sticker):1")
+                        .frame(width: 30, height: 30)
+                        .margin(bottom: 8)
+                }
             }.fillWidth().fillHeight()
         }
         ZStack {
-            Rect().fill(.clear).fillWidth().fillHeight().cornerRadius(4).border("#ffffff|#000000", width: 4)
-            Rect().fill(.clear).fillWidth().fillHeight().cornerRadius(4).border(line, width: 2)
-        }.fillWidth().fillHeight().scale(selected ? 1 : 1.046).opacity(selected ? 1 : 0).animation(duration: 0.167)
-    }.frame(width: 87, height: 104).background(.solid).cornerRadius(4).clip().pressOpacity(1).accessibility(theme.name, role: "radioButton", value: selected)
+            Rectangle()
+                .fill(.clear)
+                .fillWidth()
+                .fillHeight()
+                .cornerRadius(4)
+                .border(color(light: #fff, dark: #000), 4)
+            Rectangle().fill(.clear).fillWidth().fillHeight().cornerRadius(4).border(line, 2)
+        }
+        .fillWidth()
+        .fillHeight()
+        .scale(selected ? 1 : 1.046)
+        .opacity(selected ? 1 : 0)
+        .animation(.ease(0.167), for: .all)
+    }
+    .frame(width: 87, height: 104)
+    .background(.solid)
+    .cornerRadius(4)
+    .clip()
+    .opacity(1, press: 1)
+    .accessibility(theme.name, role: .radioButton, selected: selected)
 }
 
-ScrollView {
-    SettingsPage {
-        if peer != nil && cover != nil {
-            ProfileColorPart(choices: profileColors, chosen: $profileColor, title: l10n("ChannelProfileLogo"), footer: isChannel ? "ChannelProfileInfo" : "GroupProfileInfo", emoji: profileEmoji, tint: profileEmojiColor != "" ? profileEmojiColor : .text, level: profileEmojiLevel, canReset: canResetProfileColor) {
-                ProfileCover(cover: cover, title: peer.name, subtitle: peer.subtitle, chat: peer.id, fake: peer.fake, scam: peer.scam, verified: peer.verified, premium: peer.premium, emojiStatus: peer.emojiStatus, emojiStatusColor: peer.emojiStatusColor, botVerification: peer.botVerification)
-            }
-            Section(footer: isChannel ? "ChannelEmojiStatusInfo" : "GroupEmojiStatusInfo") {
-                EmojiRow(id: "emojiStatus", title: l10n(isChannel ? "ChannelEmojiStatus" : "GroupEmojiStatus"), level: statusEmojiLevel, emoji: statusEmoji, tint: .accent).onTap { emit("chooseEmojiStatus") }
-            }
-            if isChannel {
-                NameColorPart(choices: nameColors, chosen: $nameColor, title: l10n("ChannelReplyLogo"), footer: "ChannelReplyInfo", emoji: nameEmoji, tint: nameEmojiColor != "" ? nameEmojiColor : .text, level: nameEmojiLevel) {
-                    ChatPreviewArea(wallpaper: wallpaper) {
-                        ChatPreviewIncoming(look: look, name: nameStyle, message: incoming, title: senderName, reply: l10n("ChannelColorPreviewReply"), radius: bubbleRadius, textSize: messageSize, sender: senderName, chat: peer.id, site: l10n("AppName"), linkTitle: l10n("ChannelColorPreviewLinkTitle"), linkText: l10n("ChannelColorPreviewLinkDescription"))
-                    }.cornerRadius(4).clip()
+component SupergroupProfileColorPage(
+    isChannel: bool = false,
+    peer: Peer? = nil,
+    cover: Cover? = nil,
+    profileColors: [ColorChoice] = [],
+    $profileColor: int,
+    profileEmoji: int = 0,
+    profileEmojiColor: color? = nil,
+    profileEmojiLevel: string = "",
+    canResetProfileColor: bool = false,
+    nameColors: [ColorChoice] = [],
+    $nameColor: int,
+    nameEmoji: int = 0,
+    nameEmojiColor: color? = nil,
+    nameEmojiLevel: string = "",
+    statusEmoji: int = 0,
+    statusEmojiLevel: string = "",
+    emojiSetId: int = 0,
+    emojiSetLevel: string = "",
+    stickerSetId: int = 0,
+    canSetStickerSet: bool = false,
+    chatThemes: [ThemeCardData] = [],
+    selectedTheme: int = 0,
+    look: ChatLook? = nil,
+    nameStyle: ChatName? = nil,
+    incoming: ChatMessage? = nil,
+    outgoing: ChatMessage? = nil,
+    senderName: string = "",
+    bubbleRadius: number = 15.0,
+    messageSize: number = 14.0,
+    wallpaper: string = "wallpaper:default"
+) {
+    event chooseChatTheme(id: int)
+    event chooseEmojiSet()
+    event chooseEmojiStatus()
+    event chooseStickerSet()
+    state previewArea = Frame(width: 0, height: 0)
+    state previewBubble = Frame(width: 0, height: 0)
+
+    ScrollView {
+        SettingsPage {
+            if let peer && let cover {
+                ProfileColorPart(
+                    choices: profileColors,
+                    chosen: $profileColor,
+                    title: l10n("ChannelProfileLogo"),
+                    footer: isChannel ? "ChannelProfileInfo" : "GroupProfileInfo",
+                    emoji: profileEmoji,
+                    tint: profileEmojiColor ?? .text,
+                    level: profileEmojiLevel,
+                    canReset: canResetProfileColor
+                ) {
+                    ProfileCover(
+                        cover: cover,
+                        title: peer.name,
+                        subtitle: peer.subtitle,
+                        chat: peer.id,
+                        fake: peer.fake,
+                        scam: peer.scam,
+                        verified: peer.verified,
+                        premium: peer.premium,
+                        emojiStatus: peer.emojiStatus,
+                        emojiStatusColor: peer.emojiStatusColor,
+                        botVerification: peer.botVerification
+                    )
                 }
-            } else {
-                Section(footer: "GroupEmojiPackInfo") {
-                    EmojiRow(id: "emojiSet", title: l10n("GroupEmojiPack"), level: emojiSetLevel, stickerSet: emojiSetId, tint: .accent, off: "").onTap { emit("chooseEmojiSet") }
+                Section(footer: isChannel ? "ChannelEmojiStatusInfo" : "GroupEmojiStatusInfo") {
+                    EmojiRow(
+                        id: "emojiStatus",
+                        title: l10n(isChannel ? "ChannelEmojiStatus" : "GroupEmojiStatus"),
+                        level: statusEmojiLevel,
+                        emoji: statusEmoji,
+                        tint: .accent
+                    ).onTap { emit chooseEmojiStatus() }
                 }
-                if canSetStickerSet {
-                    Section(footer: "GroupStickersInfo") {
-                        EmojiRow(id: "stickerSet", title: l10n("GroupStickers"), stickerSet: stickerSetId, off: "").onTap { emit("chooseStickerSet") }
+                if isChannel {
+                    NameColorPart(
+                        choices: nameColors,
+                        chosen: $nameColor,
+                        title: l10n("ChannelReplyLogo"),
+                        footer: "ChannelReplyInfo",
+                        emoji: nameEmoji,
+                        tint: nameEmojiColor ?? .text,
+                        level: nameEmojiLevel
+                    ) {
+                        ChatPreviewArea(wallpaper: wallpaper) {
+                            ChatPreviewIncoming(
+                                look: look,
+                                name: nameStyle,
+                                message: incoming,
+                                title: senderName,
+                                reply: l10n("ChannelColorPreviewReply"),
+                                radius: bubbleRadius,
+                                textSize: messageSize,
+                                sender: senderName,
+                                chat: peer.id,
+                                site: l10n("AppName"),
+                                linkTitle: l10n("ChannelColorPreviewLinkTitle"),
+                                linkText: l10n("ChannelColorPreviewLinkDescription")
+                            )
+                        }.cornerRadius(4).clip()
+                    }
+                } else {
+                    Section(footer: "GroupEmojiPackInfo") {
+                        EmojiRow(
+                            id: "emojiSet",
+                            title: l10n("GroupEmojiPack"),
+                            level: emojiSetLevel,
+                            stickerSet: emojiSetId,
+                            tint: .accent,
+                            off: ""
+                        ).onTap { emit chooseEmojiSet() }
+                    }
+                    if canSetStickerSet {
+                        Section(footer: "GroupStickersInfo") {
+                            EmojiRow(
+                                id: "stickerSet",
+                                title: l10n("GroupStickers"),
+                                stickerSet: stickerSetId,
+                                off: ""
+                            ).onTap { emit chooseStickerSet() }
+                        }
                     }
                 }
-            }
-            Section(footer: isChannel ? "ChannelWallpaper2Info" : "GroupWallpaper2Info") {
-                VStack(spacing: 0) {
-                    if !isChannel {
-                        ChatPreview(look: look, name: nameStyle, incoming: incoming, outgoing: outgoing, title: senderName, reply: l10n("FontSizePreviewReply"), radius: bubbleRadius, textSize: messageSize, area: $previewArea, bubble: $previewBubble, wallpaper: wallpaper)
-                    }
-                    ScrollView(.horizontal) {
-                        HList(spacing: 4) {
-                            for theme in chatThemes key theme.id {
-                                ChatThemeCard(theme: theme, selected: theme.id == selectedTheme).onTap { emit("chooseChatTheme", theme.id) }
+                Section(footer: isChannel ? "ChannelWallpaper2Info" : "GroupWallpaper2Info") {
+                    VStack(alignment: .center) {
+                        if !isChannel {
+                            ChatPreview(
+                                look: look,
+                                name: nameStyle,
+                                incoming: incoming,
+                                outgoing: outgoing,
+                                title: senderName,
+                                reply: l10n("FontSizePreviewReply"),
+                                radius: bubbleRadius,
+                                textSize: messageSize,
+                                area: $previewArea,
+                                bubble: $previewBubble,
+                                wallpaper: wallpaper
+                            )
+                        }
+                        ScrollView(.horizontal) {
+                            List(.horizontal, spacing: 4) {
+                                for theme in chatThemes key theme.id {
+                                    ChatThemeCard(theme: theme, selected: theme.id == selectedTheme)
+                                        .onTap { emit chooseChatTheme(theme.id) }
+                                }
                             }
-                        }.padding(12).accessibilityLabel(l10n(isChannel ? "ChannelWallpaper" : "GroupWallpaper"))
-                    }.scrollIndicators(false).frame(height: 128)
-                }.padding(1).fillWidth().background(.card).cornerRadius(4).clip().border(.cardLine, width: 1, background: .inner)
+                            .padding(12)
+                            .accessibility(l10n(isChannel ? "ChannelWallpaper" : "GroupWallpaper"))
+                        }.scrollBar(.hidden).frame(height: 128)
+                    }
+                    .padding(1)
+                    .fillWidth()
+                    .background(.card)
+                    .cornerRadius(4)
+                    .clip()
+                    .border(.cardLine, background: .inner)
+                }
             }
         }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

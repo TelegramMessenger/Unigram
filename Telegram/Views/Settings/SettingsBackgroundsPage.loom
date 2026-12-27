@@ -1,32 +1,49 @@
-title "ChatBackground"
-meta structuralAnimation = 0.167
-
+// converted
 type Wallpaper { id: int, selected: bool }
 
-state wallpapers: [Wallpaper] = []
-state grid = ["width": 0, "height": 0]
+component SettingsBackgroundsPage(wallpapers: [Wallpaper] = []) {
+    event change(id: int)
+    event changeToColor()
+    event changeToLocal()
+    event menu(id: int, rootX: number, rootY: number)
+    event reset()
+    state grid = Frame(width: 0, height: 0)
 
-ScrollView {
-    SettingsPage {
-        Section {
-            SettingsButton(title: l10n("SelectFromGallery"), icon: "Image", chevron: false).onTap { emit("changeToLocal") }
-            SettingsButton(title: l10n("SetColor"), icon: "Color", chevron: false).onTap { emit("changeToColor") }
-        }
-        LazyGrid(columns: grid.width >= 792 ? 5 : grid.width >= 592 ? 4 : 3, spacing: 8) {
-            for wallpaper in wallpapers key wallpaper.id {
-                ZStack {
-                    Media("wallpaper:given:\(wallpaper.id)").fillWidth().fillHeight()
-                    if wallpaper.selected {
-                        HStack { Image("Checkmark").foreground("#ffffff").frame(width: 20, height: 20) }.frame(width: 36, height: 36).background(.service).cornerRadius(18)
-                    }
-                }.frame(width: 100%).aspect(9 / 16).cornerRadius(4).clip()
-                    .onTap { emit("change", wallpaper.id) }
-                    .onMenu { emit("menu", wallpaper.id, rootX, rootY) }
-                    .accessibilityLabel(l10n("ChatBackground"))
+    ScrollView {
+        SettingsPage {
+            Section {
+                SettingsButton(title: l10n("SelectFromGallery"), icon: "Image", chevron: false)
+                    .onTap { emit changeToLocal() }
+                SettingsButton(title: l10n("SetColor"), icon: "Color", chevron: false)
+                    .onTap { emit changeToColor() }
             }
-        }.fillWidth().geometry($grid)
-        Section(footer: "ResetChatBackgroundsInfo") {
-            SettingsButton(title: l10n("ResetChatBackgrounds"), tint: .danger, chevron: false).onTap { emit("reset") }
+            List(spacing: 8, columns: grid.width >= 792 ? 5 : grid.width >= 592 ? 4 : 3) {
+                for wallpaper in wallpapers key wallpaper.id {
+                    ZStack {
+                        Surface("wallpaper:given:\(wallpaper.id)").fillWidth().fillHeight()
+                        if wallpaper.selected {
+                            HStack(spacing: 8) {
+                                Image(.Checkmark).foreground(#fff).frame(width: 20, height: 20)
+                            }
+                            .justify(.center)
+                            .frame(width: 36, height: 36)
+                            .background(.service)
+                            .cornerRadius(18)
+                        }
+                    }
+                    .frame(width: 100%)
+                    .aspect(9 / 16)
+                    .cornerRadius(4)
+                    .clip()
+                    .onTap { emit change(wallpaper.id) }
+                    .onMenu { e => emit menu(wallpaper.id, e.inPage.x, e.inPage.y) }
+                    .accessibility(l10n("ChatBackground"))
+                }
+            }.fillWidth().geometry($grid)
+            Section(footer: "ResetChatBackgroundsInfo") {
+                SettingsButton(title: l10n("ResetChatBackgrounds"), tint: .danger, chevron: false)
+                    .onTap { emit reset() }
+            }
         }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

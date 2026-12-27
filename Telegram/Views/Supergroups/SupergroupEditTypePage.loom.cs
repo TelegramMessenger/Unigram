@@ -733,8 +733,10 @@ namespace Telegram.Views.Supergroups
         }
 
         // The page takes the drop from this one change, so it has to come before any other update.
-        private async void Move(int from, int to)
+        private async void Move(string id, string? before)
         {
+            var (from, to) = PlacesOf(_links, x => x.Id == id, before == null ? null : x => x.Id == before);
+
             if (_supergroup is not Supergroup supergroup || from < 0 || to < 0 || from >= _links.Count || to >= _links.Count)
             {
                 return;

@@ -1,74 +1,160 @@
-title "GramEarningsTitle"
-meta structuralAnimation = 0.167
-
-type Transaction { id: string, picture: string, name: string, subtitle: string, date: string, amount: string, fraction: string, incoming: bool }
-
-type Part { text: string, weight: int, italic: bool }
-
-state info: [Part] = []
-state balance = ""
-state balanceFraction = ""
-state canWithdraw = false
-state hasTransactions = false
-state selectedIndex = 0
-state transactions: [Transaction] = []
-state hasMore = false
-state loading = false
-state loadedPages = 0
-state scrolled = 0.0
-state rest = 0.0
-state span = 1.0
-state banner = 0.0
-state title = ["height": 38.0]
-state page = ["width": 0.0, "height": 0.0]
-state tabs = ["rootY": 100000.0]
-state tabTitles = ["width": 0.0]
-
-on loadMore(id) { emit("loadTransactions") }
-
-component TransactionCell(transaction) {
-    HStack(spacing: 0) {
-        HStack(alignment: .top, spacing: 0) {
-            Media(transaction.picture).frame(width: 36, height: 36).margin(trailing: 8)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(transaction.name).fontWeight(.semibold).lineLimit(1)
-                if transaction.subtitle != "" { Text(transaction.subtitle).lineLimit(1) }
-                Text(transaction.date).font(.caption).color(.secondary)
-            }.fillWidth()
-        }.fillWidth()
-        Text { Span(transaction.amount); Span(transaction.fraction).fontSize(12); Span(" "); Span("").image("Ton").color(.accent) }.fontWeight(.semibold).color(transaction.incoming ? .success : .text).lineLimit(1).padding(leading: 8)
-    }.padding(leading: 12, top: 8, trailing: 8, bottom: 8).fillWidth()
+// converted
+type Transaction {
+    id: string,
+    picture: string,
+    name: string,
+    subtitle: string,
+    date: string,
+    amount: string,
+    fraction: string,
+    incoming: bool
 }
 
-VStack(spacing: 0) {
-    ScrollView(offset: $scrolled) {
-        VStack(spacing: 0) {
-            HeroHeader(scene: "Diamond", title: l10n("GramEarningsTitle"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info, line: scrolled > tabs.rootY - banner - 48 ? 0 : 1)
-            VStack(spacing: 0) {
-                Section(footer: "GramEarningsHint") {
-                    VStack(spacing: 0) {
-                        Text { Span("").image("Ton").color(.accent); Span(" " + balance); Span(balanceFraction).fontSize(24) }.font(.balance).lineLimit(1)
-                        Text(l10n("YourTonBalance")).color(.secondary).textAlign(.center).margin(top: -2, bottom: 8)
-                        if canWithdraw {
-                            HStack { Text(l10n("MonetizationSelfWithdraw")).color(.accentText).textAlign(.center) }.padding(leading: 11, top: 5, trailing: 11, bottom: 6).fillWidth().background(.accent).hoverColor(.accentOver).pressColor(.accentPressed).cornerRadius(4).border(.accentLine, width: 1, background: .inner).hoverBorder(.accentLineOver).pressBorder(.accentLinePressed).colorAnimation(duration: 0.083).cursor(.pointingHand).onTap { emit("withdraw") }
-                        }
-                    }.padding(h: 13, top: 5, bottom: 9).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
-                }
-            }.padding(top: 16, h: 24).maxWidth(1048)
-            if hasTransactions {
-                VStack(spacing: 0) {
-                    TabStrip(titles: [l10n("StarsTransactionsAll"), l10n("StarsTransactionsIncoming"), l10n("StarsTransactionsOutgoing")], selected: $selectedIndex, scrolled: scrolled, place: $tabs, content: $tabTitles, page: page.width, banner: banner)
-                    // A short tab is as tall as the page, or the tabs would leave their place under the title.
-                    VStack(spacing: 0) {
-                        List(spacing: 4) {
-                            for transaction in transactions key transaction.id {
-                                SettingsRow { TransactionCell(transaction: transaction) }.onTap { emit("openTransaction", transaction.id) }
+component TransactionCell(transaction: Transaction) {
+    HStack {
+        HStack(alignment: .top) {
+            Surface(transaction.picture).frame(width: 36, height: 36).margin(trailing: 8)
+            VStack {
+                Text(transaction.name).font(weight: .semibold).lineLimit(1)
+                if transaction.subtitle != "" { Text(transaction.subtitle).lineLimit(1) }
+                Text(transaction.date).font(.caption).foreground(.secondary)
+            }.fillWidth()
+        }.fillWidth()
+        Text {
+            Span(transaction.amount)
+            Span(transaction.fraction).font(size: 12)
+            Span(" ")
+            Span(image: .Ton).foreground(.accent)
+        }
+        .font(weight: .semibold)
+        .foreground(transaction.incoming ? .success : .text)
+        .lineLimit(1)
+        .padding(leading: 8)
+    }.padding(top: 8, bottom: 8, leading: 12, trailing: 8).fillWidth()
+}
+
+component GramsPage(
+    info: [Span] = [],
+    balance: string = "",
+    balanceFraction: string = "",
+    canWithdraw: bool = false,
+    hasTransactions: bool = false,
+    $selectedIndex: int,
+    transactions: [Transaction] = [],
+    hasMore: bool = false,
+    loading: bool = false,
+    loadedPages: int = 0,
+    $scrolled: number,
+    rest: number = 0.0,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event loadTransactions()
+    event openTransaction(id: string)
+    event withdraw()
+    state title = Frame(height: 38.0)
+    state page = Frame(width: 0.0, height: 0.0)
+    state tabs = Frame(y: 100000.0)
+    state tabTitles = Frame(width: 0.0)
+    func loadMore(id: string) { emit loadTransactions() }
+
+    VStack(alignment: .center) {
+        ScrollView(offset: $scrolled) {
+            VStack(alignment: .center) {
+                HeroHeader(
+                    scene: "Diamond",
+                    title: l10n("GramEarningsTitle"),
+                    scrolled: scrolled,
+                    rest: rest,
+                    span: span,
+                    geometry: $title,
+                    banner: banner,
+                    infoSpans: info,
+                    line: scrolled > tabs.y - banner - 48 ? 0 : 1
+                )
+                VStack(alignment: .center) {
+                    Section(footer: "GramEarningsHint") {
+                        VStack(alignment: .center) {
+                            Text {
+                                Span(image: .Ton).foreground(.accent)
+                                Span(" \(balance)")
+                                Span(balanceFraction).font(size: 24)
+                            }.font(.balance).lineLimit(1)
+                            Text(l10n("YourTonBalance"))
+                                .foreground(.secondary)
+                                .textAlign(.center)
+                                .margin(top: -2, bottom: 8)
+                            if canWithdraw {
+                                HStack(spacing: 8) {
+                                    Text(l10n("MonetizationSelfWithdraw"))
+                                        .foreground(.accentText)
+                                        .textAlign(.center)
+                                }
+                                .justify(.center)
+                                .padding(top: 5, bottom: 6, leading: 11, trailing: 11)
+                                .fillWidth()
+                                .background(.accent, hover: .accentOver, press: .accentPressed)
+                                .cornerRadius(4)
+                                .border(
+                                    .accentLine,
+                                    background: .inner,
+                                    hover: .accentLineOver,
+                                    press: .accentLinePressed
+                                )
+                                .animation(.ease(0.083), for: .color)
+                                .cursor(.hand)
+                                .onTap { emit withdraw() }
                             }
-                        }.accessibilityLabel(l10n(selectedIndex == 0 ? "StarsTransactionsAll" : selectedIndex == 1 ? "StarsTransactionsIncoming" : "StarsTransactionsOutgoing"))
-                        Spacer()
-                    }.padding(top: 8, bottom: 18, h: 24).maxWidth(1048).frame(minHeight: page.height - banner - 80)
-                }.margin(top: -24).fillWidth()
+                        }
+                        .padding(h: 13, top: 5, bottom: 9)
+                        .fillWidth()
+                        .background(.card)
+                        .cornerRadius(4)
+                        .border(.cardLine, background: .inner)
+                    }
+                }.padding(h: 24, top: 16).frame(maxWidth: 1048)
+                if hasTransactions {
+                    VStack(alignment: .center) {
+                        TabStrip(
+                            titles: [
+                                l10n("StarsTransactionsAll"),
+                                l10n("StarsTransactionsIncoming"),
+                                l10n("StarsTransactionsOutgoing")
+                            ],
+                            selected: $selectedIndex,
+                            scrolled: scrolled,
+                            place: $tabs,
+                            content: $tabTitles,
+                            page: page.width,
+                            banner: banner
+                        )
+                        // A short tab is as tall as the page, or the tabs would leave their place under the title.
+                        VStack(alignment: .center) {
+                            List(spacing: 4) {
+                                for transaction in transactions key transaction.id {
+                                    SettingsRow { TransactionCell(transaction: transaction) }
+                                        .onTap { emit openTransaction(transaction.id) }
+                                }
+                            }
+                            .accessibility(
+                                l10n(
+                                    selectedIndex == 0
+                                        ? "StarsTransactionsAll"
+                                        : selectedIndex == 1
+                                            ? "StarsTransactionsIncoming"
+                                            : "StarsTransactionsOutgoing"
+                                )
+                            )
+                            Spacer()
+                        }
+                        .padding(h: 24, top: 8, bottom: 18)
+                        .frame(maxWidth: 1048, minHeight: page.height - banner - 80)
+                    }.margin(top: -24).fillWidth()
+                }
             }
         }
-    }.contentInsets(top: banner).loadMore(id: "transactions", hasMore: hasMore, loading: loading, token: loadedPages).fillHeight()
-}.fillWidth().fillHeight().geometry($page)
+        .contentInsets(top: banner)
+        .fillHeight()
+        .onLoadMore(within: 1500, when: hasMore && !loading) { loadMore("transactions") }
+    }.fillWidth().fillHeight().geometry($page).contentAnimation(.easeOut(0.167))
+}

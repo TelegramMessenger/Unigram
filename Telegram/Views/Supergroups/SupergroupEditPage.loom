@@ -1,186 +1,407 @@
-title "ChannelEdit"
-meta structuralAnimation = 0.167
-
-type Brief { text: string, weight: int, italic: bool, spoiler: bool, color: string?, image: string? }
-
-type Badge { text: string, weight: int, italic: bool, image: string? }
-
-type DirectChat { id: int, name: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int, direct: bool, muted: bool, time: string, brief: [Brief], isUnread: bool, unread: string, mention: string, mentionColor: string, description: string }
-
-state chatId = 0
-state name = ""
-state about = ""
-state isChannel = false
-state canChangeInfo = false
-state canChangeAbout = false
-state hasType = false
-state typeInfo = ""
-state hasLinkedChat = false
-state linkedChat = ""
-state hasHistory = false
-state history = 0
-state hasColor = false
-state nameColors: [string] = []
-state profileColors: [string] = []
-state canTranslate = false
-state hasAutomaticTranslation = false
-state isTranslationLocked = false
-state isPremium = false
-state hasTopics = false
-state topics = ""
-state hasDirectMessages = false
-state directMessages: [Badge] = []
-state directMessagesDescription = ""
-state directChats: [DirectChat] = []
-state reactions = ""
-state hasWelcomeMessage = false
-state welcomeMessage = ""
-state hasInviteLinks = false
-state inviteLinks = ""
-state hasPermissions = false
-state permissions = ""
-state administrators = ""
-state members = ""
-state hasRemoved = false
-state removed = ""
-state hasStatistics = false
-state hasEventLog = false
-state hasAffiliatePrograms = false
-state hasCommunity = false
-state communityId = 0
-state communityName = ""
-state communityChats = ""
-state canDelete = false
-state editing = ""
-
-component FieldLine(shown) {
-    Rect().fill(.accent).frame(height: 2).fillWidth().opacity(shown ? 1 : 0)
+// converted
+type DirectChat {
+    id: int,
+    name: string,
+    fake: bool,
+    scam: bool,
+    verified: bool,
+    premium: bool,
+    emojiStatus: int,
+    emojiStatusColor: int,
+    botVerification: int,
+    direct: bool,
+    muted: bool,
+    time: string,
+    brief: [Span],
+    isUnread: bool,
+    unread: string,
+    mention: string,
+    mentionColor: color,
+    description: string
 }
 
-component DirectChatCell(chat) {
-    HStack(spacing: 0) {
-        ProfilePicture(chat: chat.id, size: 48).margin(leading: 7, trailing: 12, v: 7)
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 0) {
-                HStack(alignment: .bottom, spacing: 0) {
-                    ProfileTitle(title: chat.name, fake: chat.fake, scam: chat.scam, verified: chat.verified, premium: chat.premium, emojiStatus: chat.emojiStatus, emojiStatusColor: chat.emojiStatusColor, botVerification: chat.botVerification)
+component FieldLine(shown: bool) {
+    Rectangle().fill(.accent).frame(height: 2).fillWidth().opacity(shown ? 1 : 0)
+}
+
+component DirectChatCell(chat: DirectChat) {
+    HStack {
+        ProfilePicture(chat: chat.id, size: 48).margin(v: 7, leading: 7, trailing: 12)
+        VStack(spacing: 2) {
+            HStack {
+                HStack(alignment: .bottom) {
+                    ProfileTitle(
+                        title: chat.name,
+                        fake: chat.fake,
+                        scam: chat.scam,
+                        verified: chat.verified,
+                        premium: chat.premium,
+                        emojiStatus: chat.emojiStatus,
+                        emojiStatusColor: chat.emojiStatusColor,
+                        botVerification: chat.botVerification
+                    )
                     if chat.direct {
-                        HStack { Text(l10n("MonoforumSpan")).fontSize(11).color(.secondary).lineLimit(1) }.padding(h: 4, bottom: 1.4).frame(height: 16).background(.subtleOver).cornerRadius(4).margin(leading: 4)
+                        HStack(spacing: 8) {
+                            Text(l10n("MonoforumSpan"))
+                                .font(size: 11)
+                                .foreground(.secondary)
+                                .lineLimit(1)
+                        }
+                        .padding(h: 4, bottom: 1.4)
+                        .frame(height: 16)
+                        .background(.subtleOver)
+                        .cornerRadius(4)
+                        .margin(leading: 4)
                     }
-                    if chat.muted { Image("SpeakerMute16").foreground(.secondary).frame(width: 16, height: 16).margin(leading: 4) }
+                    if chat.muted {
+                        Image(.SpeakerMute16)
+                            .foreground(.secondary)
+                            .frame(width: 16, height: 16)
+                            .margin(leading: 4)
+                    }
                     Spacer()
                 }.fillWidth()
-                Text(chat.time).font(.caption).color(.secondary).lineLimit(1).padding(leading: 8)
+                Text(chat.time)
+                    .font(.caption)
+                    .foreground(.secondary)
+                    .lineLimit(1)
+                    .padding(leading: 8)
             }.fillWidth()
             HStack(spacing: 4) {
-                Text(spans: chat.brief).color(.secondary).lineLimit(1).revealsSpoilers(false).fillWidth()
+                Text(spans: chat.brief)
+                    .foreground(.secondary)
+                    .lineLimit(1)
+                    .revealsSpoilers(false)
+                    .fillWidth()
                 if chat.mention != "" {
-                    HStack { Image(chat.mention).foreground(chat.mentionColor).frame(width: 20, height: 20) }.margin(-2)
+                    HStack(spacing: 8) {
+                        Image(chat.mention)
+                            .foreground(chat.mentionColor)
+                            .frame(width: 20, height: 20)
+                    }.margin(-2)
                 }
                 if chat.isUnread {
-                    HStack { Text(chat.unread).fontSize(11).monospaced("digits").color("#ffffff").lineLimit(1) }.padding(h: 4, bottom: 1.4).frame(minWidth: 16).frame(height: 16).background(chat.muted ? "#bbbbbb|#444444" : "accent").cornerRadius(8)
+                    HStack(spacing: 8) {
+                        Text(chat.unread)
+                            .font(size: 11, digits: .equal)
+                            .foreground(#fff)
+                            .lineLimit(1)
+                    }
+                    .justify(.center)
+                    .padding(h: 4, bottom: 1.4)
+                    .frame(height: 16, minWidth: 16)
+                    .background(chat.muted ? color(light: #bbb, dark: #444) : .accent)
+                    .cornerRadius(8)
                 }
             }.fillWidth().frame(minHeight: 20)
         }.padding(trailing: 15).fillWidth()
     }.fillWidth()
 }
 
-ScrollView {
-    SettingsPage {
-        Section {
-            HStack(spacing: 12) {
-                ProfilePicture(chat: chatId, size: 96)
-                ZStack(alignment: .bottom) {
-                    TextField(l10n(isChannel ? "EnterChannelName" : "GroupName"), text: $name).limit(128).padding(top: 6, bottom: 7, leading: 11, trailing: 7).frame(height: 32).background(.surface).cornerRadius(4).border(.stroke, width: 1).disabled(!canChangeInfo).accessibilityLabel(l10n(isChannel ? "EnterChannelName" : "GroupName")).onFocus { editing = focused ? "name" : "" }.id("name")
-                    FieldLine(shown: editing == "name")
-                }.fillWidth().cornerRadius(4).clip()
-            }.padding(h: 13, v: 9).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
-            if canChangeInfo {
-                SettingsButton(title: l10n("ChatSetNewPhoto"), icon: "CameraSparkles", chevron: false).id("photo").onTap { emit("setPhoto") }
-            }
-            ZStack(alignment: .bottom) {
-                TextField(l10n("DescriptionOptionalPlaceholder"), text: $about).lineLimit(0).limit(255).padding(top: 12, bottom: 13, leading: 13, trailing: 7).fillWidth().background(.surface).cornerRadius(4).border(.stroke, width: 1).disabled(!canChangeAbout).accessibilityLabel(l10n("DescriptionOptionalPlaceholder")).onFocus { editing = focused ? "about" : "" }.id("about")
-                FieldLine(shown: editing == "about")
-            }.fillWidth().cornerRadius(4).clip()
-        }
-        if hasType || hasLinkedChat || hasHistory || hasColor || canTranslate || hasTopics || hasDirectMessages {
-            Section(footer: !hasHistory ? "" : history == 0 ? "ChatHistoryVisibleInfo" : "ChatHistoryHiddenInfo") {
-                if hasType {
-                    SettingsButton(title: l10n(isChannel ? "ChannelType" : "GroupType"), icon: isChannel ? "Megaphone" : "People", badge: typeInfo).onTap { emit("openType") }
-                }
-                if hasLinkedChat {
-                    SettingsButton(title: l10n(isChannel ? "Discussion" : "LinkedChannel"), icon: isChannel ? "ChatEmpty" : "Megaphone", badge: linkedChat).onTap { emit("openLinkedChat") }
-                }
-                if hasHistory {
-                    SettingsComboBox(title: l10n("ChatHistory"), titles: [l10n("ChatHistoryVisible"), l10n("ChatHistoryHidden")], chosen: $history, icon: "ChatEmpty")
-                }
-                if hasColor {
-                    SettingsButton(title: l10n("ChangeChannelNameColor2"), icon: "Color") {
-                        slot trailing { ProfileColorBadge(name: nameColors, profile: profileColors).padding(leading: 8, trailing: 12) }
-                    }.onTap { emit("openColor") }
-                }
-                if canTranslate {
-                    SettingsCheckBoxItem(title: l10n("ChannelAutotranslation"), selected: hasAutomaticTranslation, locked: isTranslationLocked, chevron: isPremium).accessibility(role: "checkBox", value: hasAutomaticTranslation).onTap { emit("changeTranslation") }
-                }
-                if hasTopics {
-                    SettingsButton(title: l10n("Topics"), icon: "AppsListDetails", badge: topics).onTap { emit("openTopics") }
-                }
-                if hasDirectMessages {
-                    SettingsButton(title: l10n("PostSuggestions"), icon: "ChatMultiple", badgeSpans: directMessages).onTap { emit("openDirectMessages") }.accessibility(l10n("PostSuggestions"), value: directMessagesDescription)
-                }
-            }
-        }
-        if count(directChats) > 0 {
+component SupergroupEditPage(
+    chatId: int = 0,
+    $name: string,
+    $about: string,
+    isChannel: bool = false,
+    canChangeInfo: bool = false,
+    canChangeAbout: bool = false,
+    hasType: bool = false,
+    typeInfo: string = "",
+    hasLinkedChat: bool = false,
+    linkedChat: string = "",
+    hasHistory: bool = false,
+    $history: int,
+    hasColor: bool = false,
+    nameColors: [color] = [],
+    profileColors: [color] = [],
+    canTranslate: bool = false,
+    hasAutomaticTranslation: bool = false,
+    isTranslationLocked: bool = false,
+    isPremium: bool = false,
+    hasTopics: bool = false,
+    topics: string = "",
+    hasDirectMessages: bool = false,
+    directMessages: [Span] = [],
+    directMessagesDescription: string = "",
+    directChats: [DirectChat] = [],
+    reactions: string = "",
+    hasWelcomeMessage: bool = false,
+    welcomeMessage: string = "",
+    hasInviteLinks: bool = false,
+    inviteLinks: string = "",
+    hasPermissions: bool = false,
+    permissions: string = "",
+    administrators: string = "",
+    members: string = "",
+    hasRemoved: bool = false,
+    removed: string = "",
+    hasStatistics: bool = false,
+    hasEventLog: bool = false,
+    hasAffiliatePrograms: bool = false,
+    hasCommunity: bool = false,
+    communityId: int = 0,
+    communityName: string = "",
+    communityChats: string = "",
+    canDelete: bool = false
+) {
+    event addToCommunity()
+    event changeTranslation()
+    event delete()
+    event openAdministrators()
+    event openAffiliatePrograms()
+    event openColor()
+    event openCommunity()
+    event openDirectChat()
+    event openDirectMessages()
+    event openEventLog()
+    event openInviteLinks()
+    event openLinkedChat()
+    event openMembers()
+    event openPermissions()
+    event openReactions()
+    event openRemoved()
+    event openStatistics()
+    event openTopics()
+    event openType()
+    event openWelcomeMessage()
+    event removeFromCommunity()
+    event setPhoto()
+    state editing = ""
+
+    ScrollView {
+        SettingsPage {
             Section {
-                for chat in slice(directChats, 0, 1) key chat.id {
-                    SettingsRow {
-                        DirectChatCell(chat: chat)
-                    }.onTap { emit("openDirectChat") }.accessibility(l10n("ProfileChannel") + ", " + chat.name, value: chat.description)
+                HStack(spacing: 12) {
+                    ProfilePicture(chat: chatId, size: 96)
+                    ZStack(alignment: .bottom) {
+                        TextField(
+                            $name,
+                            placeholder: l10n(isChannel ? "EnterChannelName" : "GroupName")
+                        )
+                            .limit(128)
+                            .padding(top: 6, bottom: 7, leading: 11, trailing: 7)
+                            .frame(height: 32)
+                            .background(.surface)
+                            .cornerRadius(4)
+                            .border(.stroke)
+                            .disabled(!canChangeInfo)
+                            .accessibility(l10n(isChannel ? "EnterChannelName" : "GroupName"))
+                            .onFocus { e => editing = e.focused ? "name" : "" }
+                            .id("name")
+                        FieldLine(shown: editing == "name")
+                    }.fillWidth().cornerRadius(4).clip()
+                }
+                .padding(h: 13, v: 9)
+                .fillWidth()
+                .background(.card)
+                .cornerRadius(4)
+                .border(.cardLine, background: .inner)
+                if canChangeInfo {
+                    SettingsButton(
+                        title: l10n("ChatSetNewPhoto"),
+                        icon: "CameraSparkles",
+                        chevron: false
+                    ).id("photo").onTap { emit setPhoto() }
+                }
+                ZStack(alignment: .bottom) {
+                    TextField($about, placeholder: l10n("DescriptionOptionalPlaceholder"))
+                        .lineLimit(0)
+                        .limit(255)
+                        .padding(top: 12, bottom: 13, leading: 13, trailing: 7)
+                        .fillWidth()
+                        .background(.surface)
+                        .cornerRadius(4)
+                        .border(.stroke)
+                        .disabled(!canChangeAbout)
+                        .accessibility(l10n("DescriptionOptionalPlaceholder"))
+                        .onFocus { e => editing = e.focused ? "about" : "" }
+                        .id("about")
+                    FieldLine(shown: editing == "about")
+                }.fillWidth().cornerRadius(4).clip()
+            }
+            if hasType || hasLinkedChat || hasHistory || hasColor || canTranslate || hasTopics
+                || hasDirectMessages {
+                Section(
+                    footer: !hasHistory
+                        ? ""
+                        : history == 0 ? "ChatHistoryVisibleInfo" : "ChatHistoryHiddenInfo"
+                ) {
+                    if hasType {
+                        SettingsButton(
+                            title: l10n(isChannel ? "ChannelType" : "GroupType"),
+                            icon: isChannel ? "Megaphone" : "People",
+                            badge: typeInfo
+                        ).onTap { emit openType() }
+                    }
+                    if hasLinkedChat {
+                        SettingsButton(
+                            title: l10n(isChannel ? "Discussion" : "LinkedChannel"),
+                            icon: isChannel ? "ChatEmpty" : "Megaphone",
+                            badge: linkedChat
+                        ).onTap { emit openLinkedChat() }
+                    }
+                    if hasHistory {
+                        SettingsComboBox(
+                            title: l10n("ChatHistory"),
+                            titles: [l10n("ChatHistoryVisible"), l10n("ChatHistoryHidden")],
+                            chosen: $history,
+                            icon: .ChatEmpty
+                        )
+                    }
+                    if hasColor {
+                        SettingsButton(title: l10n("ChangeChannelNameColor2"), icon: "Color") {
+                            trailing: {
+                                ProfileColorBadge(name: nameColors, profile: profileColors)
+                                    .padding(leading: 8, trailing: 12)
+                            }
+                        }.onTap { emit openColor() }
+                    }
+                    if canTranslate {
+                        SettingsCheckBoxItem(
+                            title: l10n("ChannelAutotranslation"),
+                            selected: hasAutomaticTranslation,
+                            locked: isTranslationLocked,
+                            chevron: isPremium
+                        )
+                            .accessibility(role: .checkBox, selected: hasAutomaticTranslation)
+                            .onTap { emit changeTranslation() }
+                    }
+                    if hasTopics {
+                        SettingsButton(
+                            title: l10n("Topics"),
+                            icon: "AppsListDetails",
+                            badge: topics
+                        ).onTap { emit openTopics() }
+                    }
+                    if hasDirectMessages {
+                        SettingsButton(
+                            title: l10n("PostSuggestions"),
+                            icon: "ChatMultiple",
+                            badgeSpans: directMessages
+                        )
+                            .onTap { emit openDirectMessages() }
+                            .accessibility(
+                                l10n("PostSuggestions"),
+                                value: directMessagesDescription
+                            )
+                    }
+                }
+            }
+            if directChats.count() > 0 {
+                Section {
+                    for chat in directChats.slice(0, 1) key chat.id {
+                        SettingsRow { DirectChatCell(chat: chat) }
+                            .onTap { emit openDirectChat() }
+                            .accessibility(
+                                "\(l10n("ProfileChannel")), \(chat.name)",
+                                value: chat.description
+                            )
+                    }
+                }
+            }
+            Section {
+                SettingsButton(title: l10n("Reactions"), icon: "Heart", badge: reactions)
+                    .onTap { emit openReactions() }
+                if hasWelcomeMessage {
+                    SettingsButton(
+                        title: l10n("WelcomeMessage"),
+                        icon: "HandWave",
+                        badge: welcomeMessage
+                    ).onTap { emit openWelcomeMessage() }
+                }
+                if hasInviteLinks {
+                    SettingsButton(
+                        title: l10n("InviteLinks"),
+                        icon: "LinkDiagonal",
+                        badge: inviteLinks
+                    ).onTap { emit openInviteLinks() }
+                }
+                if hasPermissions {
+                    SettingsButton(
+                        title: l10n("ChannelPermissions"),
+                        icon: "Key",
+                        badge: permissions
+                    ).onTap { emit openPermissions() }
+                }
+                SettingsButton(
+                    title: l10n("ChannelAdministrators"),
+                    icon: "ShieldStar",
+                    badge: administrators
+                ).onTap { emit openAdministrators() }
+                SettingsButton(
+                    title: l10n(isChannel ? "ChannelSubscribers" : "ChannelMembers"),
+                    icon: "People",
+                    badge: members
+                ).onTap { emit openMembers() }
+                if hasRemoved {
+                    SettingsButton(
+                        title: l10n("ChannelBlacklist"),
+                        icon: "SubtractCircle",
+                        badge: removed
+                    ).onTap { emit openRemoved() }
+                }
+                if hasStatistics {
+                    SettingsButton(title: l10n("Statistics"), icon: "DataUsage")
+                        .onTap { emit openStatistics() }
+                }
+                if hasEventLog {
+                    SettingsButton(title: l10n("EventLog"), icon: "History")
+                        .onTap { emit openEventLog() }
+                }
+                if hasAffiliatePrograms {
+                    SettingsButton(title: l10n("ChannelAffiliatePrograms"), icon: "Connected")
+                        .onTap { emit openAffiliatePrograms() }
+                }
+            }
+            if hasCommunity {
+                Section(
+                    footer: communityId != 0
+                        ? ""
+                        : isChannel
+                            ? "CommunityAddChannelToCommunityInfo"
+                            : "CommunityAddGroupToCommunityInfo"
+                ) {
+                    if communityId != 0 {
+                        SettingsButton(title: communityName, badge: communityChats) {
+                            leading: {
+                                HStack(spacing: 8) {
+                                    CommunityAvatar(community: communityId, size: 28)
+                                }.padding(leading: 16, trailing: 14)
+                            }
+                        }.onTap { emit openCommunity() }
+                        SettingsButton(
+                            title: l10n(
+                                isChannel
+                                    ? "CommunityRemoveChannelFromCommunity"
+                                    : "CommunityRemoveGroupFromCommunity"
+                            ),
+                            icon: "Dismiss",
+                            tint: .danger,
+                            chevron: false
+                        ).onTap { emit removeFromCommunity() }
+                    } else {
+                        SettingsButton(
+                            title: l10n(
+                                isChannel
+                                    ? "CommunityAddChannelToCommunity"
+                                    : "CommunityAddGroupToCommunity"
+                            ),
+                            icon: "People",
+                            chevron: false
+                        ).onTap { emit addToCommunity() }
+                    }
+                }
+            }
+            if canDelete {
+                Section(footer: isChannel ? "ChannelDeleteInfo" : "MegaDeleteInfo") {
+                    SettingsButton(
+                        title: l10n(isChannel ? "ChannelDelete" : "DeleteMega"),
+                        icon: "Delete",
+                        tint: .danger,
+                        chevron: false
+                    ).onTap { emit delete() }
                 }
             }
         }
-        Section {
-            SettingsButton(title: l10n("Reactions"), icon: "Heart", badge: reactions).onTap { emit("openReactions") }
-            if hasWelcomeMessage {
-                SettingsButton(title: l10n("WelcomeMessage"), icon: "HandWave", badge: welcomeMessage).onTap { emit("openWelcomeMessage") }
-            }
-            if hasInviteLinks {
-                SettingsButton(title: l10n("InviteLinks"), icon: "LinkDiagonal", badge: inviteLinks).onTap { emit("openInviteLinks") }
-            }
-            if hasPermissions {
-                SettingsButton(title: l10n("ChannelPermissions"), icon: "Key", badge: permissions).onTap { emit("openPermissions") }
-            }
-            SettingsButton(title: l10n("ChannelAdministrators"), icon: "ShieldStar", badge: administrators).onTap { emit("openAdministrators") }
-            SettingsButton(title: l10n(isChannel ? "ChannelSubscribers" : "ChannelMembers"), icon: "People", badge: members).onTap { emit("openMembers") }
-            if hasRemoved {
-                SettingsButton(title: l10n("ChannelBlacklist"), icon: "SubtractCircle", badge: removed).onTap { emit("openRemoved") }
-            }
-            if hasStatistics {
-                SettingsButton(title: l10n("Statistics"), icon: "DataUsage").onTap { emit("openStatistics") }
-            }
-            if hasEventLog {
-                SettingsButton(title: l10n("EventLog"), icon: "History").onTap { emit("openEventLog") }
-            }
-            if hasAffiliatePrograms {
-                SettingsButton(title: l10n("ChannelAffiliatePrograms"), icon: "Connected").onTap { emit("openAffiliatePrograms") }
-            }
-        }
-        if hasCommunity {
-            Section(footer: communityId != 0 ? "" : isChannel ? "CommunityAddChannelToCommunityInfo" : "CommunityAddGroupToCommunityInfo") {
-                if communityId != 0 {
-                    SettingsButton(title: communityName, badge: communityChats) {
-                        slot leading { HStack { CommunityAvatar(community: communityId, size: 28) }.padding(leading: 16, trailing: 14) }
-                    }.onTap { emit("openCommunity") }
-                    SettingsButton(title: l10n(isChannel ? "CommunityRemoveChannelFromCommunity" : "CommunityRemoveGroupFromCommunity"), icon: "Dismiss", tint: .danger, chevron: false).onTap { emit("removeFromCommunity") }
-                } else {
-                    SettingsButton(title: l10n(isChannel ? "CommunityAddChannelToCommunity" : "CommunityAddGroupToCommunity"), icon: "People", chevron: false).onTap { emit("addToCommunity") }
-                }
-            }
-        }
-        if canDelete {
-            Section(footer: isChannel ? "ChannelDeleteInfo" : "MegaDeleteInfo") {
-                SettingsButton(title: l10n(isChannel ? "ChannelDelete" : "DeleteMega"), icon: "Delete", tint: .danger, chevron: false).onTap { emit("delete") }
-            }
-        }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

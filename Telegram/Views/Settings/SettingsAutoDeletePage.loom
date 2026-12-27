@@ -1,29 +1,43 @@
-title "AutoDeleteMessages"
-meta structuralAnimation = 0.167
-
+// converted
 type Lifetime { value: int, text: string }
 
-type Part { text: string, weight: int, italic: bool }
+component SettingsAutoDeletePage(
+    lifetimes: [Lifetime] = [],
+    selected: int = 0,
+    info: [Span] = [],
+    $scrolled: number,
+    rest: number = 0.0,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event choose(value: int)
+    event setCustomTime()
+    state title = Frame(height: 38.0)
 
-state lifetimes: [Lifetime] = []
-state selected = 0
-state info: [Part] = []
-state scrolled = 0.0
-state rest = 0.0
-state span = 1.0
-state banner = 0.0
-state title = ["height": 38.0]
-
-ScrollView(offset: $scrolled) {
-    VStack(spacing: 0) {
-        HeroHeader(asset: "Assets/Animations/AutoDelete.tgs", title: l10n("AutoDeleteMessages"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info)
-        VStack(spacing: 0) {
-            Section(header: "MessageLifetime") {
-                for lifetime in slice(lifetimes, 0, 5) key lifetime.value {
-                    SettingsRadioButton(title: lifetime.text, selected: lifetime.value == selected).onTap { emit("choose", lifetime.value) }
+    ScrollView(offset: $scrolled) {
+        VStack(alignment: .center) {
+            HeroHeader(
+                asset: "Assets/Animations/AutoDelete.tgs",
+                title: l10n("AutoDeleteMessages"),
+                scrolled: scrolled,
+                rest: rest,
+                span: span,
+                geometry: $title,
+                banner: banner,
+                infoSpans: info
+            )
+            VStack(alignment: .center) {
+                Section(header: "MessageLifetime") {
+                    for lifetime in lifetimes.slice(0, 5) key lifetime.value {
+                        SettingsRadioButton(
+                            title: lifetime.text,
+                            selected: lifetime.value == selected
+                        ).onTap { emit choose(lifetime.value) }
+                    }
+                    SettingsButton(title: l10n("SetCustomTime"), icon: "Timer", chevron: false)
+                        .onTap { emit setCustomTime() }
                 }
-                SettingsButton(title: l10n("SetCustomTime"), icon: "Timer", chevron: false).onTap { emit("setCustomTime") }
-            }
-        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
-    }
-}.contentInsets(top: banner)
+            }.padding(h: 24, top: 16, bottom: 32).frame(maxWidth: 1048)
+        }
+    }.contentInsets(top: banner).contentAnimation(.easeOut(0.167))
+}

@@ -1,57 +1,105 @@
-title "BusinessLocation"
-meta structuralAnimation = 0.167
-
-import ui
-
-type Part { text: string, weight: int, italic: bool }
-
-state info: [Part] = []
-state address = ""
-state isLocationValid = false
-state map = 0
-state shakes = 0
-state editing = false
-state scrolled = 0.0
-state rest = 0.0
-state span = 1.0
-state banner = 0.0
-state title = ["height": 38.0]
-
-on edit { ui.focus("address") }
-
+// converted
 component Pin {
     ZStack(alignment: .top) {
-        Path("M20,47.691C20,47.691 0,33.847 0,20 0,8.955 8.955,0 20,0 31.044,0 40,8.955 40,20 40,33.847 20,47.691 20,47.691").fill(.messageHeader).frame(width: 40, height: 47.691)
-        Circle().fill("#ffffff").frame(width: 14, height: 14).margin(top: 13)
+        Path(
+            "M20,47.691C20,47.691 0,33.847 0,20 0,8.955 8.955,0 20,0 31.044,0 40,8.955 40,20 40,33.847 20,47.691 20,47.691"
+        ).fill(.messageHeader).frame(width: 40, height: 47.691)
+        Circle().fill(#fff).frame(width: 14, height: 14).margin(top: 13)
     }.offset(y: -18)
 }
 
-ScrollView(offset: $scrolled) {
-    VStack(spacing: 0) {
-        HeroHeader(asset: "Assets/Animations/BusinessLocation.tgs", title: l10n("BusinessLocation"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info)
-        VStack(spacing: 16) {
-            Section {
-                ZStack(alignment: .bottom) {
-                    TextField(l10n("BusinessLocationAddress"), text: $address).lineLimit(0).limit(96).padding(top: 12, bottom: 13, leading: 13, trailing: 7).fillWidth().background(.surface).cornerRadius(4).border(.cardLine, width: 1).accessibilityLabel(l10n("BusinessLocationAddress")).onFocus { editing = focused }.id("address")
-                    Rect().fill(.accent).frame(height: 2).fillWidth().opacity(editing ? 1 : 0)
-                }.fillWidth().cornerRadius(4).clip().keyframes(x: shakes == 0 ? [0, 0] : [0, -2, 2, -2, 2, 0], duration: 0.3, restart: shakes)
-            }
-            Section {
-                SettingsCheckBoxItem(title: l10n("BusinessLocationMap"), selected: isLocationValid).onTap { withAnimation(0.167) { emit("toggleMap") } }
-                if isLocationValid {
-                    ZStack {
-                        ZStack {
-                            Media("given:\(map)").frame(width: 200, height: 200)
-                            Pin()
-                        }.frame(width: 200, height: 200).cornerRadius(100).onTap { emit("changeMap") }.accessibilityLabel(l10n("BusinessLocationMap"))
-                    }.padding(13).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1)
-                }
-            }
-            if address != "" || isLocationValid {
+component BusinessLocationPage(
+    info: [Span] = [],
+    $address: string,
+    isLocationValid: bool = false,
+    map: int = 0,
+    shakes: int = 0,
+    $scrolled: number,
+    rest: number = 0.0,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event changeMap()
+    event clear()
+    event toggleMap()
+    state editing = false
+    state title = Frame(height: 38.0)
+    public func edit() { ui.focus("address") }
+
+    ScrollView(offset: $scrolled) {
+        VStack(alignment: .center) {
+            HeroHeader(
+                asset: "Assets/Animations/BusinessLocation.tgs",
+                title: l10n("BusinessLocation"),
+                scrolled: scrolled,
+                rest: rest,
+                span: span,
+                geometry: $title,
+                banner: banner,
+                infoSpans: info
+            )
+            VStack(spacing: 16, alignment: .center) {
                 Section {
-                    SettingsButton(title: l10n("BusinessLocationClear"), tint: .danger, chevron: false).onTap { emit("clear") }
+                    ZStack(alignment: .bottom) {
+                        TextField($address, placeholder: l10n("BusinessLocationAddress"))
+                            .lineLimit(0)
+                            .limit(96)
+                            .padding(top: 12, bottom: 13, leading: 13, trailing: 7)
+                            .fillWidth()
+                            .background(.surface)
+                            .cornerRadius(4)
+                            .border(.cardLine)
+                            .accessibility(l10n("BusinessLocationAddress"))
+                            .onFocus { e => editing = e.focused }
+                            .id("address")
+                        Rectangle()
+                            .fill(.accent)
+                            .frame(height: 2)
+                            .fillWidth()
+                            .opacity(editing ? 1 : 0)
+                    }
+                    .fillWidth()
+                    .cornerRadius(4)
+                    .clip()
+                    .keyframes(
+                        x: shakes == 0 ? [0, 0] : [0, -2, 2, -2, 2, 0],
+                        duration: 0.3,
+                        restart: shakes
+                    )
                 }
-            }
-        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
-    }
-}.contentInsets(top: banner)
+                Section {
+                    SettingsCheckBoxItem(
+                        title: l10n("BusinessLocationMap"),
+                        selected: isLocationValid
+                    ).onTap { withAnimation(.ease(0.167)) { emit toggleMap() } }
+                    if isLocationValid {
+                        ZStack {
+                            ZStack {
+                                Surface("given:\(map)").frame(width: 200, height: 200)
+                                Pin()
+                            }
+                            .frame(width: 200, height: 200)
+                            .cornerRadius(100)
+                            .onTap { emit changeMap() }
+                            .accessibility(l10n("BusinessLocationMap"))
+                        }
+                        .padding(13)
+                        .fillWidth()
+                        .background(.card)
+                        .cornerRadius(4)
+                        .border(.cardLine)
+                    }
+                }
+                if address != "" || isLocationValid {
+                    Section {
+                        SettingsButton(
+                            title: l10n("BusinessLocationClear"),
+                            tint: .danger,
+                            chevron: false
+                        ).onTap { emit clear() }
+                    }
+                }
+            }.padding(h: 24, top: 16, bottom: 32).frame(maxWidth: 1048)
+        }
+    }.contentInsets(top: banner).contentAnimation(.easeOut(0.167))
+}

@@ -1,71 +1,164 @@
-title "CommunitySettingsTitle"
-meta structuralAnimation = 0.167
+// converted
+type Chat {
+    id: int,
+    name: string,
+    subtitle: string,
+    fake: bool,
+    scam: bool,
+    verified: bool,
+    premium: bool,
+    emojiStatus: int,
+    emojiStatusColor: int,
+    botVerification: int
+}
 
-type Chat { id: int, name: string, subtitle: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
+component CommunityEditPage(
+    communityId: int = 0,
+    $name: string,
+    canChangeInfo: bool = false,
+    hasPhoto: bool = false,
+    canBanMembers: bool = false,
+    $canMembersAddChats: bool,
+    administrators: string = "",
+    banned: string = "",
+    requests: string = "",
+    canEditChatList: bool = false,
+    canAddChat: bool = false,
+    canDelete: bool = false,
+    chats: [Chat] = []
+) {
+    event addChat()
+    event delete()
+    event menu(id: int, rootX: number, rootY: number)
+    event open(id: int)
+    event openAdministrators()
+    event openBanned()
+    event openNotifications()
+    event openRequests()
+    event setPhoto()
+    state editing = false
 
-state communityId = 0
-state name = ""
-state canChangeInfo = false
-state hasPhoto = false
-state canBanMembers = false
-state canMembersAddChats = false
-state administrators = ""
-state banned = ""
-state requests = ""
-state canEditChatList = false
-state canAddChat = false
-state canDelete = false
-state chats: [Chat] = []
-state editing = false
-
-ScrollView {
-    SettingsPage {
-        Section {
-            HStack(spacing: 0) {
-                CommunityAvatar(community: communityId, size: 96).margin(leading: 24, trailing: 12)
-                ZStack(alignment: .bottom) {
-                    TextField(l10n("CommunitySectionCommunityName"), text: $name).limit(128).padding(top: 6, bottom: 7, leading: 11, trailing: 7).frame(height: 32).background(.surface).cornerRadius(4).border(.stroke, width: 1).disabled(!canChangeInfo).accessibilityLabel(l10n("CommunitySectionCommunityName")).onFocus { editing = focused }.id("name")
-                    Rect().fill(.accent).frame(height: 2).fillWidth().opacity(editing ? 1 : 0)
-                }.fillWidth().cornerRadius(4).clip()
-            }.padding(h: 13, v: 9).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
-            if canChangeInfo {
-                SettingsButton(title: l10n(hasPhoto ? "CommunitySettingsChangePhoto" : "CommunitySettingsSetPhoto"), icon: "CameraSparkles", chevron: false).id("photo").onTap { emit("setPhoto") }
-            }
-        }
-        if canBanMembers {
-            Section(header: "CommunitySectionWhoCanAddChats", footer: canMembersAddChats ? "CommunityWhoCanAddChatsAllMembersInfo" : "CommunityWhoCanAddChatsOnlyAdminsInfo") {
-                SettingsRadioButton(title: l10n("CommunityWhoCanAddChatsAllMembers"), selected: canMembersAddChats).onTap { canMembersAddChats = true }
-                SettingsRadioButton(title: l10n("CommunityWhoCanAddChatsOnlyAdmins"), selected: !canMembersAddChats).onTap { canMembersAddChats = false }
-            }
-        }
-        Section {
-            SettingsButton(title: l10n("CommunityAdministrators"), icon: "ShieldStar", badge: administrators).onTap { emit("openAdministrators") }
-            if canBanMembers {
-                SettingsButton(title: l10n("CommunityRemovedUsers"), icon: "Block", badge: banned).onTap { emit("openBanned") }
-            }
-            if canEditChatList {
-                SettingsButton(title: l10n("CommunityPendingRequests"), icon: "PersonAdd", badge: requests).onTap { emit("openRequests") }
-            }
-            SettingsButton(title: l10n("Notifications"), icon: "Alert", chevron: false).onTap { emit("openNotifications") }
-        }
-        if canAddChat || count(chats) > 0 {
-            VStack(spacing: 4) {
-                if canAddChat {
-                    SettingsButton(title: l10n("CommunityMenuAddChat"), icon: "Add", chevron: false).onTap { emit("addChat") }
-                }
-                List(spacing: 4) {
-                    for chat in chats key chat.id {
-                        SettingsRow {
-                            ProfileCell(title: chat.name, subtitle: chat.subtitle, chat: chat.id, fake: chat.fake, scam: chat.scam, verified: chat.verified, premium: chat.premium, emojiStatus: chat.emojiStatus, emojiStatusColor: chat.emojiStatusColor, botVerification: chat.botVerification)
-                        }.onTap { emit("open", chat.id) }.onMenu { emit("menu", chat.id, rootX, rootY) }
-                    }
-                }
-            }.padding(top: 16)
-        }
-        if canDelete {
+    ScrollView {
+        SettingsPage {
             Section {
-                SettingsButton(title: l10n("CommunityDelete"), icon: "Delete", tint: .danger, chevron: false).onTap { emit("delete") }
+                HStack {
+                    CommunityAvatar(community: communityId, size: 96)
+                        .margin(leading: 24, trailing: 12)
+                    ZStack(alignment: .bottom) {
+                        TextField($name, placeholder: l10n("CommunitySectionCommunityName"))
+                            .limit(128)
+                            .padding(top: 6, bottom: 7, leading: 11, trailing: 7)
+                            .frame(height: 32)
+                            .background(.surface)
+                            .cornerRadius(4)
+                            .border(.stroke)
+                            .disabled(!canChangeInfo)
+                            .accessibility(l10n("CommunitySectionCommunityName"))
+                            .onFocus { e => editing = e.focused }
+                            .id("name")
+                        Rectangle()
+                            .fill(.accent)
+                            .frame(height: 2)
+                            .fillWidth()
+                            .opacity(editing ? 1 : 0)
+                    }.fillWidth().cornerRadius(4).clip()
+                }
+                .padding(h: 13, v: 9)
+                .fillWidth()
+                .background(.card)
+                .cornerRadius(4)
+                .border(.cardLine, background: .inner)
+                if canChangeInfo {
+                    SettingsButton(
+                        title: l10n(
+                            hasPhoto ? "CommunitySettingsChangePhoto" : "CommunitySettingsSetPhoto"
+                        ),
+                        icon: "CameraSparkles",
+                        chevron: false
+                    ).id("photo").onTap { emit setPhoto() }
+                }
+            }
+            if canBanMembers {
+                Section(
+                    header: "CommunitySectionWhoCanAddChats",
+                    footer: canMembersAddChats
+                        ? "CommunityWhoCanAddChatsAllMembersInfo"
+                        : "CommunityWhoCanAddChatsOnlyAdminsInfo"
+                ) {
+                    SettingsRadioButton(
+                        title: l10n("CommunityWhoCanAddChatsAllMembers"),
+                        selected: canMembersAddChats
+                    ).onTap { canMembersAddChats = true }
+                    SettingsRadioButton(
+                        title: l10n("CommunityWhoCanAddChatsOnlyAdmins"),
+                        selected: !canMembersAddChats
+                    ).onTap { canMembersAddChats = false }
+                }
+            }
+            Section {
+                SettingsButton(
+                    title: l10n("CommunityAdministrators"),
+                    icon: "ShieldStar",
+                    badge: administrators
+                ).onTap { emit openAdministrators() }
+                if canBanMembers {
+                    SettingsButton(
+                        title: l10n("CommunityRemovedUsers"),
+                        icon: "Block",
+                        badge: banned
+                    ).onTap { emit openBanned() }
+                }
+                if canEditChatList {
+                    SettingsButton(
+                        title: l10n("CommunityPendingRequests"),
+                        icon: "PersonAdd",
+                        badge: requests
+                    ).onTap { emit openRequests() }
+                }
+                SettingsButton(title: l10n("Notifications"), icon: "Alert", chevron: false)
+                    .onTap { emit openNotifications() }
+            }
+            if canAddChat || chats.count() > 0 {
+                VStack(spacing: 4, alignment: .center) {
+                    if canAddChat {
+                        SettingsButton(
+                            title: l10n("CommunityMenuAddChat"),
+                            icon: "Add",
+                            chevron: false
+                        ).onTap { emit addChat() }
+                    }
+                    List(spacing: 4) {
+                        for chat in chats key chat.id {
+                            SettingsRow {
+                                ProfileCell(
+                                    title: chat.name,
+                                    subtitle: chat.subtitle,
+                                    chat: chat.id,
+                                    fake: chat.fake,
+                                    scam: chat.scam,
+                                    verified: chat.verified,
+                                    premium: chat.premium,
+                                    emojiStatus: chat.emojiStatus,
+                                    emojiStatusColor: chat.emojiStatusColor,
+                                    botVerification: chat.botVerification
+                                )
+                            }
+                            .onTap { emit open(chat.id) }
+                            .onMenu { e => emit menu(chat.id, e.inPage.x, e.inPage.y) }
+                        }
+                    }
+                }.padding(top: 16)
+            }
+            if canDelete {
+                Section {
+                    SettingsButton(
+                        title: l10n("CommunityDelete"),
+                        icon: "Delete",
+                        tint: .danger,
+                        chevron: false
+                    ).onTap { emit delete() }
+                }
             }
         }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

@@ -1,92 +1,149 @@
-title "TelegramBusiness"
-meta structuralAnimation = 0.167
+// converted
+type Plan {
+    id: int,
+    title: string,
+    discount: string,
+    full: string,
+    total: string,
+    price: string,
+    selected: bool
+}
+type Feature { id: int, icon: string, tint: color, title: string, description: string }
 
-type Part { text: string, weight: int, italic: bool }
-
-type FooterPart { text: string, weight: int, italic: bool, link: string? }
-
-type Plan { id: int, title: string, discount: string, full: string, total: string, price: string, selected: bool }
-
-type Feature { id: int, icon: string, tint: string, title: string, description: string }
-
-state info: [Part] = []
-state plans: [Plan] = []
-state canPurchase = false
-state purchaseText = ""
-state features: [Feature] = []
-state isPremium = false
-state hasSponsoredMessagesEnabled = false
-state adsInfo: [FooterPart] = []
-state scrolled = 0.0
-state rest = 0.0
-state span = 1.0
-state title = ["height": 38.0]
-state banner = 0.0
-
-component DiscountBadge(text) {
-    HStack(spacing: 0) { Text(text).font(size: 11).monospaced("digits").color(.unreadText).lineLimit(1) }.padding(h: 4, bottom: 1.4).frame(height: 16).background(.unread).cornerRadius(4)
+component DiscountBadge(text: string) {
+    HStack { Text(text).font(size: 11, digits: .equal).foreground(.unreadText).lineLimit(1) }
+        .padding(h: 4, bottom: 1.4)
+        .frame(height: 16)
+        .background(.unread)
+        .cornerRadius(4)
 }
 
-component PlanOption(title, price, selected, discount = "", full = "", total = "") {
+component PlanOption(
+    title: string,
+    price: string,
+    selected: bool,
+    discount: string = "",
+    full: string = "",
+    total: string = ""
+) {
     SettingsRow {
-        RadioButton(value: selected).padding(leading: 18, trailing: 20)
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .bottom, spacing: 4) {
-                Text(title).fontWeight(.semibold)
+        RadioButton(selected, true).padding(leading: 18, trailing: 20)
+        VStack(spacing: 2) {
+            HStack(spacing: 4, alignment: .bottom) {
+                Text(title).font(weight: .semibold)
                 if discount != "" { DiscountBadge(text: discount) }
             }
             if total != "" {
-                Text { Span(full).strikethrough(); Span(total) }.color(.secondary)
+                Text {
+                    Span(full).strikethrough()
+                    Span(total)
+                }.foreground(.secondary)
             }
         }.padding(top: 11, bottom: 12, trailing: 12).fillWidth()
-        Text(price).color(.secondary).lineLimit(1).padding(trailing: 16).priority(1)
-    }.accessibilityLabel(full != "" ? "\(title), \(discount), \(total), \(price)" : "")
+        Text(price).foreground(.secondary).lineLimit(1).padding(trailing: 16).priority(1)
+    }.accessibility(full != "" ? "\(title), \(discount), \(total), \(price)" : "")
 }
 
-component FeatureIcon(icon, tint) {
-    HStack { Image(icon).foreground("#ffffff").frame(width: 20, height: 20) }.padding(2).background(tint).cornerRadius(4).margin(leading: 16, trailing: 18)
+component FeatureIcon(icon: string, tint: color) {
+    HStack(spacing: 8) { Image(icon).foreground(#fff).frame(width: 20, height: 20) }
+        .padding(2)
+        .background(tint)
+        .cornerRadius(4)
+        .margin(leading: 16, trailing: 18)
 }
 
-component PremiumButton(title) {
-    Button { Text(title).color("#ffffff").lineLimit(1) }.padding(h: 11).fillWidth().frame(height: 36).gradient(colors: ["#6b93ff", "#976fff", "#cc6cdd"], stops: [0.0064, 0.5333, 1], angle: 0).cornerRadius(4).border(.cardLineOver, width: 1).hoverBorder(.lineOver).pressBorder(.clear).shadow(color: "#000000", radius: 13.33, y: 0, opacity: 0.25)
+component PremiumButton(title: string) {
+    Button { Text(title).foreground(#fff).lineLimit(1) }
+        .padding(h: 11)
+        .fillWidth()
+        .frame(height: 36)
+        .background(.linear([#6b93ff, #976fff, #cc6cdd], angle: 0, stops: [0.0064, 0.5333, 1]))
+        .cornerRadius(4)
+        .border(.cardLineOver, hover: .lineOver, press: .clear)
+        .shadow(#000.opacity(0.25), radius: 13.33)
 }
 
-ZStack(alignment: .bottom) {
-    ScrollView(offset: $scrolled) {
-        VStack(spacing: 0) {
-            HeroHeader(scene: "Coin", title: l10n("TelegramBusiness"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info)
-            VStack(spacing: 16) {
-                if canPurchase {
-                    Section {
-                        for plan in slice(plans, 0, 2) key plan.id {
-                            PlanOption(title: plan.title, price: plan.price, selected: plan.selected, discount: plan.discount, full: plan.full, total: plan.total).onTap { emit("choose", plan.id) }
+component BusinessPage(
+    info: [Span] = [],
+    plans: [Plan] = [],
+    canPurchase: bool = false,
+    purchaseText: string = "",
+    features: [Feature] = [],
+    isPremium: bool = false,
+    $hasSponsoredMessagesEnabled: bool,
+    adsInfo: [Span] = [],
+    $scrolled: number,
+    rest: number = 0.0,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event choose(id: int)
+    event open(id: int)
+    event openAdPlatform()
+    event purchase()
+    state title = Frame(height: 38.0)
+
+    ZStack(alignment: .bottom) {
+        ScrollView(offset: $scrolled) {
+            VStack(alignment: .center) {
+                HeroHeader(
+                    scene: "Coin",
+                    title: l10n("TelegramBusiness"),
+                    scrolled: scrolled,
+                    rest: rest,
+                    span: span,
+                    geometry: $title,
+                    banner: banner,
+                    infoSpans: info
+                )
+                VStack(spacing: 16, alignment: .center) {
+                    if canPurchase {
+                        Section {
+                            for plan in plans.slice(0, 2) key plan.id {
+                                PlanOption(
+                                    title: plan.title,
+                                    price: plan.price,
+                                    selected: plan.selected,
+                                    discount: plan.discount,
+                                    full: plan.full,
+                                    total: plan.total
+                                ).onTap { emit choose(plan.id) }
+                            }
                         }
                     }
-                }
-                if count(features) > 0 {
-                    Section {
-                        List(spacing: 4) {
-                            for feature in features key feature.id {
-                                SettingsButton(title: feature.title, description: feature.description) {
-                                    slot leading { FeatureIcon(icon: feature.icon, tint: feature.tint) }
-                                }.onTap { emit("open", feature.id) }
-                            }
-                        }.accessibilityLabel(l10n("TelegramBusiness"))
+                    if features.count() > 0 {
+                        Section {
+                            List(spacing: 4) {
+                                for feature in features key feature.id {
+                                    SettingsButton(
+                                        title: feature.title,
+                                        description: feature.description
+                                    ) {
+                                        leading: {
+                                            FeatureIcon(icon: feature.icon, tint: feature.tint)
+                                        }
+                                    }.onTap { emit open(feature.id) }
+                                }
+                            }.accessibility(l10n("TelegramBusiness"))
+                        }
                     }
-                }
-                if isPremium {
-                    Section(header: "ShowAdsTitle", footerSpans: adsInfo) {
-                        SettingsCheckBox(title: l10n("ShowAds"), isOn: $hasSponsoredMessagesEnabled)
-                    }.onLink { emit("openAdPlatform") }
-                }
-            }.padding(top: 16, bottom: canPurchase ? 12 : 32, h: 24).maxWidth(1048)
+                    if isPremium {
+                        Section(header: "ShowAdsTitle", footerSpans: adsInfo) {
+                            SettingsCheckBox(
+                                title: l10n("ShowAds"),
+                                isOn: $hasSponsoredMessagesEnabled
+                            )
+                        }.onLink { emit openAdPlatform() }
+                    }
+                }.padding(h: 24, top: 16, bottom: canPurchase ? 12 : 32).frame(maxWidth: 1048)
+            }
+        }.contentInsets(top: banner, bottom: canPurchase ? 60 : 0)
+        if canPurchase {
+            VStack(spacing: 8, alignment: .center) {
+                VStack(spacing: 8, alignment: .center) {
+                    PremiumButton(title: purchaseText).onTap { emit purchase() }
+                }.padding(h: 24, bottom: 24).frame(maxWidth: 1048)
+            }.fillWidth().transition(.slide(.bottom, by: 24) + .fade, .easeOut(0.167))
         }
-    }.contentInsets(top: banner, bottom: canPurchase ? 60 : 0)
-    if canPurchase {
-        VStack {
-            VStack {
-                PremiumButton(title: purchaseText).onTap { emit("purchase") }
-            }.padding(h: 24, bottom: 24).maxWidth(1048)
-        }.fillWidth().transition("slideBottomFade@24/0.167/easeOut|slideBottomFade@24/0.167/easeOut")
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

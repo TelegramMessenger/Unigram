@@ -1,44 +1,60 @@
-title "PostSuggestions"
-meta structuralAnimation = 0.167
+// converted
+component SupergroupDirectMessagesPage(
+    info: [Span] = [],
+    $isEnabled: bool,
+    $price: number,
+    priceMax: number = 10000.0,
+    priceText: string = "",
+    priceInfo: string = "",
+    minPrice: string = "",
+    maxPrice: string = "",
+    $scrolled: number,
+    rest: number = 0.0,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event enterPrice()
+    state title = Frame(height: 38.0)
 
-type Part { text: string, weight: int, italic: bool }
-
-state info: [Part] = []
-state isEnabled = true
-state price = 0.0
-state priceMax = 10000.0
-state priceText = ""
-state priceInfo = ""
-state minPrice = ""
-state maxPrice = ""
-state scrolled = 0.0
-state rest = 0.0
-state span = 1.0
-state banner = 0.0
-state title = ["height": 38.0]
-
-ScrollView(offset: $scrolled) {
-    VStack(spacing: 0) {
-        HeroHeader(asset: "Assets/Animations/SupergroupDirectMessages.tgs", title: l10n("PostSuggestions"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info)
-        VStack(spacing: 16) {
-            Section {
-                SettingsCheckBoxItem(title: l10n("AllowPostSuggestions"), selected: isEnabled).onTap { withAnimation(0.167) { isEnabled = !isEnabled } }
-            }
-            if isEnabled {
-                Section(header: "PriceForEachSuggestion", footerText: priceInfo) {
-                    VStack(spacing: 0) {
-                        ZStack {
-                            HStack {
-                                Text(minPrice).font(.caption).color(.secondary)
-                                Spacer()
-                                Text(maxPrice).font(.caption).color(.secondary)
-                            }.fillWidth()
-                            PriceText(text: priceText).onTap { emit("enterPrice") }
-                        }
-                        Slider(value: $price, min: 0, max: priceMax, step: 1).accessibilityLabel(l10n("PriceForEachSuggestion"))
-                    }.padding(h: 12, top: 6, bottom: 6).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+    ScrollView(offset: $scrolled) {
+        VStack(alignment: .center) {
+            HeroHeader(
+                asset: "Assets/Animations/SupergroupDirectMessages.tgs",
+                title: l10n("PostSuggestions"),
+                scrolled: scrolled,
+                rest: rest,
+                span: span,
+                geometry: $title,
+                banner: banner,
+                infoSpans: info
+            )
+            VStack(spacing: 16, alignment: .center) {
+                Section {
+                    SettingsCheckBoxItem(title: l10n("AllowPostSuggestions"), selected: isEnabled)
+                        .onTap { withAnimation(.ease(0.167)) { isEnabled = !isEnabled } }
                 }
-            }
-        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
-    }
-}.contentInsets(top: banner)
+                if isEnabled {
+                    Section(header: "PriceForEachSuggestion", footerText: priceInfo) {
+                        VStack(alignment: .center) {
+                            ZStack {
+                                HStack(spacing: 8) {
+                                    Text(minPrice).font(.caption).foreground(.secondary)
+                                    Spacer()
+                                    Text(maxPrice).font(.caption).foreground(.secondary)
+                                }.fillWidth()
+                                PriceText(text: priceText).onTap { emit enterPrice() }
+                            }
+                            Slider($price, max: priceMax, step: 1)
+                                .accessibility(l10n("PriceForEachSuggestion"))
+                        }
+                        .padding(h: 12, top: 6, bottom: 6)
+                        .fillWidth()
+                        .background(.card)
+                        .cornerRadius(4)
+                        .border(.cardLine, background: .inner)
+                    }
+                }
+            }.padding(h: 24, top: 16, bottom: 32).frame(maxWidth: 1048)
+        }
+    }.contentInsets(top: banner).contentAnimation(.easeOut(0.167))
+}

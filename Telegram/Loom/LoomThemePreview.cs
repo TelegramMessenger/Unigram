@@ -38,8 +38,8 @@ namespace Telegram.Views
             };
 
             Outgoing = brush.GradientStops.Select(ToHex).ToList();
-            Start = new double[] { brush.StartPoint.X, brush.StartPoint.Y };
-            End = new double[] { brush.EndPoint.X, brush.EndPoint.Y };
+            Start = brush.StartPoint;
+            End = brush.EndPoint;
         }
 
         public string Id { get; }
@@ -57,9 +57,9 @@ namespace Telegram.Views
         // The gradient of the outgoing bubble, and where it runs from and to, in its own size.
         public IReadOnlyList<string> Outgoing { get; }
 
-        public IReadOnlyList<double> Start { get; }
+        public Windows.Foundation.Point Start { get; }
 
-        public IReadOnlyList<double> End { get; }
+        public Windows.Foundation.Point End { get; }
 
         private static string ToHex(GradientStop stop)
         {

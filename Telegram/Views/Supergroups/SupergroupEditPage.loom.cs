@@ -353,7 +353,7 @@ namespace Telegram.Views.Supergroups
 
         private sealed record Badge(string Text, int Weight, bool Italic, string? Image = null);
 
-        private sealed record Brief(string Text, int Weight, bool Italic, bool Spoiler = false, string? Color = null, string? Image = null);
+        private sealed record Brief(string Text, int Weight, bool Italic, bool Spoiler = false, LoomArgument? Foreground = null, string? Image = null);
 
         private sealed record DirectChat(
             long Id,
@@ -536,7 +536,7 @@ namespace Telegram.Views.Supergroups
 
                 var isEmpty = string.IsNullOrEmpty(draft?.Text);
 
-                spans.Add(new Brief(isEmpty ? Strings.Draft : Strings.Draft + ": ", 400, false, Color: "danger"));
+                spans.Add(new Brief(isEmpty ? Strings.Draft : Strings.Draft + ": ", 400, false, Foreground: "danger"));
                 AddBrief(spans, draft);
             }
             else if (chat.LastMessage != null)
@@ -546,7 +546,7 @@ namespace Telegram.Views.Supergroups
                 var from = ChatCell.UpdateFromLabel(ClientService, chat, message);
                 if (!string.IsNullOrEmpty(from))
                 {
-                    spans.Add(new Brief(from.Replace('\n', ' '), 400, false, Color: "accent"));
+                    spans.Add(new Brief(from.Replace('\n', ' '), 400, false, Foreground: "accent"));
                 }
 
                 if (message.ForwardInfo != null && !message.IsSaved(ClientService.Options.MyId))
@@ -569,7 +569,7 @@ namespace Telegram.Views.Supergroups
             }
             else if (chat.LastReadOutboxMessageId != 0 || chat.LastReadInboxMessageId != 0)
             {
-                spans.Add(new Brief(Strings.HistoryCleared, 400, false, Color: "accent"));
+                spans.Add(new Brief(Strings.HistoryCleared, 400, false, Foreground: "accent"));
             }
 
             return spans;

@@ -120,7 +120,7 @@ namespace Telegram.Views.Business
             }
         }
 
-        protected void Menu(bool included, long key, double x, double y)
+        protected void MenuPicked(bool included, long key, double x, double y)
         {
             var element = (included ? _included : _excluded).FirstOrDefault(z => KeyOf(z) == key);
             if (element == null)

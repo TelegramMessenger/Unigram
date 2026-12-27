@@ -299,7 +299,7 @@ namespace Telegram.Views.Supergroups
             }
         }
 
-        private async void Link(long linkedChatId)
+        private async void LinkPicked(long linkedChatId)
         {
             var chat = _chat;
             if (chat == null || !ClientService.TryGetChat(linkedChatId, out Chat linkedChat))

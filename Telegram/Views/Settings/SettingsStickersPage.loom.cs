@@ -393,8 +393,10 @@ namespace Telegram.Views.Settings
         }
 
         // The page takes the drop from this one change, so it has to come before any other update.
-        private void Move(int from, int to)
+        private void Move(long id, long? before)
         {
+            var (from, to) = PlacesOf(_sets, x => x.Id == id, before == null ? null : x => x.Id == before);
+
             if (!Reorders || from < 0 || to < 0 || from >= _sets.Count || to >= _sets.Count)
             {
                 return;

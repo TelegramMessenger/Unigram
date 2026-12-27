@@ -1,86 +1,177 @@
-title "Data and Storage"
-meta structuralAnimation = 0.167
-
-type AutoDownload { kind: int, title: string, icon: string, description: string, contacts: bool, privateChats: bool, groups: bool, channels: bool, position: double, limit: string, preload: bool, preloadInfo: string }
-
-state storageUsage = ""
-state networkUsage = ""
-state autoDownloadEnabled = true
-state autoDownloadDefault = true
-state autoDownloads: [AutoDownload] = []
-state hasDownloadFolder = false
-state isDownloadFolderEnabled = false
-state downloadFolder = ""
-state isStreamingEnabled = false
-state expanded = [false, false, false]
-
-component AutoDownloadRow(title, selected, description = "", separated = true) {
-    HStack(spacing: 0) {
-        CheckBox(value: selected).padding(leading: 18, trailing: 20)
-        SettingsText(title: title, description: description)
-        Spacer()
-    }.fillWidth().frame(minHeight: 48).background(.card).hoverColor(.cardOver).pressColor(.cardPressed).colorAnimation(duration: 0.083).border(.cardLine, top: separated ? 1 : 0)
+// converted
+type AutoDownload {
+    kind: int,
+    title: string,
+    icon: string,
+    description: string,
+    contacts: bool,
+    privateChats: bool,
+    groups: bool,
+    channels: bool,
+    position: number,
+    limit: string,
+    preload: bool,
+    preloadInfo: string
 }
 
-component AutoDownloadLimit(options) {
-    HStack(spacing: 0) {
+component AutoDownloadRow(
+    title: string,
+    selected: bool,
+    description: string = "",
+    separated: bool = true
+) {
+    HStack {
+        CheckBox(selected).padding(leading: 18, trailing: 20)
+        SettingsText(title: title, description: description)
+        Spacer()
+    }
+    .fillWidth()
+    .frame(minHeight: 48)
+    .background(.card, hover: .cardOver, press: .cardPressed)
+    .animation(.ease(0.083), for: .color)
+    .border(.cardLine, top: separated ? 1 : 0)
+}
+
+component AutoDownloadLimit(options: AutoDownload) {
+    event setLimit(kind: int, newValue: number)
+
+    HStack {
         Text(l10n("AutoDownloadMaxFileSize")).padding(leading: 56, trailing: 12).fillWidth()
-        Text(options.limit).font(.caption).color(.secondary).lineLimit(1)
-        Slider(options.position, step: 0.01, ticks: 0.25).onChange { emit("setLimit", options.kind, newValue) }.accessibilityLabel(l10n("AutoDownloadMaxFileSize")).frame(width: 180).margin(leading: 12, top: 6, trailing: 16, bottom: 6)
+        Text(options.limit).font(.caption).foreground(.secondary).lineLimit(1)
+        Slider(options.position, step: 0.01, ticks: 0.25)
+            .onChange { now => emit setLimit(options.kind, now) }
+            .accessibility(l10n("AutoDownloadMaxFileSize"))
+            .frame(width: 180)
+            .margin(top: 6, bottom: 6, leading: 12, trailing: 16)
     }.fillWidth().frame(minHeight: 48).background(.card).border(.cardLine, top: 1)
 }
 
-component AutoDownloadExpander(options, expanded, enabled) {
-    SettingsExpander(title: options.title, expanded: expanded, icon: options.icon, description: options.description, enabled: enabled, inset: false) {
-        AutoDownloadRow(title: l10n("AutodownloadContacts"), selected: options.contacts, separated: false).onTap { emit("toggleAutoDownload", options.kind, 0) }
-        AutoDownloadRow(title: l10n("AutodownloadPrivateChats"), selected: options.privateChats).onTap { emit("toggleAutoDownload", options.kind, 1) }
-        AutoDownloadRow(title: l10n("AutodownloadGroupChats"), selected: options.groups).onTap { emit("toggleAutoDownload", options.kind, 2) }
-        AutoDownloadRow(title: l10n("AutodownloadChannels"), selected: options.channels).onTap { emit("toggleAutoDownload", options.kind, 3) }
-        if options.kind != 0 {
-            AutoDownloadLimit(options: options)
-        }
+component AutoDownloadExpander(options: AutoDownload, $expanded: bool, enabled: bool) {
+    event toggleAutoDownload(kind: int, value2: int)
+    event togglePreload()
+
+    SettingsExpander(
+        title: options.title,
+        expanded: $expanded,
+        icon: options.icon,
+        description: options.description,
+        enabled: enabled,
+        inset: false
+    ) {
+        AutoDownloadRow(
+            title: l10n("AutodownloadContacts"),
+            selected: options.contacts,
+            separated: false
+        ).onTap { emit toggleAutoDownload(options.kind, 0) }
+        AutoDownloadRow(title: l10n("AutodownloadPrivateChats"), selected: options.privateChats)
+            .onTap { emit toggleAutoDownload(options.kind, 1) }
+        AutoDownloadRow(title: l10n("AutodownloadGroupChats"), selected: options.groups)
+            .onTap { emit toggleAutoDownload(options.kind, 2) }
+        AutoDownloadRow(title: l10n("AutodownloadChannels"), selected: options.channels)
+            .onTap { emit toggleAutoDownload(options.kind, 3) }
+        if options.kind != 0 { AutoDownloadLimit(options: options) }
         if options.kind == 1 {
-            AutoDownloadRow(title: l10n("AutoDownloadPreloadVideo"), selected: options.preload, description: options.preloadInfo).onTap { emit("togglePreload") }
+            AutoDownloadRow(
+                title: l10n("AutoDownloadPreloadVideo"),
+                selected: options.preload,
+                description: options.preloadInfo
+            ).onTap { emit togglePreload() }
         }
     }
 }
 
-ScrollView {
-    SettingsPage {
-        Section(header: "DataUsage") {
-            SettingsButton(title: l10n("StorageUsage"), icon: "DataPie", badge: storageUsage).onTap { emit("openStorage") }
-            SettingsButton(title: l10n("NetworkUsage"), icon: "Poll", badge: networkUsage).onTap { emit("openStats") }
-        }
-        Section(header: "AutomaticMediaDownload", footer: "AutoDownloadAudioInfo") {
-            SettingsCheckBox(title: l10n("AutoDownloadMedia"), isOn: $autoDownloadEnabled)
-            for options in slice(autoDownloads, 0, 3) key options.kind {
-                AutoDownloadExpander(options: options, expanded: $expanded[options.kind], enabled: autoDownloadEnabled)
+component SettingsDataAndStoragePage(
+    storageUsage: string = "",
+    networkUsage: string = "",
+    $autoDownloadEnabled: bool,
+    autoDownloadDefault: bool = true,
+    autoDownloads: [AutoDownload] = [],
+    hasDownloadFolder: bool = false,
+    isDownloadFolderEnabled: bool = false,
+    downloadFolder: string = "",
+    $isStreamingEnabled: bool
+) {
+    event chooseDownloadFolder()
+    event clearDrafts()
+    event enableDownloadFolder(value: bool)
+    event openProxy()
+    event openStats()
+    event openStorage()
+    event resetAutoDownload()
+    state expanded = [false, false, false]
+
+    ScrollView {
+        SettingsPage {
+            Section(header: "DataUsage") {
+                SettingsButton(title: l10n("StorageUsage"), icon: "DataPie", badge: storageUsage)
+                    .onTap { emit openStorage() }
+                SettingsButton(title: l10n("NetworkUsage"), icon: "Poll", badge: networkUsage)
+                    .onTap { emit openStats() }
             }
-            if !autoDownloadDefault {
-                SettingsButton(title: l10n("ResetAutomaticMediaDownload"), icon: "ArrowReset", tint: .danger, chevron: false).onTap { emit("resetAutoDownload") }
+            Section(header: "AutomaticMediaDownload", footer: "AutoDownloadAudioInfo") {
+                SettingsCheckBox(title: l10n("AutoDownloadMedia"), isOn: $autoDownloadEnabled)
+                for options in autoDownloads.slice(0, 3) key options.kind {
+                    AutoDownloadExpander(
+                        options: options,
+                        expanded: $expanded[options.kind],
+                        enabled: autoDownloadEnabled
+                    )
+                }
+                if !autoDownloadDefault {
+                    SettingsButton(
+                        title: l10n("ResetAutomaticMediaDownload"),
+                        icon: "ArrowReset",
+                        tint: .danger,
+                        chevron: false
+                    ).onTap { emit resetAutoDownload() }
+                }
+            }
+            if hasDownloadFolder {
+                Section(header: "DownloadPath", footer: "TemporaryFolderHint") {
+                    SettingsRadioButton(
+                        title: l10n("TemporaryFolder"),
+                        selected: !isDownloadFolderEnabled
+                    ).onTap { emit enableDownloadFolder(false) }
+                    ZStack(alignment: .trailing) {
+                        SettingsRadioButton(
+                            title: l10n("DownloadFolder"),
+                            selected: isDownloadFolderEnabled,
+                            description: downloadFolder
+                        ).onTap { emit enableDownloadFolder(true) }
+                        if downloadFolder != "" {
+                            Button { Text(l10n("Change")).foreground(.accentText) }
+                                .onTap { emit chooseDownloadFolder() }
+                                .padding(top: 5, bottom: 6, leading: 11, trailing: 11)
+                                .background(.accent, hover: .accentOver, press: .accentPressed)
+                                .cornerRadius(4)
+                                .border(
+                                    .accentLine,
+                                    background: .inner,
+                                    hover: .accentLineOver,
+                                    press: .accentLinePressed
+                                )
+                                .animation(.ease(0.083), for: .color)
+                                .cursor(.hand)
+                                .margin(trailing: 16)
+                        }
+                    }.fillWidth()
+                }
+            }
+            Section(header: "Streaming", footer: "EnableAllStreamingInfo") {
+                SettingsCheckBox(title: l10n("EnableStreaming"), isOn: $isStreamingEnabled)
+            }
+            Section(header: "Proxy") {
+                SettingsButton(title: l10n("ProxySettings"), icon: "ShieldCheckmark")
+                    .onTap { emit openProxy() }
+            }
+            Section {
+                SettingsButton(
+                    title: l10n("PrivacyDeleteCloudDrafts"),
+                    icon: "Delete",
+                    tint: .danger,
+                    chevron: false
+                ).onTap { emit clearDrafts() }
             }
         }
-        if hasDownloadFolder {
-            Section(header: "DownloadPath", footer: "TemporaryFolderHint") {
-                SettingsRadioButton(title: l10n("TemporaryFolder"), selected: !isDownloadFolderEnabled).onTap { emit("enableDownloadFolder", false) }
-                ZStack(alignment: .trailing) {
-                    SettingsRadioButton(title: l10n("DownloadFolder"), selected: isDownloadFolderEnabled, description: downloadFolder).onTap { emit("enableDownloadFolder", true) }
-                    if downloadFolder != "" {
-                        Button(action: { emit("chooseDownloadFolder") }) {
-                            Text(l10n("Change")).color(.accentText)
-                        }.padding(leading: 11, top: 5, trailing: 11, bottom: 6).background(.accent).hoverColor(.accentOver).pressColor(.accentPressed).cornerRadius(4).border(.accentLine, width: 1, background: .inner).hoverBorder(.accentLineOver).pressBorder(.accentLinePressed).colorAnimation(duration: 0.083).cursor(.pointingHand).margin(trailing: 16)
-                    }
-                }.fillWidth()
-            }
-        }
-        Section(header: "Streaming", footer: "EnableAllStreamingInfo") {
-            SettingsCheckBox(title: l10n("EnableStreaming"), isOn: $isStreamingEnabled)
-        }
-        Section(header: "Proxy") {
-            SettingsButton(title: l10n("ProxySettings"), icon: "ShieldCheckmark").onTap { emit("openProxy") }
-        }
-        Section {
-            SettingsButton(title: l10n("PrivacyDeleteCloudDrafts"), icon: "Delete", tint: .danger, chevron: false).onTap { emit("clearDrafts") }
-        }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

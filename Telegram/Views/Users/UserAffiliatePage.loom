@@ -1,100 +1,202 @@
-title "BotAffiliateProgramTitle"
-meta structuralAnimation = 0.167
-
-type Part { text: string, weight: int, italic: bool, link: string? }
-
-state commission = 1.0
-state minimumCommission = 1.0
-state commissionText = ""
-state duration = 0.0
-state minimumDuration = 0.0
-state durationText = ""
-state canStop = false
-state canBeSaved = false
-state action = ""
-state actionInfo: [Part] = []
-state commissionTrack = ["width": 0.0]
-state durationTrack = ["width": 0.0]
-state scrolled = 0.0
-state rest = 0.0
-state span = 1.0
-state banner = 0.0
-state title = ["height": 38.0]
-
+// converted
 component SliderCard {
-    VStack(spacing: 0) { content }.padding(h: 12, top: 6, bottom: 6).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+    VStack(alignment: .center) { content }
+        .padding(h: 12, top: 6, bottom: 6)
+        .fillWidth()
+        .background(.card)
+        .cornerRadius(4)
+        .border(.cardLine, background: .inner)
 }
 
-component StepLabel(title) {
-    Text(title).font(.caption).color(.secondary).lineLimit(1)
+component StepLabel(title: string) {
+    Text(title).font(.caption).foreground(.secondary).lineLimit(1)
 }
 
 // The part of the track under the floor is drawn alone, up to where the thumb is at the floor.
-component FloorSlider(value, floor, low, high, track, label, spoken, ticks = 0) {
+component FloorSlider(
+    $value: number,
+    floor: number,
+    low: int,
+    high: number,
+    $track: Frame,
+    label: string,
+    spoken: string,
+    ticks: number = 0
+) {
     let below = max(track.width - 18, 0) * (floor - low) / (high - low)
-    HStack(spacing: 0) {
-        if below > 0 { Rect().fill(.accent).frame(width: below, height: 4).cornerRadius(topLeading: 2, topTrailing: 0, bottomLeading: 2, bottomTrailing: 0).opacity(0.4) }
-        VStack(spacing: 0) { Slider(value: value, min: floor, max: high, step: 1, ticks: ticks).accessibility(label, value: spoken) }.fillWidth()
-    }.fillWidth().geometry(track)
+
+    HStack {
+        if below > 0 {
+            Rectangle()
+                .fill(.accent)
+                .frame(width: below, height: 4)
+                .cornerRadius(topLeading: 2, topTrailing: 0, bottomLeading: 2, bottomTrailing: 0)
+                .opacity(0.4)
+        }
+        VStack(alignment: .center) {
+            Slider($value, min: floor, max: high, step: 1, ticks: ticks)
+                .accessibility(label, value: spoken)
+        }.fillWidth()
+    }.fillWidth().geometry($track)
 }
 
-VStack(spacing: 0) {
-    ScrollView(offset: $scrolled) {
-        VStack(spacing: 0) {
-            HeroHeader(scene: "Deal", title: l10n("BotAffiliateProgramTitle"), info: l10n("BotAffiliateProgramText"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner)
-            VStack(spacing: 16) {
-                Section {
-                    SettingsButton(title: l10n("BotAffiliateProgramFeature1Title"), description: l10n("BotAffiliateProgramFeature1"), icon: "Premium16", chevron: false)
-                    SettingsButton(title: l10n("BotAffiliateProgramFeature2Title"), description: l10n("BotAffiliateProgramFeature2"), icon: "Megaphone", chevron: false)
-                    SettingsButton(title: l10n("BotAffiliateProgramFeature3Title"), description: l10n("BotAffiliateProgramFeature3"), icon: "LinkDiagonal", chevron: false)
-                }
-                Section(header: "AffiliateProgramCommission", footer: "AffiliateProgramCommissionInfo") {
-                    SliderCard {
-                        ZStack {
-                            HStack {
-                                StepLabel(title: "0.1%")
-                                Spacer()
-                                StepLabel(title: "90%")
-                            }.fillWidth().accessibilityRole("none")
-                            Text(commissionText).contentTransition("pushNumeric").accessibilityRole("none")
-                        }
-                        FloorSlider(value: $commission, floor: minimumCommission, low: 1, high: 900, track: $commissionTrack, label: l10n("AffiliateProgramCommission"), spoken: commissionText, ticks: minimumCommission > 1 ? 0 : 899)
-                    }
-                }
-                Section(header: "AffiliateProgramDuration", footer: "AffiliateProgramDurationInfo") {
-                    SliderCard {
-                        ZStack {
-                            HStack(spacing: 0) {
-                                StepLabel(title: "1m")
-                                Spacer()
-                                StepLabel(title: "∞")
-                            }.fillWidth()
-                            HStack(spacing: 0) {
-                                Spacer()
-                                for title in ["3m", "6m", "1y", "2y", "3y"] key title { StepLabel(title: title).textAlign(.center).grow(2) }
-                                Spacer()
-                            }.padding(h: 9).fillWidth()
-                        }.fillWidth().accessibilityRole("none")
-                        FloorSlider(value: $duration, floor: minimumDuration, low: 0, high: 6, track: $durationTrack, label: l10n("AffiliateProgramDuration"), spoken: durationText, ticks: 1)
-                    }
-                }
-                Section(footer: "AffiliateProgramExistingProgramsText") {
-                    SettingsButton(title: l10n("AffiliateProgramExistingProgramsTitle")).onTap { emit("existing") }
-                }
-                if canStop {
+component UserAffiliatePage(
+    $commission: number,
+    minimumCommission: number = 1.0,
+    commissionText: string = "",
+    $duration: number,
+    minimumDuration: number = 0.0,
+    durationText: string = "",
+    canStop: bool = false,
+    canBeSaved: bool = false,
+    action: string = "",
+    actionInfo: [Span] = [],
+    $scrolled: number,
+    rest: number = 0.0,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event continue()
+    event existing()
+    event openTerms(url: string)
+    event stop()
+    state commissionTrack = Frame(width: 0.0)
+    state durationTrack = Frame(width: 0.0)
+    state title = Frame(height: 38.0)
+
+    VStack(alignment: .center) {
+        ScrollView(offset: $scrolled) {
+            VStack(alignment: .center) {
+                HeroHeader(
+                    scene: "Deal",
+                    title: l10n("BotAffiliateProgramTitle"),
+                    info: l10n("BotAffiliateProgramText"),
+                    scrolled: scrolled,
+                    rest: rest,
+                    span: span,
+                    geometry: $title,
+                    banner: banner
+                )
+                VStack(spacing: 16, alignment: .center) {
                     Section {
-                        SettingsButton(title: l10n("AffiliateProgramStop"), tint: .danger, chevron: false).onTap { emit("stop") }
+                        SettingsButton(
+                            title: l10n("BotAffiliateProgramFeature1Title"),
+                            description: l10n("BotAffiliateProgramFeature1"),
+                            icon: "Premium16",
+                            chevron: false
+                        )
+                        SettingsButton(
+                            title: l10n("BotAffiliateProgramFeature2Title"),
+                            description: l10n("BotAffiliateProgramFeature2"),
+                            icon: "Megaphone",
+                            chevron: false
+                        )
+                        SettingsButton(
+                            title: l10n("BotAffiliateProgramFeature3Title"),
+                            description: l10n("BotAffiliateProgramFeature3"),
+                            icon: "LinkDiagonal",
+                            chevron: false
+                        )
                     }
-                }
-            }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
-        }
-    }.contentInsets(top: banner).fillHeight()
-    VStack {
-        VStack(spacing: 0) {
-            Button(action: { emit("continue") }) {
-                Text(action).color(.accentText)
-            }.fillWidth().frame(height: 36).background(.accent).hoverColor(.accentOver).pressColor(.accentPressed).cornerRadius(4).border(.accentLine, width: 1, background: .inner).hoverBorder(.accentLineOver).pressBorder(.accentLinePressed).colorAnimation(duration: 0.083).opacity(canBeSaved ? 1 : 0.5).disabled(!canBeSaved)
-            Text(spans: actionInfo).font(.caption).color(.secondary).textAlign(.center).fillWidth().padding(top: 12, bottom: 4).onLink { emit("openTerms", url) }
-        }.padding(h: 24, v: 12).maxWidth(1048)
-    }.fillWidth().background(.header).border(.headerLine, top: 1)
+                    Section(
+                        header: "AffiliateProgramCommission",
+                        footer: "AffiliateProgramCommissionInfo"
+                    ) {
+                        SliderCard {
+                            ZStack {
+                                HStack(spacing: 8) {
+                                    StepLabel(title: "0.1%")
+                                    Spacer()
+                                    StepLabel(title: "90%")
+                                }.fillWidth().accessibility(hidden: true)
+                                Text(commissionText)
+                                    .textTransition(.fade)
+                                    .accessibility(hidden: true)
+                            }
+                            FloorSlider(
+                                value: $commission,
+                                floor: minimumCommission,
+                                low: 1,
+                                high: 900,
+                                track: $commissionTrack,
+                                label: l10n("AffiliateProgramCommission"),
+                                spoken: commissionText,
+                                ticks: minimumCommission > 1 ? 0 : 899
+                            )
+                        }
+                    }
+                    Section(
+                        header: "AffiliateProgramDuration",
+                        footer: "AffiliateProgramDurationInfo"
+                    ) {
+                        SliderCard {
+                            ZStack {
+                                HStack {
+                                    StepLabel(title: "1m")
+                                    Spacer()
+                                    StepLabel(title: "∞")
+                                }.fillWidth()
+                                HStack {
+                                    Spacer()
+                                    for title in ["3m", "6m", "1y", "2y", "3y"] {
+                                        StepLabel(title: title).textAlign(.center).grow(2)
+                                    }
+                                    Spacer()
+                                }.padding(h: 9).fillWidth()
+                            }.fillWidth().accessibility(hidden: true)
+                            FloorSlider(
+                                value: $duration,
+                                floor: minimumDuration,
+                                low: 0,
+                                high: 6,
+                                track: $durationTrack,
+                                label: l10n("AffiliateProgramDuration"),
+                                spoken: durationText,
+                                ticks: 1
+                            )
+                        }
+                    }
+                    Section(footer: "AffiliateProgramExistingProgramsText") {
+                        SettingsButton(title: l10n("AffiliateProgramExistingProgramsTitle"))
+                            .onTap { emit existing() }
+                    }
+                    if canStop {
+                        Section {
+                            SettingsButton(
+                                title: l10n("AffiliateProgramStop"),
+                                tint: .danger,
+                                chevron: false
+                            ).onTap { emit stop() }
+                        }
+                    }
+                }.padding(h: 24, top: 16, bottom: 32).frame(maxWidth: 1048)
+            }
+        }.contentInsets(top: banner).fillHeight()
+        VStack(spacing: 8, alignment: .center) {
+            VStack(alignment: .center) {
+                Button { Text(action).foreground(.accentText) }
+                    .onTap { emit continue() }
+                    .fillWidth()
+                    .frame(height: 36)
+                    .background(.accent, hover: .accentOver, press: .accentPressed)
+                    .cornerRadius(4)
+                    .border(
+                        .accentLine,
+                        background: .inner,
+                        hover: .accentLineOver,
+                        press: .accentLinePressed
+                    )
+                    .animation(.ease(0.083), for: .color)
+                    .opacity(canBeSaved ? 1 : 0.5)
+                    .disabled(!canBeSaved)
+                Text(spans: actionInfo)
+                    .font(.caption)
+                    .foreground(.secondary)
+                    .textAlign(.center)
+                    .fillWidth()
+                    .padding(top: 12, bottom: 4)
+                    .onLink { url => emit openTerms(url) }
+            }.padding(h: 24, v: 12).frame(maxWidth: 1048)
+        }.fillWidth().background(.header).border(.headerLine, top: 1)
+    }.contentAnimation(.easeOut(0.167))
 }

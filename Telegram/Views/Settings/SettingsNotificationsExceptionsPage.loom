@@ -1,33 +1,71 @@
-title "NotificationsExceptions"
-meta structuralAnimation = 0.167
+// converted
+type Chat {
+    id: int,
+    name: string,
+    description: string,
+    fake: bool,
+    scam: bool,
+    verified: bool,
+    premium: bool,
+    emojiStatus: int,
+    emojiStatusColor: int,
+    botVerification: int
+}
 
-type Chat { id: int, name: string, description: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
+component SettingsNotificationsExceptionsPage(
+    alert: bool = true,
+    $preview: bool,
+    soundTitle: string = "",
+    chats: [Chat] = []
+) {
+    event chooseSound()
+    event menu(id: int, rootX: number, rootY: number)
+    event open(id: int)
+    event removeAll()
+    event toggleAlert()
 
-state alert = true
-state preview = true
-state soundTitle = ""
-state chats: [Chat] = []
-
-ScrollView {
-    SettingsPage {
-        Section {
-            SettingsCheckBoxItem(title: l10n("Alert"), selected: alert).id("alert").onTap { emit("toggleAlert") }
-        }
-        Section(header: "Settings") {
-            SettingsCheckBox(title: l10n("MessagePreview"), isOn: $preview)
-            SettingsButton(title: l10n("Sound"), icon: "MusicNote2", badge: soundTitle).onTap { emit("chooseSound") }
-        }
-        if count(chats) > 0 {
-            Section(header: "NotificationsExceptions") {
-                List(spacing: 4) {
-                    for chat in chats key chat.id {
-                        SettingsRow {
-                            ProfileCell(title: chat.name, subtitle: chat.description, chat: chat.id, fake: chat.fake, scam: chat.scam, verified: chat.verified, premium: chat.premium, emojiStatus: chat.emojiStatus, emojiStatusColor: chat.emojiStatusColor, botVerification: chat.botVerification)
-                        }.onTap { emit("open", chat.id) }.onMenu { emit("menu", chat.id, rootX, rootY) }
+    ScrollView {
+        SettingsPage {
+            Section {
+                SettingsCheckBoxItem(title: l10n("Alert"), selected: alert)
+                    .id("alert")
+                    .onTap { emit toggleAlert() }
+            }
+            Section(header: "Settings") {
+                SettingsCheckBox(title: l10n("MessagePreview"), isOn: $preview)
+                SettingsButton(title: l10n("Sound"), icon: "MusicNote2", badge: soundTitle)
+                    .onTap { emit chooseSound() }
+            }
+            if chats.count() > 0 {
+                Section(header: "NotificationsExceptions") {
+                    List(spacing: 4) {
+                        for chat in chats key chat.id {
+                            SettingsRow {
+                                ProfileCell(
+                                    title: chat.name,
+                                    subtitle: chat.description,
+                                    chat: chat.id,
+                                    fake: chat.fake,
+                                    scam: chat.scam,
+                                    verified: chat.verified,
+                                    premium: chat.premium,
+                                    emojiStatus: chat.emojiStatus,
+                                    emojiStatusColor: chat.emojiStatusColor,
+                                    botVerification: chat.botVerification
+                                )
+                            }
+                            .onTap { emit open(chat.id) }
+                            .onMenu { e => emit menu(chat.id, e.inPage.x, e.inPage.y) }
+                        }
                     }
                 }
+                SettingsButton(
+                    title: l10n("NotificationsDeleteAllException"),
+                    icon: "ArrowReset",
+                    tint: .danger,
+                    chevron: false
+                ).padding(top: 2).onTap { emit removeAll() }
             }
-            SettingsButton(title: l10n("NotificationsDeleteAllException"), icon: "ArrowReset", tint: .danger, chevron: false).padding(top: 2).onTap { emit("removeAll") }
         }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

@@ -410,7 +410,9 @@ namespace Telegram.Views
             ("accentText", "AccentButtonForeground"),
             ("link", "SystemControlHyperlinkTextBrush"),
             ("separator", "DividerStrokeColorDefaultBrush"),
-            ("surface", "TextControlBackground")
+            ("surface", "TextControlBackground"),
+            ("surfaceOver", "TextControlBackgroundPointerOver"),
+            ("surfaceFocused", "TextControlBackgroundFocused")
         };
 
         private void UpdateTheme()

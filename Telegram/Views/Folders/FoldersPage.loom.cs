@@ -232,8 +232,10 @@ namespace Telegram.Views.Folders
 
         // The page takes the drop from this one change, so it has to come before any other update. A
         // drop that changes nothing slides back.
-        private void Move(int from, int to)
+        private void Move(int id, int? before)
         {
+            var (from, to) = PlacesOf(_folders, x => x.Id == id, before == null ? null : x => x.Id == before);
+
             if (from == to || from < 0 || to < 0 || from >= _folders.Count || to >= _folders.Count)
             {
                 return;

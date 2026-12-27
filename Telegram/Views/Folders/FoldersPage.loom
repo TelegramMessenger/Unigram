@@ -1,144 +1,231 @@
-title "Filters"
-meta structuralAnimation = 0.167
-
-type Folder { id: int, name: string, icon: string, color: string, shared: bool }
-
+// converted
+type Folder { id: int, name: string, icon: string, color: color?, shared: bool }
 type Recommended { id: int, name: string, icon: string, description: string }
-
-type Part { text: string, weight: int, italic: bool }
 
 enum FoldersPlacement { Top, Left }
 
-state info: [Part] = []
-state recommended: [Recommended] = []
-state folders: [Folder] = []
-state mainPosition = 0
-state folderLimit = 0
-state canCreateNew = true
-state isPremium = false
-state showTags = false
-state showTagsInfo: [Part] = []
-state placement: FoldersPlacement = .Top
-state scrolled = 0.0
-state rest = 0.0
-state span = 1.0
-state banner = 0.0
-state title = ["height": 38.0]
+let low: color = color(light: #c2c2c2, dark: #545a68)
+let high: color = color(light: #e4e4e4, dark: #3b3e45)
+let outline: color = color(light: #f6f6f6, dark: #262a2d)
 
-let low = "#c2c2c2|#545a68"
-let high = "#e4e4e4|#3b3e45"
-let outline = "#f6f6f6|#262a2d"
-
-component FolderCell(folder, locked, tagged, delay) {
-    HStack(spacing: 0) {
+component FolderCell(folder: Folder, locked: bool, tagged: bool, delay: number) {
+    HStack {
         SettingsIcon(icon: folder.icon)
         Text(folder.name).lineLimit(1).padding(top: 11, bottom: 12, trailing: 12)
         Spacer()
-        for shown in locked ? ["LockClosed"] : folder.shared ? ["Link"] : [] key shown {
-            Image(shown).foreground(.secondary).frame(width: 20, height: 20).margin(leading: 12, trailing: 10).accessibilityLabel(shown == "Link" ? l10n("InviteLink") : l10n("LimitReached")).transition("slideBottomFade@6/0.167/easeOut|none")
+        for shown in locked ? ["LockClosed"] : folder.shared ? ["Link"] : [] {
+            Image(shown)
+                .foreground(.secondary)
+                .frame(width: 20, height: 20)
+                .margin(leading: 12, trailing: 10)
+                .accessibility(shown == "Link" ? l10n("InviteLink") : l10n("LimitReached"))
+                .transition(.slide(.bottom, by: 6) + .fade, out: .none, .easeOut(0.167))
         }
         ZStack {
-            Circle().fill(folder.color != "" ? folder.color : .clear).frame(width: 12, height: 12).scale(tagged ? 1 : 0).animation(duration: 0.167, delay: delay)
-            Image("ReOrderDotsVertical16").foreground(.text).frame(width: 16, height: 16).scale(tagged ? 0 : 1).animation(duration: 0.167, delay: delay)
+            Circle()
+                .fill(folder.color ?? .clear)
+                .frame(width: 12, height: 12)
+                .scale(tagged ? 1 : 0)
+                .animation(.ease(0.167).delay(delay), for: .all)
+            Image(.ReOrderDotsVertical16)
+                .foreground(.text)
+                .frame(width: 16, height: 16)
+                .scale(tagged ? 0 : 1)
+                .animation(.ease(0.167).delay(delay), for: .all)
         }.frame(width: 16, height: 16).margin(trailing: 16)
     }.fillWidth()
 }
 
-component Bar(x, y, width, color, height = 4) {
-    Rect().fill(color).cornerRadius(2).frame(width: width, height: height).margin(leading: x, top: y)
+component Bar(x: number, y: number, width: number, color: color, height: number = 4) {
+    Rectangle()
+        .fill(color)
+        .cornerRadius(2)
+        .frame(width: width, height: height)
+        .margin(top: y, leading: x)
 }
 
-component Dot(x, y, color) {
-    Circle().fill(color).frame(width: 24, height: 24).margin(leading: x, top: y)
+component Dot(x: number, y: number, color: color) {
+    Circle().fill(color).frame(width: 24, height: 24).margin(top: y, leading: x)
 }
 
-component Line(x, y, width, height) {
-    Rect().fill(high).frame(width: width, height: height).margin(leading: x, top: y)
+component Line(x: number, y: number, width: number, height: number) {
+    Rectangle().fill(high).frame(width: width, height: height).margin(top: y, leading: x)
 }
 
-component PictureChat(x, y, color) {
+component PictureChat(x: number, y: number, color: color) {
     Dot(x: x, y: y, color: color)
     Bar(x: x + 28, y: y + 4, width: 134 - x, color: low)
     Bar(x: x + 28, y: y + 16, width: 158 - x, color: high)
 }
 
-component LayoutChoice(title, value, choice: FoldersPlacement) {
-    VStack(alignment: .leading, spacing: 8) {
+component LayoutChoice(title: string, $value: FoldersPlacement, choice: FoldersPlacement) {
+    VStack(spacing: 8) {
         ZStack(alignment: .topLeading) {
             ZStack(alignment: .topLeading) { content }.frame(width: 196, height: 117).clip()
-        }.padding(2).frame(width: 200, height: 121).cornerRadius(8).border(value == choice ? .accent : outline, width: 2).hoverBorder(value == choice ? .accent : low).pressBorder(value == choice ? .accent : high).onTap { value = choice }.accessibility(title, role: "radioButton", value: value == choice)
-        Text(title).font(.caption).accessibility(role: "none")
+        }
+        .padding(2)
+        .frame(width: 200, height: 121)
+        .cornerRadius(8)
+        .border(
+            value == choice ? .accent : outline,
+            2,
+            hover: value == choice ? .accent : low,
+            press: value == choice ? .accent : high
+        )
+        .onTap { value = choice }
+        .accessibility(title, role: .radioButton, selected: value == choice)
+        Text(title).font(.caption).accessibility(hidden: true)
     }
 }
 
-ScrollView(offset: $scrolled) {
-    VStack(spacing: 0) {
-        HeroHeader(asset: "Assets/Animations/ChatListFolders.tgs", title: l10n("Filters"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info)
-        VStack(spacing: 16) {
-            if count(recommended) > 0 {
-                Section(header: "FilterRecommended") {
-                    List(spacing: 4) {
-                        for folder in recommended key folder.id {
-                            SettingsRow {
-                                SettingsIcon(icon: folder.icon)
-                                SettingsText(title: folder.name, description: folder.description)
-                                Spacer()
-                                Button(action: { emit("addRecommended", folder.id) }) {
-                                    Text(l10n("Add")).color(.accentText).lineLimit(1)
-                                }.padding(leading: 11, top: 5, trailing: 11, bottom: 6).background(.accent).hoverColor(.accentOver).pressColor(.accentPressed).cornerRadius(4).border(.accentLine, width: 1, background: .inner).hoverBorder(.accentLineOver).pressBorder(.accentLinePressed).colorAnimation(duration: 0.083).cursor(.pointingHand).priority(1).margin(trailing: 12)
+component FoldersPage(
+    info: [Span] = [],
+    recommended: [Recommended] = [],
+    folders: [Folder] = [],
+    mainPosition: int = 0,
+    folderLimit: int = 0,
+    canCreateNew: bool = true,
+    isPremium: bool = false,
+    showTags: bool = false,
+    showTagsInfo: [Span] = [],
+    $placement: FoldersPlacement,
+    $scrolled: number,
+    rest: number = 0.0,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event addRecommended(id: int)
+    event changeShowTags()
+    event create()
+    event edit(id: int)
+    event menu(id: int, rootX: number, rootY: number)
+    event move(id: int, before: int?)
+    state title = Frame(height: 38.0)
+
+    ScrollView(offset: $scrolled) {
+        VStack(alignment: .center) {
+            HeroHeader(
+                asset: "Assets/Animations/ChatListFolders.tgs",
+                title: l10n("Filters"),
+                scrolled: scrolled,
+                rest: rest,
+                span: span,
+                geometry: $title,
+                banner: banner,
+                infoSpans: info
+            )
+            VStack(spacing: 16, alignment: .center) {
+                if recommended.count() > 0 {
+                    Section(header: "FilterRecommended") {
+                        List(spacing: 4) {
+                            for folder in recommended key folder.id {
+                                SettingsRow {
+                                    SettingsIcon(icon: folder.icon)
+                                    SettingsText(
+                                        title: folder.name,
+                                        description: folder.description
+                                    )
+                                    Spacer()
+                                    Button {
+                                        Text(l10n("Add")).foreground(.accentText).lineLimit(1)
+                                    }
+                                    .onTap { emit addRecommended(folder.id) }
+                                    .padding(top: 5, bottom: 6, leading: 11, trailing: 11)
+                                    .background(.accent, hover: .accentOver, press: .accentPressed)
+                                    .cornerRadius(4)
+                                    .border(
+                                        .accentLine,
+                                        background: .inner,
+                                        hover: .accentLineOver,
+                                        press: .accentLinePressed
+                                    )
+                                    .animation(.ease(0.083), for: .color)
+                                    .cursor(.hand)
+                                    .priority(1)
+                                    .margin(trailing: 12)
+                                }
                             }
-                        }
-                    }.accessibility(l10n("FilterRecommended"))
-                }
-            }
-            Section(header: "Filters") {
-                VStack(spacing: 4) {
-                    List(spacing: 4) {
-                        for folder, i in folders key folder.id {
-                            SettingsRow {
-                                FolderCell(folder: folder, locked: folder.id != 0 && (i > mainPosition ? i - 1 : i) >= folderLimit, tagged: showTags && isPremium && folder.color != "", delay: (count(folders) - 1 - i) * 0.033)
-                            }.onTap { emit("edit", folder.id) }.onMenu { emit("menu", folder.id, rootX, rootY) }.moveDisabled(count(folders) < 2)
-                        }.onMove { emit("move", from, to) }
-                    }.accessibility(l10n("Filters"))
-                    if canCreateNew {
-                        SettingsButton(title: l10n("CreateNewFilter"), icon: "FolderAdd").onTap { emit("create") }
+                        }.accessibility(l10n("FilterRecommended"))
                     }
-                }.fillWidth()
-            }
-            Section(footerSpans: showTagsInfo) {
-                SettingsCheckBoxItem(title: l10n("FolderShowTags"), selected: showTags && isPremium, locked: !isPremium).accessibility(role: "checkBox", value: showTags && isPremium).onTap { emit("changeShowTags") }
-            }
-            Section(header: "TabsView", footer: "TabsViewInfo") {
-                VStack(spacing: 0) {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 12) {
-                            LayoutChoice(title: l10n("TabsViewOnTop"), value: $placement, choice: .Top) {
-                                Bar(x: 10, y: 10, width: 176, height: 16, color: high)
-                                Bar(x: 10, y: 34, width: 53.33, color: .accent)
-                                Bar(x: 10, y: 41, width: 53.33, height: 2, color: .accent)
-                                Bar(x: 71.33, y: 34, width: 53.33, color: .accent).opacity(0.3)
-                                Bar(x: 132.67, y: 34, width: 53.33, color: .accent).opacity(0.3)
-                                Line(x: 0, y: 46, width: 196, height: 1)
-                                PictureChat(x: 10, y: 55, color: low)
-                                PictureChat(x: 10, y: 87, color: high)
-                            }
-                            LayoutChoice(title: l10n("TabsViewOnLeft"), value: $placement, choice: .Left) {
-                                Dot(x: 10, y: 10, color: .accent).opacity(0.3)
-                                Dot(x: 10, y: 42, color: .accent)
-                                Bar(x: 4, y: 42, width: 2, height: 24, color: .accent)
-                                Dot(x: 10, y: 74, color: .accent).opacity(0.3)
-                                Dot(x: 10, y: 106, color: .accent).opacity(0.3)
-                                Line(x: 42, y: 0, width: 1, height: 117)
-                                Bar(x: 51, y: 10, width: 135, height: 16, color: high)
-                                Line(x: 43, y: 34, width: 153, height: 1)
-                                PictureChat(x: 51, y: 43, color: low)
-                                PictureChat(x: 51, y: 75, color: high)
-                                PictureChat(x: 51, y: 107, color: low)
-                            }
-                        }.padding(12)
+                }
+                Section(header: "Filters") {
+                    VStack(spacing: 4, alignment: .center) {
+                        List(spacing: 4) {
+                            for folder, i in folders key folder.id {
+                                SettingsRow {
+                                    FolderCell(
+                                        folder: folder,
+                                        locked: folder.id != 0
+                                            && (i > mainPosition ? i - 1 : i) >= folderLimit,
+                                        tagged: showTags && isPremium && folder.color != nil,
+                                        delay: (folders.count() - 1 - i) * 0.033
+                                    )
+                                }
+                                .onTap { emit edit(folder.id) }
+                                .onMenu { e => emit menu(folder.id, e.inPage.x, e.inPage.y) }
+                                .movable(!(folders.count() < 2))
+                            }.onMove { e => emit move(e.key, e.before) }
+                        }.accessibility(l10n("Filters"))
+                        if canCreateNew {
+                            SettingsButton(title: l10n("CreateNewFilter"), icon: "FolderAdd")
+                                .onTap { emit create() }
+                        }
                     }.fillWidth()
-                }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
-            }
-        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
-    }
-}.contentInsets(top: banner)
+                }
+                Section(footerSpans: showTagsInfo) {
+                    SettingsCheckBoxItem(
+                        title: l10n("FolderShowTags"),
+                        selected: showTags && isPremium,
+                        locked: !isPremium
+                    )
+                        .accessibility(role: .checkBox, selected: showTags && isPremium)
+                        .onTap { emit changeShowTags() }
+                }
+                Section(header: "TabsView", footer: "TabsViewInfo") {
+                    VStack(alignment: .center) {
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 12) {
+                                LayoutChoice(
+                                    title: l10n("TabsViewOnTop"),
+                                    value: $placement,
+                                    choice: .Top
+                                ) {
+                                    Bar(x: 10, y: 10, width: 176, height: 16, color: high)
+                                    Bar(x: 10, y: 34, width: 53.33, color: .accent)
+                                    Bar(x: 10, y: 41, width: 53.33, height: 2, color: .accent)
+                                    Bar(x: 71.33, y: 34, width: 53.33, color: .accent).opacity(0.3)
+                                    Bar(x: 132.67, y: 34, width: 53.33, color: .accent).opacity(0.3)
+                                    Line(x: 0, y: 46, width: 196, height: 1)
+                                    PictureChat(x: 10, y: 55, color: low)
+                                    PictureChat(x: 10, y: 87, color: high)
+                                }
+                                LayoutChoice(
+                                    title: l10n("TabsViewOnLeft"),
+                                    value: $placement,
+                                    choice: .Left
+                                ) {
+                                    Dot(x: 10, y: 10, color: .accent).opacity(0.3)
+                                    Dot(x: 10, y: 42, color: .accent)
+                                    Bar(x: 4, y: 42, width: 2, height: 24, color: .accent)
+                                    Dot(x: 10, y: 74, color: .accent).opacity(0.3)
+                                    Dot(x: 10, y: 106, color: .accent).opacity(0.3)
+                                    Line(x: 42, y: 0, width: 1, height: 117)
+                                    Bar(x: 51, y: 10, width: 135, height: 16, color: high)
+                                    Line(x: 43, y: 34, width: 153, height: 1)
+                                    PictureChat(x: 51, y: 43, color: low)
+                                    PictureChat(x: 51, y: 75, color: high)
+                                    PictureChat(x: 51, y: 107, color: low)
+                                }
+                            }.padding(12)
+                        }.fillWidth()
+                    }
+                    .padding(1)
+                    .fillWidth()
+                    .background(.card)
+                    .cornerRadius(4)
+                    .border(.cardLine, background: .inner)
+                }
+            }.padding(h: 24, top: 16, bottom: 32).frame(maxWidth: 1048)
+        }
+    }.contentInsets(top: banner).contentAnimation(.easeOut(0.167))
+}

@@ -1,35 +1,43 @@
-title "WebSessionsTitle"
-meta structuralAnimation = 0.167
-
+// converted
 type Website { id: int, userId: int, name: string, app: string, place: string }
 
-state websites: [Website] = []
-state loaded = false
+component SettingsWebSessionsPage(websites: [Website] = [], loaded: bool = false) {
+    event terminate(id: int)
+    event terminateOthers()
 
-ScrollView {
-    SettingsPage {
-        if count(websites) > 0 {
-            Section(footer: "ClearOtherWebSessionsHelp") {
-                SettingsButton(title: l10n("TerminateAllWebSessions"), icon: "HandRight", tint: .danger, chevron: false).onTap { emit("terminateOthers") }
-            }
-            Section(header: "OtherWebSessions", footer: "TerminateWebSessionInfo") {
-                List(spacing: 3) {
-                    for website in websites key website.id {
-                        SettingsRow {
-                            HStack(alignment: .top, spacing: 0) {
-                                ProfilePicture(user: website.userId).margin(trailing: 10)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(website.name).fontWeight(.semibold).lineLimit(1)
-                                    Text(website.app).lineLimit(1)
-                                    Text(website.place).color(.secondary).lineLimit(1)
-                                }.fillWidth()
-                            }.padding(leading: 12, top: 8, trailing: 12, bottom: 12).fillWidth()
-                        }.onTap { emit("terminate", website.id) }
+    ScrollView {
+        SettingsPage {
+            if websites.count() > 0 {
+                Section(footer: "ClearOtherWebSessionsHelp") {
+                    SettingsButton(
+                        title: l10n("TerminateAllWebSessions"),
+                        icon: "HandRight",
+                        tint: .danger,
+                        chevron: false
+                    ).onTap { emit terminateOthers() }
+                }
+                Section(header: "OtherWebSessions", footer: "TerminateWebSessionInfo") {
+                    List(spacing: 3) {
+                        for website in websites key website.id {
+                            SettingsRow {
+                                HStack(alignment: .top) {
+                                    ProfilePicture(user: website.userId).margin(trailing: 10)
+                                    VStack {
+                                        Text(website.name).font(weight: .semibold).lineLimit(1)
+                                        Text(website.app).lineLimit(1)
+                                        Text(website.place).foreground(.secondary).lineLimit(1)
+                                    }.fillWidth()
+                                }.padding(top: 8, bottom: 12, leading: 12, trailing: 12).fillWidth()
+                            }.onTap { emit terminate(website.id) }
+                        }
                     }
                 }
+            } else if loaded {
+                Text(l10n("ClearOtherWebSessionsHelp"))
+                    .font(.caption)
+                    .foreground(.secondary)
+                    .padding(top: 16)
             }
-        } else if loaded {
-            Text(l10n("ClearOtherWebSessionsHelp")).font(.caption).color(.secondary).padding(top: 16)
         }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }
