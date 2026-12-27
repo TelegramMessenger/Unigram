@@ -590,9 +590,17 @@ namespace Telegram
             {
                 return new GramsPage();
             }
+            else if (type == typeof(SupergroupProfileColorPage))
+            {
+                return new SupergroupProfileColorPage();
+            }
             else if (type == typeof(SettingsAppearancePage))
             {
                 return new SettingsAppearancePage();
+            }
+            else if (type == typeof(SettingsProfileColorPage))
+            {
+                return new SettingsProfileColorPage();
             }
             else if (type == typeof(BusinessPage))
             {
@@ -695,7 +703,6 @@ namespace Telegram
                 SupergroupEditRestrictedPopup supergroupEditRestricted => session.Resolve<SupergroupEditRestrictedViewModel, IMemberPopupDelegate>(supergroupEditRestricted),
                 SupergroupEditStickerSetPopup => session.Resolve<SupergroupEditStickerSetViewModel>(),
                 SupergroupReactionsPopup => session.Resolve<SupergroupReactionsViewModel>(),
-                SupergroupProfileColorPage => session.Resolve<SupergroupProfileColorViewModel>(),
                 //
                 AuthorizationRecoveryPage => session.Resolve<AuthorizationRecoveryViewModel>(),
                 AuthorizationRegistrationPage => session.Resolve<AuthorizationRegistrationViewModel>(),
@@ -716,7 +723,6 @@ namespace Telegram
                 SettingsNetworkPage => session.Resolve<SettingsNetworkViewModel>(),
                 SettingsProxyPopup => session.Resolve<SettingsProxyViewModel>(),
                 SettingsStoragePage => session.Resolve<SettingsStorageViewModel>(),
-                SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),
 
 
                 RevenuePage => session.Resolve<RevenueViewModel>(),

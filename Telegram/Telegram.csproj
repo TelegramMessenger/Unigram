@@ -1765,12 +1765,6 @@
     <Compile Include="Views\Settings\Passkey\SettingsPasskeysIntroPopup.xaml.cs">
       <DependentUpon>SettingsPasskeysIntroPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsProfileColorNameTabPage.xaml.cs">
-      <DependentUpon>SettingsProfileColorNameTabPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\SettingsProfileColorProfileTabPage.xaml.cs">
-      <DependentUpon>SettingsProfileColorProfileTabPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\Password\SettingsPasswordCreatePopup.xaml.cs">
       <DependentUpon>SettingsPasswordCreatePopup.xaml</DependentUpon>
     </Compile>
@@ -1797,9 +1791,6 @@
     </Compile>
     <Compile Include="Views\Settings\Popups\SettingsBirthdatePopup.xaml.cs">
       <DependentUpon>SettingsBirthdatePopup.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\SettingsProfileColorPage.xaml.cs">
-      <DependentUpon>SettingsProfileColorPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Popups\ChooseStatusDurationPopup.xaml.cs">
       <DependentUpon>ChooseStatusDurationPopup.xaml</DependentUpon>
@@ -2403,9 +2394,6 @@
     </Compile>
     <Compile Include="Views\Supergroups\Popups\SupergroupChooseMemberPopup.xaml.cs">
       <DependentUpon>SupergroupChooseMemberPopup.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Supergroups\SupergroupProfileColorPage.xaml.cs">
-      <DependentUpon>SupergroupProfileColorPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Supergroups\SupergroupEditStickerSetPage.xaml.cs">
       <DependentUpon>SupergroupEditStickerSetPage.xaml</DependentUpon>
@@ -4305,14 +4293,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsProfileColorNameTabPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Settings\SettingsProfileColorProfileTabPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Settings\Password\SettingsPasswordCreatePopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -4346,10 +4326,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\Settings\Popups\SettingsBirthdatePopup.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Settings\SettingsProfileColorPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -4969,10 +4945,6 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Supergroups\SupergroupProfileColorPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Supergroups\SupergroupEditStickerSetPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5118,7 +5090,9 @@
     <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupEditPage.loom" />
     <LoomPage Include="Views\Grams\GramsPage.loom" />
+    <LoomPage Include="Views\Supergroups\SupergroupProfileColorPage.loom" />
     <LoomPage Include="Views\Settings\SettingsAppearancePage.loom" />
+    <LoomPage Include="Views\Settings\SettingsProfileColorPage.loom" />
     <LoomPage Include="Views\Business\BusinessPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Views\Business\BusinessAutoReplyPage.loom.cs" />
