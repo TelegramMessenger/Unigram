@@ -26,7 +26,7 @@ component AutoDownloadLimit(options) {
     HStack(spacing: 0) {
         Text(l10n("AutoDownloadMaxFileSize")).padding(leading: 56, trailing: 12).fillWidth()
         Text(options.limit).font(.caption).color(.secondary).lineLimit(1)
-        Slider(options.position).onChange { emit("setLimit", options.kind, newValue) }.accessibilityLabel(l10n("AutoDownloadMaxFileSize")).frame(width: 180).margin(leading: 12, top: 6, trailing: 16, bottom: 6)
+        Slider(options.position, step: 0.01, ticks: 0.25).onChange { emit("setLimit", options.kind, newValue) }.accessibilityLabel(l10n("AutoDownloadMaxFileSize")).frame(width: 180).margin(leading: 12, top: 6, trailing: 16, bottom: 6)
     }.fillWidth().frame(minHeight: 48).background(.card).border(.cardLine, top: 1)
 }
 

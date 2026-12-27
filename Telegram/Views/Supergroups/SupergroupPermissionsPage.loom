@@ -77,7 +77,7 @@ component StepLabels {
             Spacer()
             content
             Spacer()
-        }.padding(h: 12).fillWidth()
+        }.padding(h: 9).fillWidth()
     }.fillWidth().accessibilityRole("none")
 }
 
@@ -132,7 +132,7 @@ ScrollView {
                     for title in slice(slowModeTitles, 1, 6) key title { StepLabel(title: title).grow(2) }
                     slot last { StepLabel(title: slowModeTitles[6]) }
                 }
-                Slider(value: $slowMode, min: 0, max: 6, step: 1).accessibility(l10n("Slowmode"), value: slowModeTitles[round(slowMode)])
+                Slider(value: $slowMode, min: 0, max: 6, step: 1, ticks: 1).accessibility(l10n("Slowmode"), value: slowModeTitles[round(slowMode)])
             }
         }
         if canUnrestrictBoosters {
@@ -145,7 +145,7 @@ ScrollView {
                             for title in ["2", "3", "4"] key title { StepLabel(title: title, icon: "Boosters212").grow(2) }
                             slot last { StepLabel(title: "5", icon: "Boosters212") }
                         }
-                        Slider(value: $boosts, min: 1, max: 5, step: 1).accessibility(l10n("Boosts"), help: l10n("GroupNotRestrictBoostersInfo2"))
+                        Slider(value: $boosts, min: 1, max: 5, step: 1, ticks: 1).accessibility(l10n("Boosts"), help: l10n("GroupNotRestrictBoostersInfo2"))
                     }
                 }
             }
