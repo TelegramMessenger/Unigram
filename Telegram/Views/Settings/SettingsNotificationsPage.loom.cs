@@ -20,9 +20,6 @@ using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
-using Windows.Foundation;
-using Windows.UI.Xaml;
-using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.Views.Settings
@@ -43,11 +40,6 @@ namespace Telegram.Views.Settings
     public sealed partial class SettingsNotificationsView : LoomPageBase, IHandle
     {
         private readonly SettingsNotificationsScope[] _scopes;
-
-        private SettingsNotificationsPreview? _preview;
-        private StackPanel? _previewHost;
-        private double _previewHeight;
-        private ulong _previewItem;
 
         public SettingsNotificationsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
@@ -187,15 +179,14 @@ namespace Telegram.Views.Settings
 
         private async void SetPinnedEnabled(bool value)
         {
-            foreach (var scope in _scopes)
-            {
-                await scope.ToggleDisablePinnedMessage(!value);
-            }
-
+            // All at once, so that no scope still has the old value when the first update comes.
+            await Task.WhenAll(_scopes.Select(x => x.ToggleDisablePinnedMessage(!value)));
             RaisePropertyChanged(nameof(IsPinnedEnabled));
         }
 
         public bool IsAllAccountsAvailable => LifetimeService.Current.Count > 1;
+
+        private string OwnName => ClientService.TryGetUser(ClientService.Options.MyId, out User user) ? user.FullName() : string.Empty;
 
         public bool IsAllAccountsNotifications
         {
@@ -258,6 +249,8 @@ namespace Telegram.Views.Settings
                 {
                     scope.Update(update);
                 }
+
+                RaisePropertyChanged(nameof(IsPinnedEnabled));
             });
         }
 
@@ -279,69 +272,6 @@ namespace Telegram.Views.Settings
             }
         }
 
-        protected override unsafe nint MakeContent(LoomItem* item)
-        {
-            if (!item->Content->Name.Is("preview"u8))
-            {
-                return 0;
-            }
-
-            EnsurePreview();
-            _previewItem = item->Id;
-
-            return ToNative(_previewHost!);
-        }
-
-        protected override void DropContent(ulong item)
-        {
-            if (item == _previewItem)
-            {
-                _previewItem = 0;
-            }
-        }
-
-        // Asked for the page's check boxes too, which have a size of their own unless one is given here.
-        protected override unsafe bool MeasureContent(LoomMeasure* what, out LoomPoint size)
-        {
-            if (what->Kind != LoomItemKind.Content)
-            {
-                size = default;
-                return false;
-            }
-
-            EnsurePreview();
-            _preview!.Measure(new Size((float)what->MaxWidth, float.PositiveInfinity));
-            _previewHeight = _preview.DesiredSize.Height;
-
-            size = new LoomPoint { X = _preview.DesiredSize.Width, Y = _previewHeight };
-            return true;
-        }
-
-        // The page gives what it places a fixed size, so the preview is in a panel that lets it have
-        // the height it wants: that is how it is seen to grow.
-        private void EnsurePreview()
-        {
-            if (_preview != null)
-            {
-                return;
-            }
-
-            _preview = new SettingsNotificationsPreview();
-            _preview.Update(this);
-            _preview.SizeChanged += OnPreviewSizeChanged;
-
-            _previewHost = new StackPanel();
-            _previewHost.Children.Add(_preview);
-        }
-
-        private void OnPreviewSizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            if (_previewItem != 0 && e.NewSize.Height != _previewHeight)
-            {
-                SizeChanged(_previewItem);
-            }
-        }
-
         protected override void OnOpened()
         {
             foreach (var scope in _scopes)
@@ -352,11 +282,6 @@ namespace Telegram.Views.Settings
 
         protected override void OnClosing()
         {
-            if (_preview != null)
-            {
-                _preview.SizeChanged -= OnPreviewSizeChanged;
-            }
-
             foreach (var scope in _scopes)
             {
                 scope.PropertyChanged -= OnScopeChanged;
@@ -469,8 +394,8 @@ namespace Telegram.Views.Settings
                 Preview = update.NotificationSettings.ShowPreview;
                 SoundId = update.NotificationSettings.SoundId;
 
-                _disablePinnedMessage = false;
-                _disableMention = false;
+                _disablePinnedMessage = update.NotificationSettings.DisablePinnedMessageNotifications;
+                _disableMention = update.NotificationSettings.DisableMentionNotifications;
             }
         }
 
@@ -528,10 +453,18 @@ namespace Telegram.Views.Settings
 
         public async Task ToggleDisablePinnedMessage(bool disable)
         {
+            var previous = _disablePinnedMessage;
+            _disablePinnedMessage = disable;
+
             var response = await _clientService.SendAsync(new GetScopeNotificationSettings(_scope));
             if (response is ScopeNotificationSettings settings)
             {
-                await _clientService.SendAsync(new SetScopeNotificationSettings(_scope, new ScopeNotificationSettings(settings.MuteFor, settings.SoundId, settings.ShowPreview, settings.UseDefaultMuteStories, settings.MuteStories, settings.StorySoundId, settings.ShowStoryPoster, disable, settings.DisableMentionNotifications)));
+                response = await _clientService.SendAsync(new SetScopeNotificationSettings(_scope, new ScopeNotificationSettings(settings.MuteFor, settings.SoundId, settings.ShowPreview, settings.UseDefaultMuteStories, settings.MuteStories, settings.StorySoundId, settings.ShowStoryPoster, disable, settings.DisableMentionNotifications)));
+            }
+
+            if (response is Error)
+            {
+                _disablePinnedMessage = previous;
             }
         }
 
