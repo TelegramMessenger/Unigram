@@ -547,6 +547,14 @@ namespace Telegram
             {
                 return new FoldersPage();
             }
+            else if (type == typeof(BusinessAwayPage))
+            {
+                return new BusinessAwayPage();
+            }
+            else if (type == typeof(BusinessGreetPage))
+            {
+                return new BusinessGreetPage();
+            }
             else if (type == typeof(SettingsThemesPage))
             {
                 return new SettingsThemesPage();
@@ -682,8 +690,6 @@ namespace Telegram
                 BusinessPage => session.Resolve<BusinessViewModel>(),
                 BusinessLocationPage => session.Resolve<BusinessLocationViewModel>(),
                 BusinessRepliesPage businessRepliesPage => session.Resolve<BusinessRepliesViewModel, IBusinessRepliesDelegate>(businessRepliesPage),
-                BusinessGreetPage => session.Resolve<BusinessGreetViewModel>(),
-                BusinessAwayPage => session.Resolve<BusinessAwayViewModel>(),
                 BusinessIntroPage => session.Resolve<BusinessIntroViewModel>(),
 
                 RevenuePage => session.Resolve<RevenueViewModel>(),

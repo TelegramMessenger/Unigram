@@ -32,6 +32,7 @@ state expanded = [false, false, false]
 state scrolled = 0.0
 state rest = 0.0
 state span = 1.0
+state banner = 0.0
 state title = ["height": 38.0]
 
 component Card {
@@ -40,25 +41,6 @@ component Card {
 
 component BotCell(bot) {
     ProfileCell(title: bot.name, subtitle: bot.subtitle, user: bot.id, fake: bot.fake, scam: bot.scam, verified: bot.verified, premium: bot.premium, emojiStatus: bot.emojiStatus, emojiStatusColor: bot.emojiStatusColor, botVerification: bot.botVerification) { content }
-}
-
-component RecipientCell(recipient) {
-    Card {
-        HStack(spacing: 0) {
-            HStack {
-                if recipient.id == 0 {
-                    Media("given:\(recipient.flag)").frame(width: 36, height: 36)
-                } else {
-                    ProfilePicture(chat: recipient.id)
-                }
-            }.padding(trailing: 10, v: 6)
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer()
-                ProfileTitle(title: recipient.name, fake: recipient.fake, scam: recipient.scam, verified: recipient.verified, premium: recipient.premium, emojiStatus: recipient.emojiStatus, emojiStatusColor: recipient.emojiStatusColor, botVerification: recipient.botVerification)
-                Spacer()
-            }.padding(bottom: 2).fillWidth().frame(height: 48)
-        }.padding(h: 12).fillWidth()
-    }
 }
 
 component PermissionRow(title, selected, enabled = true, separated = true) {
@@ -124,7 +106,7 @@ component GiftsExpander(expanded, view, sell, settings, transfer, transferStars)
 
 ScrollView(offset: $scrolled) {
     VStack(spacing: 0) {
-        HeroHeader(asset: "Assets/Animations/BusinessBots.tgs", title: l10n("BusinessBots"), scrolled: scrolled, rest: rest, span: span, geometry: $title, infoSpans: info)
+        HeroHeader(asset: "Assets/Animations/BusinessBots.tgs", title: l10n("BusinessBots"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info)
         VStack(spacing: 16) {
             VStack(spacing: 0) {
                 Section {
@@ -151,32 +133,13 @@ ScrollView(offset: $scrolled) {
                 Text(l10n("BusinessBotLinkInfo")).font(.caption).color(.secondary).fillWidth().padding(top: 8)
             }.fillWidth()
             Section(header: "BusinessBotChats") {
-                SettingsRadioButton(title: l10n("BusinessChatsAllPrivateExcept"), selected: !isInclude).onTap { emit("selectRecipients", false) }
-                SettingsRadioButton(title: l10n("BusinessChatsOnlySelected"), selected: isInclude).onTap { emit("selectRecipients", true) }
+                SettingsRadioButton(title: l10n("BusinessChatsAllPrivateExcept"), selected: !isInclude).onTap { withAnimation(0.167) { emit("selectRecipients", false) } }
+                SettingsRadioButton(title: l10n("BusinessChatsOnlySelected"), selected: isInclude).onTap { withAnimation(0.167) { emit("selectRecipients", true) } }
             }
             if isInclude {
-                VStack(spacing: 0) {
-                    Section(header: "BusinessChatsIncluded") {
-                        SettingsButton(title: l10n("BusinessChatsIncludedAdd"), icon: "ChatAdd", chevron: false).onTap { emit("addIncluded") }
-                    }
-                    List(spacing: 4) {
-                        for recipient in includedChats key recipient.key {
-                            RecipientCell(recipient: recipient).onMenu { emit("menu", true, recipient.key, rootX, rootY) }
-                        }
-                    }.padding(top: count(includedChats) > 0 ? 4 : 0)
-                }.fillWidth()
+                RecipientList(recipients: includedChats, included: true)
             }
-            VStack(spacing: 0) {
-                Section(header: "BusinessChatsExcluded") {
-                    SettingsButton(title: l10n("BusinessChatsExcludedAdd"), icon: "ChatAdd", chevron: false).onTap { emit("addExcluded") }
-                }
-                List(spacing: 4) {
-                    for recipient in excludedChats key recipient.key {
-                        RecipientCell(recipient: recipient).onMenu { emit("menu", false, recipient.key, rootX, rootY) }
-                    }
-                }.padding(top: count(excludedChats) > 0 ? 4 : 0)
-                Text(l10n("BusinessBotChatsInfo")).font(.caption).color(.secondary).fillWidth().padding(top: 8)
-            }.fillWidth()
+            RecipientList(recipients: excludedChats, included: false, footer: "BusinessBotChatsInfo")
             if bot != nil {
                 Section(header: "BusinessBotPermissions", footer: "BusinessBotPermissionsInfo") {
                     MessagesExpander(expanded: $expanded[0], reply: $canReply, read: $canReadMessages, deleteSent: $canDeleteSentMessages, deleteAll: $canDeleteAllMessages)
@@ -187,4 +150,4 @@ ScrollView(offset: $scrolled) {
             }
         }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
     }
-}
+}.contentInsets(top: banner)

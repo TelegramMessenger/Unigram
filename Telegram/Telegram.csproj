@@ -862,7 +862,6 @@
     <Compile Include="ViewModels\Business\BusinessFeatureViewModelBase.cs" />
     <Compile Include="Views\Business\BusinessLocationPage.loom.cs" />
     <Compile Include="Views\Business\BusinessChatLinksPage.loom.cs" />
-    <Compile Include="ViewModels\Business\BusinessGreetViewModel.cs" />
     <Compile Include="Views\Business\BusinessPage.loom.cs" />
     <Compile Include="Views\Business\BusinessBotsPage.loom.cs" />
     <Compile Include="Views\Business\BusinessHoursPage.loom.cs" />
@@ -1450,12 +1449,6 @@
     </Compile>
     <Compile Include="Views\Authorization\AuthorizationRegistrationPage.xaml.cs">
       <DependentUpon>AuthorizationRegistrationPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Business\BusinessAwayPage.xaml.cs">
-      <DependentUpon>BusinessAwayPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Business\BusinessGreetPage.xaml.cs">
-      <DependentUpon>BusinessGreetPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Business\BusinessIntroPage.xaml.cs">
       <DependentUpon>BusinessIntroPage.xaml</DependentUpon>
@@ -3931,14 +3924,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Business\BusinessAwayPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Business\BusinessGreetPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Business\BusinessIntroPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5210,6 +5195,7 @@
     <LoomPage Include="Views\Settings\SettingsShortcutsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsNightModePage.loom" />
     <LoomPage Include="Views\Folders\FoldersPage.loom" />
+    <LoomPage Include="Views\Business\BusinessAutoReplyPage.loom" />
     <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
     <LoomPage Include="Views\Settings\SettingsAppearancePage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />

@@ -49,8 +49,6 @@ namespace Telegram.ViewModels.Business
             {
                 var message = this switch
                 {
-                    BusinessAwayViewModel => Strings.BusinessAwayUnsavedChanges,
-                    BusinessGreetViewModel => Strings.BusinessGreetUnsavedChanges,
                     BusinessLocationViewModel => Strings.BusinessLocationUnsavedChanges,
                     BusinessIntroViewModel => Strings.BusinessIntroUnsavedChanges,
                     _ => null

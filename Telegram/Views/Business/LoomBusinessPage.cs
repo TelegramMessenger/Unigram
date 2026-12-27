@@ -25,12 +25,20 @@ namespace Telegram.Views.Business
 {
     public abstract partial class LoomBusinessPage : LoomHostedPage
     {
-        private readonly Button _done;
+        private readonly Button? _done;
 
-        protected LoomBusinessPage(string title)
+        // A page with no animation over its title keeps the header of the other pages.
+        protected LoomBusinessPage(string title, bool hasHero = true)
         {
-            ShowHeader = false;
             Title = title;
+
+            if (!hasHero)
+            {
+                UseAction(Strings.Done);
+                return;
+            }
+
+            ShowHeader = false;
 
             _done = new Button
             {
@@ -47,7 +55,14 @@ namespace Telegram.Views.Business
 
         internal void ShowDone(bool visible)
         {
-            _done.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (_done != null)
+            {
+                _done.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            }
+            else
+            {
+                ShowAction(visible);
+            }
         }
 
         private void OnDoneClick(object sender, RoutedEventArgs e)
@@ -62,16 +77,24 @@ namespace Telegram.Views.Business
         // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
         private const double TitleRest = 136;
 
-        private readonly IReadOnlyList<LoomSpan> _info;
-        private readonly string _unsavedChanges;
+        private IReadOnlyList<LoomSpan> _info;
+        private string _unsavedChanges;
         private double _scrolled;
         private double _progress;
         private bool _loaded;
         private bool _saving;
         private bool _completed;
+        private bool _opened;
 
         protected LoomBusinessView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, string info, string unsavedChanges)
             : base(clientService, settingsService, aggregator)
+        {
+            _info = LoomMarkdown.Spans(info);
+            _unsavedChanges = unsavedChanges;
+        }
+
+        // For a view that several features share, before it opens.
+        protected void Describe(string info, string unsavedChanges)
         {
             _info = LoomMarkdown.Spans(info);
             _unsavedChanges = unsavedChanges;
@@ -105,8 +128,40 @@ namespace Telegram.Views.Business
 
         protected abstract bool IsModified { get; }
 
-        // Only asked for while IsModified.
+        // Only asked for while IsModified, and once Validate has agreed.
         protected abstract Function Save();
+
+        // Asked before saving. A page that answers false shows what is missing.
+        protected virtual bool Validate() => true;
+
+        // Shows a page that belongs to this one. What was changed is kept without asking, by a view that stays loaded.
+        protected void Open(Type page, object parameter)
+        {
+            if (_completed)
+            {
+                return;
+            }
+
+            _completed = true;
+            _opened = NavigationService.Navigate(page, parameter);
+            _completed = _opened;
+        }
+
+        protected override void OnOpened()
+        {
+            // The host's header starts at rest, and only a change moves it.
+            _scrolled = 0;
+            _progress = 0;
+        }
+
+        protected override Task OnReturnedAsync(object? parameter, NavigationMode mode, NavigationState state)
+        {
+            // Back from any other page there was nothing unsaved, and the settings may have changed meanwhile.
+            _loaded &= _opened;
+            _opened = false;
+
+            return OnNavigatedToAsync(parameter, mode, state);
+        }
 
         protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
@@ -115,6 +170,7 @@ namespace Telegram.Views.Business
             // UWP opens the page again on the same view when the app resumes, and what was changed stays.
             if (_loaded)
             {
+                ShowDone();
                 return;
             }
 
@@ -123,6 +179,12 @@ namespace Telegram.Views.Business
             {
                 var response = await ClientService.SendAsync(new GetUserFullInfo(ClientService.Options.MyId));
                 fullInfo = response as UserFullInfo;
+
+                // Left meanwhile, and there is nothing to show it on.
+                if (Host == null)
+                {
+                    return;
+                }
             }
 
             await LoadAsync(fullInfo);
@@ -159,7 +221,7 @@ namespace Telegram.Views.Business
                 else if (confirm == ModalPopupResult.Secondary)
                 {
                     _completed = true;
-                    NavigationService.GoBack(args);
+                    GoBack(args);
                 }
             }
         }
@@ -171,14 +233,19 @@ namespace Telegram.Views.Business
 
         private async void Continue(NavigatingEventArgs? args)
         {
-            // A second press while the first is being saved would go back twice.
-            if (_saving)
+            // A second press while the first is being saved, or the page is leaving, would go back twice.
+            if (_saving || _completed)
             {
                 return;
             }
 
             if (HasChanged)
             {
+                if (!Validate())
+                {
+                    return;
+                }
+
                 _saving = true;
                 var response = await ClientService.SendAsync(Save());
                 _saving = false;
@@ -189,15 +256,16 @@ namespace Telegram.Views.Business
                     return;
                 }
 
-                // Left while it was being saved.
+                // Left while it was being saved, so it is read again if it's shown again.
                 if (_completed)
                 {
+                    _loaded = false;
                     return;
                 }
             }
 
             _completed = true;
-            NavigationService.GoBack(args);
+            GoBack(args);
         }
     }
 }

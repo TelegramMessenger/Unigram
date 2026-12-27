@@ -15,15 +15,11 @@ using System.Threading.Tasks;
 using Telegram.Collections;
 using Telegram.Common;
 using Telegram.Controls;
-using Telegram.Controls.Media;
 using Telegram.Converters;
 using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.ViewModels;
 using Telegram.ViewModels.Folders;
-using Telegram.Views.Popups;
-using Windows.Foundation;
-using Windows.UI.Xaml.Controls;
 
 namespace Telegram.Views.Business
 {
@@ -38,11 +34,9 @@ namespace Telegram.Views.Business
     }
 
     [LoomPage("BusinessBotsPage.loom")]
-    public sealed partial class BusinessBotsView : LoomBusinessView, ILoomRows
+    public sealed partial class BusinessBotsView : LoomBusinessRecipientsView, ILoomRows
     {
         private readonly DiffObservableCollection<MessageSender> _results = new(new DiffHandler<MessageSender>((x, y) => x.AreTheSame(y)));
-        private readonly RangeObservableCollection<ChatFolderElement> _included = new();
-        private readonly RangeObservableCollection<ChatFolderElement> _excluded = new();
         private readonly DebouncedProperty<string> _search;
 
         private BusinessConnectedBot? _cached;
@@ -50,7 +44,6 @@ namespace Telegram.Views.Business
         private bool _usernamesAllowed;
         private bool _giftsAllowed;
         private long _botUserId;
-        private bool _isInclude;
         private string _query = string.Empty;
         private int _searches;
         private LoomPeers? _peers;
@@ -204,177 +197,22 @@ namespace Telegram.Views.Business
 
         #region Recipients
 
-        private bool IsInclude => _isInclude;
-
-        private RangeObservableCollection<ChatFolderElement> IncludedChats => _included;
-
-        private RangeObservableCollection<ChatFolderElement> ExcludedChats => _excluded;
+        protected override bool ExcludesFromSelected => true;
 
         private void Write(ChatFolderElement element, ref RecipientRow row)
         {
+            var peer = PeerOf(element);
             row.Key = KeyOf(element);
-
-            if (element is FolderChat chat)
-            {
-                var peer = LoomPeer.Of(ClientService, new MessageSenderChat(chat.ChatId));
-                row.Id = chat.ChatId;
-                row.Name = peer.Name;
-                row.Fake = peer.Fake;
-                row.Scam = peer.Scam;
-                row.Verified = peer.Verified;
-                row.Premium = peer.Premium;
-                row.EmojiStatus = peer.EmojiStatus;
-                row.EmojiStatusColor = peer.EmojiStatusColor;
-                row.BotVerification = peer.BotVerification;
-            }
-            else if (element is FolderFlag flag)
-            {
-                row.Flag = (int)flag.Flag;
-                row.Name = flag.Flag switch
-                {
-                    ChatListFolderFlags.IncludeContacts => Strings.FilterContacts,
-                    ChatListFolderFlags.IncludeNonContacts => Strings.FilterNonContacts,
-                    ChatListFolderFlags.ExistingChats => Strings.FilterExistingChats,
-                    ChatListFolderFlags.NewChats => Strings.FilterNewChats,
-                    _ => string.Empty
-                };
-            }
-        }
-
-        // The flags are counted from 0, so they are kept away from the ids of chats.
-        private static long KeyOf(ChatFolderElement element) => element switch
-        {
-            FolderChat chat => chat.ChatId,
-            FolderFlag flag => long.MinValue + (int)flag.Flag,
-            _ => 0
-        };
-
-        protected override ProfilePictureSource? GetGivenPicture(long key)
-        {
-            return ProfilePictureSourceText.GetGlyph(MainPage.GetFolderIcon((ChatListFolderFlags)key), key);
-        }
-
-        private void SelectRecipients(bool include)
-        {
-            if (_isInclude != include)
-            {
-                _isInclude = include;
-                _included.Clear();
-                _excluded.Clear();
-
-                RaisePropertyChanged(nameof(IsInclude));
-                ShowDone();
-            }
-        }
-
-        private async void AddIncluded()
-        {
-            var result = await ChooseChatsPopup.AddExecute(NavigationService, true, true, true, _included.ToList());
-            if (result != null)
-            {
-                Replace(_included, _excluded, result);
-            }
-        }
-
-        private async void AddExcluded()
-        {
-            var result = await ChooseChatsPopup.AddExecute(NavigationService, false, !_isInclude, true, _excluded.ToList());
-            if (result != null)
-            {
-                Replace(_excluded, _included, result);
-            }
-        }
-
-        // A chat is in one of the two lists at most.
-        private void Replace(RangeObservableCollection<ChatFolderElement> chats, RangeObservableCollection<ChatFolderElement> others, IList<ChatFolderElement> result)
-        {
-            chats.ReplaceWith(result);
-
-            foreach (var chat in result.OfType<FolderChat>())
-            {
-                others.Remove(chat);
-            }
-
-            ShowDone();
-        }
-
-        private void Menu(bool included, long key, double x, double y)
-        {
-            var element = (included ? _included : _excluded).FirstOrDefault(z => KeyOf(z) == key);
-            if (element == null)
-            {
-                return;
-            }
-
-            var flyout = new MenuFlyout();
-            flyout.CreateFlyoutItem(included ? RemoveIncluded : RemoveExcluded, element, Strings.StickersRemove, Icons.Delete);
-            flyout.ShowAt(Presenter!.Element, new Point((float)x, (float)y));
-        }
-
-        private void RemoveIncluded(ChatFolderElement element)
-        {
-            _included.Remove(element);
-            ShowDone();
-        }
-
-        private void RemoveExcluded(ChatFolderElement element)
-        {
-            _excluded.Remove(element);
-            ShowDone();
-        }
-
-        private void ReadRecipients(BusinessRecipients? recipients)
-        {
-            var target = new List<ChatFolderElement>();
-            var excluded = new List<ChatFolderElement>();
-
-            if (recipients != null)
-            {
-                if (recipients.SelectExistingChats) target.Add(new FolderFlag(ChatListFolderFlags.ExistingChats));
-                if (recipients.SelectNewChats) target.Add(new FolderFlag(ChatListFolderFlags.NewChats));
-                if (recipients.SelectContacts) target.Add(new FolderFlag(ChatListFolderFlags.IncludeContacts));
-                if (recipients.SelectNonContacts) target.Add(new FolderFlag(ChatListFolderFlags.IncludeNonContacts));
-
-                target.AddRange(recipients.ChatIds.Select(x => new FolderChat(x)));
-                excluded.AddRange(recipients.ExcludedChatIds.Select(x => new FolderChat(x)));
-            }
-
-            _isInclude = recipients?.ExcludeSelected is false;
-
-            // When all chats but the selected are chosen, TDLib gives the excluded ones back as the selected.
-            _included.ReplaceWith(_isInclude ? target : new List<ChatFolderElement>());
-            _excluded.ReplaceWith(_isInclude ? excluded : target.Union(excluded).ToList());
-
-            RaisePropertyChanged(nameof(IsInclude));
-        }
-
-        private BusinessRecipients GetRecipients()
-        {
-            var target = _isInclude ? _included : _excluded;
-            var flags = target.OfType<FolderFlag>().Select(x => x.Flag).ToList();
-
-            return new BusinessRecipients
-            {
-                ExcludeSelected = !_isInclude,
-                SelectContacts = flags.Contains(ChatListFolderFlags.IncludeContacts),
-                SelectNonContacts = flags.Contains(ChatListFolderFlags.IncludeNonContacts),
-                SelectExistingChats = flags.Contains(ChatListFolderFlags.ExistingChats),
-                SelectNewChats = flags.Contains(ChatListFolderFlags.NewChats),
-                ChatIds = ChatIdsOf(target),
-                ExcludedChatIds = _isInclude ? ChatIdsOf(_excluded) : new MutableVector<long>()
-            };
-        }
-
-        private static MutableVector<long> ChatIdsOf(IEnumerable<ChatFolderElement> elements)
-        {
-            var chatIds = new MutableVector<long>();
-
-            foreach (var chat in elements.OfType<FolderChat>())
-            {
-                chatIds.Add(chat.ChatId);
-            }
-
-            return chatIds;
+            row.Id = peer.ChatId;
+            row.Flag = FlagOf(element);
+            row.Name = peer.Name;
+            row.Fake = peer.Fake;
+            row.Scam = peer.Scam;
+            row.Verified = peer.Verified;
+            row.Premium = peer.Premium;
+            row.EmojiStatus = peer.EmojiStatus;
+            row.EmojiStatusColor = peer.EmojiStatusColor;
+            row.BotVerification = peer.BotVerification;
         }
 
         #endregion
@@ -669,6 +507,7 @@ namespace Telegram.Views.Business
         // Made on every open, since closing disposes it.
         protected override void OnOpened()
         {
+            base.OnOpened();
             _peers = new LoomPeers(ClientService, Aggregator, _results, this);
         }
 

@@ -1,0 +1,108 @@
+title "BusinessAway"
+meta structuralAnimation = 0.167
+
+type QuickReply { user: int, name: string, brief: string, thumbnail: int, more: string }
+
+type Recipient { key: int, id: int, flag: int, name: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
+
+type Part { text: string, weight: int, italic: bool }
+
+enum AwaySchedule { Always, OutsideHours, Custom }
+
+state isAway = false
+state info: [Part] = []
+state isEnabled = false
+state reply: QuickReply? = nil
+state shakes = 0
+state schedule: AwaySchedule = .Always
+state customStart = ""
+state customEnd = ""
+state offlineOnly = false
+state isInclude = false
+state includedChats: [Recipient] = []
+state excludedChats: [Recipient] = []
+state period = 0.0
+state periodTitles: [string] = ["", "", "", ""]
+state scrolled = 0.0
+state rest = 0.0
+state span = 1.0
+state banner = 0.0
+state title = ["height": 38.0]
+
+component SliderCard {
+    VStack(spacing: 0) { content }.padding(h: 12, top: 6, bottom: 6).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+}
+
+component StepLabel(title) {
+    Text(title).font(.caption).color(.secondary).lineLimit(1)
+}
+
+component StepLabels(titles) {
+    ZStack {
+        HStack(spacing: 0) {
+            StepLabel(title: titles[0])
+            Spacer()
+            StepLabel(title: titles[3])
+        }.fillWidth()
+        HStack(spacing: 0) {
+            Spacer()
+            for title in slice(titles, 1, 3) key title { StepLabel(title: title).textAlign(.center).grow(2) }
+            Spacer()
+        }.padding(h: 9).fillWidth()
+    }.fillWidth().accessibilityRole("none")
+}
+
+ScrollView(offset: $scrolled) {
+    VStack(spacing: 0) {
+        HeroHeader(asset: isAway ? "Assets/Animations/BusinessAway.tgs" : "Assets/Animations/BusinessGreet.tgs", title: l10n(isAway ? "BusinessAway" : "BusinessGreet"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info)
+        VStack(spacing: 16) {
+            Section {
+                SettingsCheckBoxItem(title: l10n(isAway ? "BusinessAwaySend" : "BusinessGreetSend"), selected: isEnabled).onTap { withAnimation(0.167) { isEnabled = !isEnabled } }
+            }
+            if isEnabled {
+                Section {
+                    if reply != nil {
+                        SettingsRow {
+                            QuickReplyPreview(reply: reply, icon: "ChevronRight16", template: true)
+                        }.onTap { emit("create") }
+                    } else {
+                        SettingsButton(title: l10n(isAway ? "BusinessAwayCreate" : "BusinessGreetCreate"), icon: "ChatAdd").onTap { emit("create") }
+                    }
+                }.keyframes(x: shakes > 0 ? [0, -2, 2, -2, 2, 0] : [0, 0, 0, 0, 0, 0], duration: 0.3, restart: shakes)
+                if isAway {
+                    Section(header: "BusinessAwaySchedule") {
+                        SettingsRadioButton(title: l10n("BusinessAwayScheduleAlways"), selected: schedule == .Always).onTap { withAnimation(0.167) { emit("selectSchedule", AwaySchedule.Always) } }
+                        SettingsRadioButton(title: l10n("BusinessAwayScheduleOutsideHours"), selected: schedule == .OutsideHours).onTap { withAnimation(0.167) { emit("selectSchedule", AwaySchedule.OutsideHours) } }
+                        SettingsRadioButton(title: l10n("BusinessAwayScheduleCustom"), selected: schedule == .Custom).onTap { withAnimation(0.167) { emit("selectSchedule", AwaySchedule.Custom) } }
+                    }
+                    if schedule == .Custom {
+                        Section(header: "BusinessAwaySchedule") {
+                            SettingsButton(title: l10n("BusinessAwayScheduleCustomStart"), badge: customStart, chevron: false).onTap { emit("changeStart") }
+                            SettingsButton(title: l10n("BusinessAwayScheduleCustomEnd"), badge: customEnd, chevron: false).onTap { emit("changeEnd") }
+                        }
+                    }
+                    Section(footer: "BusinessAwayOnlyOfflineInfo") {
+                        SettingsCheckBox(title: l10n("BusinessAwayOnlyOffline"), isOn: $offlineOnly)
+                    }
+                }
+                Section(header: "BusinessRecipients") {
+                    SettingsRadioButton(title: l10n("BusinessChatsAllPrivateExcept"), selected: !isInclude).onTap { withAnimation(0.167) { emit("selectRecipients", false) } }
+                    SettingsRadioButton(title: l10n("BusinessChatsOnlySelected"), selected: isInclude).onTap { withAnimation(0.167) { emit("selectRecipients", true) } }
+                }
+                if isInclude {
+                    RecipientList(recipients: includedChats, included: true, footer: isAway ? "" : "BusinessGreetRecipientsInfo")
+                } else {
+                    RecipientList(recipients: excludedChats, included: false, footer: isAway ? "" : "BusinessGreetRecipientsInfo")
+                }
+                if !isAway {
+                    Section(header: "BusinessGreetPeriod", footer: "BusinessGreetPeriodInfo") {
+                        SliderCard {
+                            StepLabels(titles: periodTitles)
+                            Slider(value: $period, min: 0, max: 3, step: 1, ticks: 1).accessibility(l10n("BusinessGreetPeriod"), value: periodTitles[round(period)])
+                        }
+                    }
+                }
+            }
+        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
+    }
+}.contentInsets(top: banner)
