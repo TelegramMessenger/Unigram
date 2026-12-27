@@ -567,6 +567,14 @@ namespace Telegram
             {
                 return new BusinessIntroPage();
             }
+            else if (type == typeof(ChatAffiliatePage))
+            {
+                return new ChatAffiliatePage();
+            }
+            else if (type == typeof(UserAffiliatePage))
+            {
+                return new UserAffiliatePage();
+            }
             else if (type == typeof(SettingsThemesPage))
             {
                 return new SettingsThemesPage();
@@ -670,7 +678,6 @@ namespace Telegram
                 NewGroupPopup => session.Resolve<NewGroupViewModel>(),
                 NewBotPopup => session.Resolve<NewBotViewModel>(),
                 UserEditPage userEdit => session.Resolve<UserEditViewModel, IUserDelegate>(userEdit),
-                UserAffiliatePage => session.Resolve<UserAffiliateViewModel>(),
                 //
                 SupergroupChooseMemberPopup => session.Resolve<SupergroupChooseMemberViewModel>(),
                 SupergroupEditAdministratorPopup supergroupEditAdministrator => session.Resolve<SupergroupEditAdministratorViewModel, IMemberPopupDelegate>(supergroupEditAdministrator),
@@ -680,7 +687,6 @@ namespace Telegram
                 SupergroupReactionsPopup => session.Resolve<SupergroupReactionsViewModel>(),
                 SupergroupProfileColorPage => session.Resolve<SupergroupProfileColorViewModel>(),
                 ChatBoostsPage => session.Resolve<ChatBoostsViewModel>(),
-                ChatAffiliatePage => session.Resolve<ChatAffiliateViewModel>(),
                 //
                 AuthorizationRecoveryPage => session.Resolve<AuthorizationRecoveryViewModel>(),
                 AuthorizationRegistrationPage => session.Resolve<AuthorizationRegistrationViewModel>(),

@@ -1,0 +1,64 @@
+title "ChannelAffiliateProgramTitle"
+meta structuralAnimation = 0.167
+
+type Program { url: string, userId: int, name: string, subtitle: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
+
+type FoundProgram { userId: int, name: string, subtitle: string, fake: bool, scam: bool, verified: bool, premium: bool, emojiStatus: int, emojiStatusColor: int, botVerification: int }
+
+type Part { text: string, weight: int, italic: bool }
+
+state info: [Part] = []
+state programs: [Program] = []
+state foundPrograms: [FoundProgram] = []
+state sortTitle = ""
+state hasMore = false
+state loading = false
+state loadedPages = 0
+state scrolled = 0.0
+state rest = 0.0
+state span = 1.0
+state banner = 0.0
+state title = ["height": 38.0]
+
+on loadMore(id) { emit("loadPrograms") }
+
+ScrollView(offset: $scrolled) {
+    VStack(spacing: 0) {
+        HeroHeader(scene: "Deal", title: l10n("ChannelAffiliateProgramTitle"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info)
+        VStack(spacing: 16) {
+            Section {
+                SettingsButton(title: l10n("ChannelAffiliateProgramFeature1Title"), description: l10n("ChannelAffiliateProgramFeature1"), icon: "ShieldCheckmark", chevron: false)
+                SettingsButton(title: l10n("ChannelAffiliateProgramFeature2Title"), description: l10n("ChannelAffiliateProgramFeature2"), icon: "Eye", chevron: false)
+                SettingsButton(title: l10n("ChannelAffiliateProgramFeature3Title"), description: l10n("ChannelAffiliateProgramFeature3"), icon: "ThumbLike", chevron: false)
+            }
+            if count(programs) > 0 {
+                Section(header: "ChannelAffiliateProgramMyPrograms") {
+                    List(spacing: 4) {
+                        for program in programs key program.url {
+                            SettingsRow {
+                                ProfileCell(title: program.name, subtitle: program.subtitle, user: program.userId, fake: program.fake, scam: program.scam, verified: program.verified, premium: program.premium, emojiStatus: program.emojiStatus, emojiStatusColor: program.emojiStatusColor, botVerification: program.botVerification)
+                            }.onTap { emit("openProgram", program.url) }.onMenu { emit("menu", program.url, rootX, rootY) }
+                        }
+                    }.accessibility(l10n("ChannelAffiliateProgramMyPrograms"))
+                }
+            }
+            if count(foundPrograms) > 0 {
+                VStack(spacing: 0) {
+                    HStack(spacing: 4) {
+                        Text(l10n("ChannelAffiliateProgramPrograms")).font(.subtitle)
+                        Spacer()
+                        Text(l10n("ChannelAffiliateProgramProgramsSort")).color(.secondary).accessibilityRole("none")
+                        Text(sortTitle).color(.link).cursor(.pointingHand).onTap { emit("sort") }.accessibility(l10n("ChannelAffiliateProgramProgramsSort"), role: "button", value: sortTitle).id("sort")
+                    }.fillWidth().padding(bottom: 8)
+                    List(spacing: 4) {
+                        for program in foundPrograms key program.userId {
+                            SettingsRow {
+                                ProfileCell(title: program.name, subtitle: program.subtitle, user: program.userId, fake: program.fake, scam: program.scam, verified: program.verified, premium: program.premium, emojiStatus: program.emojiStatus, emojiStatusColor: program.emojiStatusColor, botVerification: program.botVerification)
+                            }.onTap { emit("openFoundProgram", program.userId) }
+                        }
+                    }.accessibility(l10n("ChannelAffiliateProgramPrograms"))
+                }.padding(top: 16).fillWidth()
+            }
+        }.padding(top: 16, bottom: 32, h: 24).maxWidth(1048)
+    }
+}.contentInsets(top: banner).loadMore(id: "programs", hasMore: hasMore, loading: loading, token: loadedPages)
