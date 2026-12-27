@@ -1,0 +1,92 @@
+title "ColorThemes"
+meta structuralAnimation = 0.167
+
+type ChatLook { incoming: string, outgoing: string, outgoingFill: [string], incomingText: string, outgoingText: string, incomingTime: string, outgoingTime: string, incomingEdge: string, outgoingEdge: string }
+type ChatName { color: string, line: string, stripe: string, secondStripe: string, emoji: int, model: int }
+type ChatMessage { text: string, time: string, space: string }
+type Theme { id: string, name: string, selected: bool, wallpaper: int, accent: string, incoming: string, outgoing: [string], start: [double], end: [double] }
+type Variant { id: string, name: string, tooltip: string, icon: string, iconColor: string, color: string, dot: string, selected: bool }
+
+state look: ChatLook? = nil
+state name: ChatName? = nil
+state incoming: ChatMessage? = nil
+state outgoing: ChatMessage? = nil
+state replyTitle = ""
+state bubbleRadius = 15.0
+state messageSize = 14.0
+state previewArea = ["width": 0, "height": 0]
+state previewBubble = ["width": 0, "height": 0]
+state themes: [Theme] = []
+state selectedTheme = ""
+state variants: [Variant] = []
+state footer = ""
+
+component VariantDot(variant) {
+    ZStack {
+        Circle().fill(variant.dot).frame(width: 16, height: 16).scale(variant.selected ? 0 : 1).animation(duration: 0.167, curve: "easeOut")
+        if variant.icon != "" { Image(variant.icon).foreground(variant.iconColor) }
+        HStack {}.frame(width: 30, height: 30).cornerRadius(15).border("#ffffff", width: 2).scale(variant.selected ? 1 : 1.286).opacity(variant.selected ? 1 : 0).animation(duration: 0.167, curve: "easeOut")
+        if variant.icon == "" {
+            Circle().fill("#ffffff").frame(width: 4, height: 4).offset(x: variant.selected ? -6 : 0).opacity(variant.selected ? 1 : 0).animation(duration: 0.167, curve: "easeOut")
+            Circle().fill("#ffffff").frame(width: 4, height: 4).opacity(variant.selected ? 1 : 0).animation(duration: 0.167, curve: "easeOut")
+            Circle().fill("#ffffff").frame(width: 4, height: 4).offset(x: variant.selected ? 6 : 0).opacity(variant.selected ? 1 : 0).animation(duration: 0.167, curve: "easeOut")
+        }
+    }.frame(width: 36, height: 36).background(variant.color).cornerRadius(18).pressOpacity(1)
+}
+
+component NewVariant {
+    HStack(spacing: 2) {
+        VStack(spacing: 4) {
+            Circle().fill("#e56555").frame(width: 8, height: 8)
+            Circle().fill("#549cdd").frame(width: 8, height: 8)
+        }
+        VStack(spacing: 3) {
+            Circle().fill("#f28c48").frame(width: 8, height: 8)
+            Circle().fill("#f2749a").frame(width: 8, height: 8)
+            Circle().fill("#5fbed5").frame(width: 8, height: 8)
+        }
+        VStack(spacing: 4) {
+            Circle().fill("#8e85ee").frame(width: 8, height: 8)
+            Circle().fill("#76c84d").frame(width: 8, height: 8)
+        }
+    }.frame(width: 36, height: 36).pressOpacity(1).accessibilityLabel(l10n("CreateNewTheme"))
+}
+
+ScrollView {
+    SettingsPage {
+        Section(footerText: footer) {
+            VStack(spacing: 0) {
+                ChatPreview(look: look, name: name, incoming: incoming, outgoing: outgoing, title: replyTitle, reply: l10n("FontSizePreviewReply"), radius: bubbleRadius, textSize: messageSize, area: $previewArea, bubble: $previewBubble)
+                    .cornerRadius(topLeading: 4, topTrailing: 4).clip()
+                ScrollView(.horizontal) {
+                    List(.horizontal, spacing: 4) {
+                        for theme in themes key theme.id {
+                            ThemePreview(theme: theme)
+                                .onTap { emit("setTheme", theme.id) }
+                                .onMenu { emit("menu", theme.id, rootX, rootY) }
+                        }
+                    }.padding(top: 12, bottom: 8, h: 12).accessibility(l10n("ColorThemes"))
+                }.scrollIndicators(false).fillWidth()
+                for strip in !isEmpty(variants) ? [selectedTheme] : [] key strip {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 12) {
+                            List(.horizontal, spacing: 12) {
+                                for variant in variants key variant.id {
+                                    VariantDot(variant: variant)
+                                        .onTap { emit("setVariant", variant.id) }
+                                        .onMenu { emit("variantMenu", variant.id, rootX, rootY) }
+                                        .tooltip(variant.tooltip)
+                                        .accessibility(variant.name, role: "radioButton", value: variant.selected)
+                                }
+                            }.accessibility(l10n("ColorThemes"))
+                            NewVariant().onTap { emit("createVariant") }
+                        }.padding(bottom: 12, h: 12)
+                    }.fillWidth().transition("none")
+                }
+            }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+        }
+        Section {
+            SettingsButton(title: l10n("CreateNewTheme"), icon: "PaintBrush", chevron: false).onTap { emit("newTheme") }
+        }
+    }
+}

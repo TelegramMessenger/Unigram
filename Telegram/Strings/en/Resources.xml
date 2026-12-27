@@ -14096,7 +14096,11 @@
         this block.-->
     <string name="CommunityDeleteAlert">Are you sure you want to delete the community **{0}**? This action cannot be undone.</string>
 
-
+    <!--NOT FINAL: what a screen reader calls the columns of the popup to choose a time. Replace with
+        the final strings once they ship, and remove this block.-->
+    <string name="AccDescrTimeHour">Hour</string>
+    <string name="AccDescrTimeMinute">Minute</string>
+    <string name="AccDescrTimePeriod">AM/PM</string>
 
     <!--NOT FINAL: what a screen reader says about a row that can be moved in a list. Replace with
         the final strings once they ship, and remove this block.-->

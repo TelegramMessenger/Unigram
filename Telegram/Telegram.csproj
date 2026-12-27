@@ -208,9 +208,6 @@
     <Compile Include="Common\ActiveTime.cs" />
     <Compile Include="Common\AutomaticDragHelper.cs" />
     <Compile Include="Common\BezierPoint.cs" />
-    <Compile Include="Controls\Cells\BaseThemeCell.xaml.cs">
-      <DependentUpon>BaseThemeCell.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Controls\Cells\WalletCollectibleCell.xaml.cs">
       <DependentUpon>WalletCollectibleCell.xaml</DependentUpon>
     </Compile>
@@ -1662,6 +1659,9 @@
     <Compile Include="Views\Popups\ChooseDateTimePopup.xaml.cs">
       <DependentUpon>ChooseDateTimePopup.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\Popups\ChooseTimePopup.xaml.cs">
+      <DependentUpon>ChooseTimePopup.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\Popups\TextRecognitionDownloadPopup.xaml.cs">
       <DependentUpon>TextRecognitionDownloadPopup.xaml</DependentUpon>
     </Compile>
@@ -2429,17 +2429,11 @@
     <Compile Include="Views\Settings\SettingsNetworkPage.xaml.cs">
       <DependentUpon>SettingsNetworkPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsNightModePage.xaml.cs">
-      <DependentUpon>SettingsNightModePage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsStorageOptimizationPage.xaml.cs">
       <DependentUpon>SettingsStorageOptimizationPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Settings\SettingsThemePage.xaml.cs">
       <DependentUpon>SettingsThemePage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Settings\SettingsThemesPage.xaml.cs">
-      <DependentUpon>SettingsThemesPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Supergroups\Popups\SupergroupEditAdministratorPopup.xaml.cs">
       <DependentUpon>SupergroupEditAdministratorPopup.xaml</DependentUpon>
@@ -3124,10 +3118,6 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Controls\Cells\CallCell.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Controls\Cells\BaseThemeCell.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -4219,6 +4209,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Views\Popups\ChooseTimePopup.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Views\Popups\TextRecognitionDownloadPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5043,19 +5037,11 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Settings\SettingsNightModePage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Settings\SettingsStorageOptimizationPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\Settings\SettingsThemePage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\Settings\SettingsThemesPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
@@ -5236,15 +5222,21 @@
     <LoomPage Include="Views\Supergroups\SupergroupPermissionsPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupEditTypePage.loom" />
     <LoomPage Include="Views\Settings\SettingsShortcutsPage.loom" />
+    <LoomPage Include="Views\Settings\SettingsNightModePage.loom" />
+    <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Views\Business\BusinessAutoReplyPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomProfileColors.cs" />
     <Compile Include="Loom\LoomThumbnailHost.cs" />
+    <Compile Include="ViewModels\Settings\ThemeData.cs" />
+    <Compile Include="Loom\LoomThemePreview.cs" />
     <Compile Include="Loom\LoomChatPreview.cs" />
     <Compile Include="Loom\LoomSceneHost.cs" />
     <Compile Include="Views\Business\LoomBusinessRecipientsView.cs" />
     <Compile Include="Loom\LoomQuickReply.cs" />
+    <Compile Include="Loom\LoomThemeActions.cs" />
+    <Compile Include="Loom\LoomThemeCard.cs" />
     <Compile Include="Loom\LoomColors.cs" />
     <Compile Include="Views\Business\LoomBusinessPage.cs" />
     <Compile Include="ViewModels\Business\BusinessDay.cs" />

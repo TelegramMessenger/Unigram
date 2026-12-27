@@ -1,0 +1,48 @@
+title "AutoNightTheme"
+meta structuralAnimation = 0.167
+
+enum NightMode { Disabled, Scheduled, Automatic, System }
+
+type Card { id: string, name: string, selected: bool, background: string, incoming: string, outgoing: string, selection: string, line: string, lineOver: string }
+
+state mode: NightMode = .Disabled
+state isLocationBased = false
+state fromTime = ""
+state toTime = ""
+state town = ""
+state sunTimes = ""
+state themes: [Card] = []
+
+ScrollView {
+    SettingsPage {
+        Section {
+            SettingsRadioButton(title: l10n("AutoNightDisabled"), selected: mode == .Disabled).onTap { withAnimation(0.167) { mode = .Disabled } }
+            SettingsRadioButton(title: l10n("AutoNightScheduled"), selected: mode == .Scheduled).onTap { withAnimation(0.167) { mode = .Scheduled } }
+            SettingsRadioButton(title: l10n("AutoNightSystemDefault"), selected: mode == .System).onTap { withAnimation(0.167) { mode = .System } }
+        }
+        if mode == .Scheduled {
+            Section(header: "AutoNightSchedule", footerText: sunTimes) {
+                SettingsCheckBoxItem(title: trim(l10n("AutoNightLocation")), selected: isLocationBased).onTap { withAnimation(0.167) { isLocationBased = !isLocationBased } }
+                if isLocationBased {
+                    SettingsButton(title: l10n("AutoNightUpdateLocation"), badge: town, chevron: false).onTap { emit("updateLocation") }
+                } else {
+                    SettingsButton(title: l10n("AutoNightFrom"), badge: fromTime, chevron: false).onTap { emit("pickFrom") }
+                    SettingsButton(title: l10n("AutoNightTo"), badge: toTime, chevron: false).onTap { emit("pickTo") }
+                }
+            }
+        }
+        Section(header: "AutoNightPreferred") {
+            VStack(spacing: 0) {
+                ScrollView(.horizontal) {
+                    List(.horizontal, spacing: 12) {
+                        for theme in themes key theme.id {
+                            ThemeCard(theme: theme)
+                                .onTap { emit("setTheme", theme.id) }
+                                .onMenu { emit("menu", theme.id, rootX, rootY) }
+                        }
+                    }.padding(12).accessibility(l10n("Theme"))
+                }.fillWidth()
+            }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, width: 1, background: .inner)
+        }
+    }
+}
