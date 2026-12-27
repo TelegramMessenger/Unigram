@@ -543,6 +543,10 @@ namespace Telegram
             {
                 return new SettingsNightModePage();
             }
+            else if (type == typeof(FoldersPage))
+            {
+                return new FoldersPage();
+            }
             else if (type == typeof(SettingsThemesPage))
             {
                 return new SettingsThemesPage();
@@ -662,7 +666,6 @@ namespace Telegram
                 AuthorizationEmailCodePage => session.Resolve<AuthorizationEmailCodeViewModel>(),
                 AuthorizationPage signIn => session.Resolve<AuthorizationViewModel, ISignInDelegate>(signIn),
                 //
-                FoldersPage => session.Resolve<FoldersViewModel>(),
                 FolderPage => session.Resolve<FolderViewModel>(),
                 ShareFolderPopup => session.Resolve<ShareFolderViewModel>(),
                 AddFolderPopup => session.Resolve<AddFolderViewModel>(),

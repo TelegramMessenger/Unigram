@@ -2239,9 +2239,6 @@
     <Compile Include="Views\Folders\FolderPage.xaml.cs">
       <DependentUpon>FolderPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Folders\FoldersPage.xaml.cs">
-      <DependentUpon>FoldersPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Host\RootWindow.xaml.cs">
       <DependentUpon>RootWindow.xaml</DependentUpon>
     </Compile>
@@ -4774,10 +4771,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Folders\FoldersPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Host\RootWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5216,6 +5209,7 @@
     <LoomPage Include="Views\Supergroups\SupergroupEditTypePage.loom" />
     <LoomPage Include="Views\Settings\SettingsShortcutsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsNightModePage.loom" />
+    <LoomPage Include="Views\Folders\FoldersPage.loom" />
     <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
     <LoomPage Include="Views\Settings\SettingsAppearancePage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />

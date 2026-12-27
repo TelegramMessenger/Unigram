@@ -577,7 +577,7 @@ namespace Telegram.ViewModels
 
         public void DeleteFolder(ChatFolderViewModel folder)
         {
-            FoldersViewModel.Delete(ClientService, NavigationService, folder.Info);
+            FoldersView.Delete(ClientService, NavigationService, folder.Info);
         }
 
         public void ArchiveSettings()
