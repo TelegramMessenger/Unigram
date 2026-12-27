@@ -5,60 +5,160 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
+using Loom;
+using System;
 using System.Threading.Tasks;
 using Telegram.Controls;
-using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.Views.Popups;
-using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Navigation;
+using Windows.UI.Xaml;
 
-namespace Telegram.ViewModels.Business
+namespace Telegram.Views.Business
 {
-    public partial class BusinessLocationViewModel : BusinessFeatureViewModelBase
+    public sealed partial class BusinessLocationPage : LoomBusinessPage
     {
-        public BusinessLocationViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
-            : base(clientService, settingsService, aggregator)
+        public BusinessLocationPage()
+            : base(Strings.BusinessLocation)
+        {
+            Loaded += OnLoaded;
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<BusinessLocationView>();
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            (DataContext as BusinessLocationView)?.Edit();
+        }
+    }
+
+    [LoomPage("BusinessLocationPage.loom")]
+    public sealed partial class BusinessLocationView : LoomBusinessView
+    {
+        private const int MapSize = 200;
+
+        // The largest side the server draws.
+        private const int MapSizeMax = 1024;
+
+        private BusinessLocation? _cached;
+        private bool _isRead;
+        private Location? _location;
+        private File? _map;
+        private string _address = string.Empty;
+        private int _shakes;
+
+        public BusinessLocationView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+            : base(clientService, settingsService, aggregator, Strings.BusinessLocationInfo, Strings.BusinessLocationUnsavedChanges)
         {
         }
 
-        protected override Task OnNavigatedToAsync(UserFullInfo cached, NavigationMode mode, NavigationState state)
-        {
-            _cached = cached?.BusinessInfo?.Location;
-            Address = cached?.BusinessInfo?.Location?.Address;
-            Location = cached?.BusinessInfo?.Location?.Location;
-
-            return Task.CompletedTask;
-        }
-
-        private string _address;
-        public string Address
+        private string Address
         {
             get => _address;
-            set => Invalidate(ref _address, value);
-        }
-
-        private Location _location;
-        public Location Location
-        {
-            get => _location;
             set
             {
-                if (Invalidate(ref _location, value))
+                if (_address != value)
                 {
-                    RaisePropertyChanged(nameof(IsLocationValid));
+                    _address = value;
+                    ShowDone();
                 }
             }
         }
 
-        public bool IsLocationValid => Location != null && Location.Latitude != 0 && Location.Longitude != 0;
+        private bool IsLocationValid => _location != null;
 
-        public void ToggleMap()
+        // The picture's file, so the page asks for it again when it is another one.
+        private int Map => _map?.Id ?? 0;
+
+        private int Shakes => _shakes;
+
+        // An answer can come after the page was left. A closed page reads every value again if it is opened.
+        private void Show(string property)
+        {
+            if (IsOpen)
+            {
+                RaisePropertyChanged(property);
+            }
+        }
+
+        protected override Task LoadAsync(UserFullInfo? fullInfo)
+        {
+            _isRead = fullInfo != null;
+            _cached = fullInfo?.BusinessInfo?.Location;
+            _address = _cached?.Address ?? string.Empty;
+            Show(nameof(Address));
+
+            SetLocation(_cached?.Location);
+            return Task.CompletedTask;
+        }
+
+        private void SetLocation(Location? location)
+        {
+            _location = location;
+
+            if (location == null)
+            {
+                _map = null;
+                Show(nameof(Map));
+            }
+            else
+            {
+                LoadMap(location);
+            }
+
+            Show(nameof(IsLocationValid));
+            ShowDone();
+        }
+
+        // The map shown before stays until the new one is downloaded.
+        private async void LoadMap(Location location)
+        {
+            var scale = XamlRoot?.RasterizationScale ?? 1;
+            var size = Math.Min((int)(MapSize * scale), MapSizeMax);
+
+            var response = await ClientService.SendAsync(new GetMapThumbnailFile(location, 16, size, size, 1, 0));
+            if (response is not File file)
+            {
+                // No map, rather than the one of the point shown before.
+                if (_location == location)
+                {
+                    _map = null;
+                    Show(nameof(Map));
+                }
+
+                return;
+            }
+
+            if (!file.Local.IsDownloadingCompleted)
+            {
+                response = await ClientService.SendAsync(new DownloadFile(file.Id, 16, 0, 0, true));
+                if (response is File downloaded)
+                {
+                    file = downloaded;
+                }
+            }
+
+            if (_location == location)
+            {
+                _map = file;
+                Show(nameof(Map));
+            }
+        }
+
+        protected override ProfilePictureSource? GetGivenPicture(long key)
+        {
+            return _map != null && _map.Id == key
+                ? new ProfilePictureSourcePhoto(ClientService, _map.Id, _map, null)
+                : null;
+        }
+
+        private void ToggleMap()
         {
             if (IsLocationValid)
             {
-                Location = new Location();
+                SetLocation(null);
             }
             else
             {
@@ -66,7 +166,7 @@ namespace Telegram.ViewModels.Business
             }
         }
 
-        public async void ChangeMap()
+        private async void ChangeMap()
         {
             var popup = new SendLocationPopup(Session, business: true);
 
@@ -75,70 +175,55 @@ namespace Telegram.ViewModels.Business
             {
                 if (popup.Media is InputMessageLocation location)
                 {
-                    Location = location.Location;
+                    SetLocation(location.Location);
                 }
                 else if (popup.Media is InputMessageVenue venue)
                 {
-                    Location = venue.Venue.Location;
+                    SetLocation(venue.Venue.Location);
                 }
             }
         }
 
-        public async void Clear()
+        private async void Clear()
         {
             var confirm = await ShowPopupAsync(Strings.BusinessLocationClearMessage, Strings.BusinessLocationClearTitle, Strings.Remove, Strings.Cancel, destructive: true);
             if (confirm == ModalPopupResult.Primary)
             {
-                Address = string.Empty;
-                Location = new Location();
+                _address = string.Empty;
+                Show(nameof(Address));
+                SetLocation(null);
             }
         }
 
-        public override bool HasChanged => !_cached.AreTheSame(GetSettings());
+        // Without the saved settings, a save would replace what the page never showed.
+        protected override bool IsModified => _isRead && !_cached.AreTheSame(GetSettings());
 
-        protected override async void ContinueImpl(NavigatingEventArgs args)
+        // The server takes no location without an address.
+        protected override bool Validate()
         {
-            var settings = GetSettings();
-            if (settings != null)
+            if (GetSettings() != null && string.IsNullOrWhiteSpace(_address))
             {
-                if (string.IsNullOrEmpty(Address))
-                {
-                    RaisePropertyChanged("ADDRESS_INVALID");
-                    return;
-                }
+                _shakes++;
+                Show(nameof(Shakes));
+                return false;
             }
 
-            if (settings.AreTheSame(_cached))
-            {
-                _completed = true;
-                NavigationService.GoBack(args);
-                return;
-            }
-
-            var response = await ClientService.SendAsync(new SetBusinessLocation(settings));
-            if (response is Ok)
-            {
-                _completed = true;
-                NavigationService.GoBack(args);
-            }
-            else if (response is Error error)
-            {
-                ShowToast(error);
-            }
+            return true;
         }
 
-        private BusinessLocation _cached;
-        private BusinessLocation GetSettings()
+        protected override Function Save() => new SetBusinessLocation(GetSettings());
+
+        private BusinessLocation? GetSettings()
         {
-            if (string.IsNullOrEmpty(Address))
+            if (_address.Length == 0 && _location == null)
             {
                 return null;
             }
 
             return new BusinessLocation
             {
-                Location = Location,
-                Address = Address
+                Location = _location,
+                Address = _address
             };
         }
     }

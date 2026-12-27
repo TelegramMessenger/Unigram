@@ -1449,9 +1449,6 @@
     <Compile Include="Views\Business\BusinessIntroPage.xaml.cs">
       <DependentUpon>BusinessIntroPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Business\BusinessLocationPage.xaml.cs">
-      <DependentUpon>BusinessLocationPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Business\BusinessPage.xaml.cs">
       <DependentUpon>BusinessPage.xaml</DependentUpon>
     </Compile>
@@ -3917,10 +3914,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Business\BusinessLocationPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Business\BusinessPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -5182,6 +5175,7 @@
     <LoomPage Include="Views\Folders\FoldersPage.loom" />
     <LoomPage Include="Views\Business\BusinessAutoReplyPage.loom" />
     <LoomPage Include="Views\Business\BusinessRepliesPage.loom" />
+    <LoomPage Include="Views\Business\BusinessLocationPage.loom" />
     <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
     <LoomPage Include="Views\Settings\SettingsAppearancePage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
