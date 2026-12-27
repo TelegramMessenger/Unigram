@@ -1,0 +1,63 @@
+title "ShortcutsTitle"
+meta structuralAnimation = 0.167
+
+import ui
+
+type Shortcut { key: int, header: string, title: string, name: string, conflict: string, recording: bool, key1: string, key2: string, key3: string, key4: string }
+
+state query = ""
+state shortcuts: [Shortcut] = []
+state isEmpty = false
+
+on search { ui.focus("search") }
+
+on focusShortcut(key) { ui.focus("shortcut-\(key)") }
+
+component Keycap(text) {
+    if text != "" {
+        HStack { Text(text).lineLimit(1) }.padding(top: 1, bottom: 4, h: 5).frame(minWidth: 28, height: 28).background(.card).border(.cardLine, top: 1, bottom: 4, leading: 1, trailing: 1).cornerRadius(4)
+    }
+}
+
+ScrollView {
+    SettingsPage {
+        VStack(spacing: 0) {
+            SearchField(l10n("ShortcutsSearchHint"), text: $query).maxWidth(280).alignSelf(.leading).margin(top: 16).id("search")
+            List(spacing: 4) {
+                for row in shortcuts key row.key {
+                    if row.header != "" {
+                        Text(row.header).font(.subtitle).fillWidth().padding(top: 28, bottom: 4).section(true)
+                    } else {
+                        SettingsRow {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(row.title).lineLimit(1)
+                                if row.conflict != "" { Text(row.conflict).font(.caption).color(.critical) }
+                            }.padding(leading: 16, top: 9, trailing: 12, bottom: 9).fillWidth()
+                            if row.recording {
+                                HStack(spacing: 8) {
+                                    Image("Keyboard").foreground(.accent).frame(width: 16, height: 16)
+                                    Text(l10n("ShortcutsEditHint")).color(.accent).lineLimit(1)
+                                }.padding(trailing: 16)
+                            } else if row.key1 == "" {
+                                Text(l10n("ShortcutsUnbound")).color(.secondary).lineLimit(1).padding(trailing: 16)
+                            } else {
+                                HStack(spacing: 4) {
+                                    Keycap(text: row.key1)
+                                    Keycap(text: row.key2)
+                                    Keycap(text: row.key3)
+                                    Keycap(text: row.key4)
+                                }.padding(trailing: 16)
+                            }
+                        }.onTap { emit("record", row.key) }.onMenu { emit("menu", row.key, rootX, rootY) }.accessibilityLabel(row.name).id("shortcut-\(row.key)")
+                    }
+                }
+            }.margin(top: isEmpty ? 0 : -12).accessibilityLabel(l10n("ShortcutsTitle"))
+            if isEmpty { Text(l10n("ShortcutsSearchEmpty")).color(.secondary).textAlign(.center).fillWidth().padding(v: 24) }
+        }.fillWidth()
+        Section {
+            SettingsButton(title: l10n("ShortcutsImport"), icon: "ArrowImport", chevron: false).onTap { emit("import") }
+            SettingsButton(title: l10n("ShortcutsExport"), icon: "ArrowExport", chevron: false).onTap { emit("export") }
+            SettingsButton(title: l10n("ShortcutsRestoreAll"), icon: "ArrowReset", tint: .danger, chevron: false).onTap { emit("resetAll") }
+        }
+    }
+}

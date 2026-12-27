@@ -5,210 +5,542 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
+using Loom;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Telegram.Collections;
 using Telegram.Common;
 using Telegram.Controls;
+using Telegram.Controls.Media;
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
-using Windows.Storage;
+using Windows.Foundation;
 using Windows.Storage.Pickers;
+using Windows.System;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Automation.Peers;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
-    public partial class SettingsShortcutsViewModel : ViewModelBase
+    public sealed partial class SettingsShortcutsPage : LoomHostedPage, ISearchablePage
+    {
+        public SettingsShortcutsPage()
+        {
+            Transition = PageTransition.Entrance;
+            Title = Strings.ShortcutsTitle;
+        }
+
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsShortcutsView>();
+
+        public void Search() => (DataContext as SettingsShortcutsView)?.Search();
+    }
+
+    [LoomPage("SettingsShortcutsPage.loom")]
+    public sealed partial class SettingsShortcutsView : LoomPageBase
     {
         private readonly IShortcutsService _shortcutsService;
 
-        /// <summary>
-        /// Every row, unfiltered, and the same instances throughout.
-        /// </summary>
-        /// <remarks>
-        /// An edit updates the row in place rather than rebuilding the list, so the ListView keeps
-        /// its containers and the scroll position and focus survive. Only a query changes what is
-        /// in <see cref="Items"/>, because only a query changes which rows exist.
-        /// </remarks>
-        private IList<ShortcutList> _source;
+        // The header of a group, or a command.
+        private sealed class ShortcutItem
+        {
+            public ShortcutItem(long key, string header, ShortcutInfo? info)
+            {
+                Key = key;
+                Header = header;
+                Info = info;
+            }
+
+            public long Key { get; }
+
+            public string Header { get; }
+
+            public ShortcutInfo? Info { get; }
+        }
+
+        // Every row, unfiltered, and the same instances throughout: an edit changes the row in place.
+        private readonly List<ShortcutItem> _source = new();
+        private readonly DiffObservableCollection<ShortcutItem> _items = new();
 
         private string _query = string.Empty;
-        private string _compact = string.Empty;
+        private bool _isEmpty;
 
-        public SettingsShortcutsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, IShortcutsService shortcutsService)
+        public SettingsShortcutsView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, IShortcutsService shortcutsService)
             : base(clientService, settingsService, aggregator)
         {
             _shortcutsService = shortcutsService;
-
-            Items = new RangeObservableCollection<ShortcutList>();
         }
 
         // shortcuts.json is applied asynchronously, so a snapshot taken in the constructor can be
         // the defaults on an install that has customised them.
-        protected override async Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override async Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
         {
             await _shortcutsService.InitializeAsync();
 
-            _source = _shortcutsService.GetShortcuts();
-            Items.ReplaceWith(_source);
-        }
-
-        public RangeObservableCollection<ShortcutList> Items { get; private set; }
-
-        private bool _isEmpty;
-        public bool IsEmpty
-        {
-            get => _isEmpty;
-            private set => Set(ref _isEmpty, value);
-        }
-
-        /// <summary>
-        /// Narrows the list to <paramref name="query"/>, and returns how many rows are left.
-        /// </summary>
-        /// <remarks>
-        /// The count goes back to the page rather than onto a property: a filter that changes the
-        /// list without saying so is worse than no filter for someone who cannot see it shrink,
-        /// and the page is what can announce.
-        /// </remarks>
-        public int Search(string query)
-        {
-            _query = query?.Trim() ?? string.Empty;
-            _compact = ShortcutInfo.Compact(_query);
-
-            if (_source == null)
+            if (_source.Count > 0)
             {
-                return 0;
+                Refresh();
+                return;
             }
 
-            if (_query.Length == 0)
+            var groups = _shortcutsService.GetShortcuts();
+
+            for (int i = 0; i < groups.Count; i++)
             {
-                // The same group instances go back in, so clearing the box restores the list the
-                // ListView was already showing rather than a copy of it.
-                Items.ReplaceWith(_source);
-                IsEmpty = false;
+                _source.Add(new ShortcutItem(-1 - i, groups[i].Key, null));
 
-                var total = 0;
-
-                foreach (var group in _source)
+                foreach (var info in groups[i])
                 {
-                    total += group.Count;
+                    _source.Add(new ShortcutItem((long)info.Command, string.Empty, info));
                 }
-
-                return total;
             }
 
-            var result = new List<ShortcutList>();
+            Filter();
+        }
+
+        protected override void OnNavigatedFrom(NavigationState suspensionState, bool suspending)
+        {
+            StopRecording();
+
+            // A window that closes on UWP ends its thread, and with it the turn that would do this.
+            if (suspending)
+            {
+                ReleaseKeyboard();
+            }
+        }
+
+        protected override void OnClosing()
+        {
+            StopRecording();
+            ReleaseKeyboard();
+        }
+
+        #region States
+
+        private DiffObservableCollection<ShortcutItem> Shortcuts => _items;
+
+        private bool IsEmpty => _isEmpty;
+
+        private string Query
+        {
+            get => _query;
+            set => SetQuery(value);
+        }
+
+        private void SetQuery(string value)
+        {
+            if (Set(ref _query, value ?? string.Empty, nameof(Query)))
+            {
+                var count = Filter();
+
+                // The list says nothing to a screen reader when it shrinks, so the row count is the
+                // only feedback it has that the query did anything.
+                Announce(Locale.Declension(Strings.R.ShortcutsResults, count), "ShortcutsFiltered");
+            }
+        }
+
+        private int Filter()
+        {
+            var query = _query.Trim();
+            var compact = ShortcutInfo.Compact(query);
+
+            var result = new List<ShortcutItem>();
             var count = 0;
 
-            foreach (var group in _source)
+            ShortcutItem? header = null;
+
+            foreach (var item in _source)
             {
-                // Built only once the group has a match, so a query that excludes a whole category
-                // leaves no empty header behind.
-                ShortcutList filtered = null;
-
-                foreach (var info in group)
+                if (item.Info == null)
                 {
-                    if (info.Matches(_query, _compact))
-                    {
-                        filtered ??= new ShortcutList(group.Key);
-                        filtered.Add(info);
-                        count++;
-                    }
+                    header = item;
                 }
-
-                if (filtered != null)
+                else if (query.Length == 0 || item.Info.Matches(query, compact))
                 {
-                    result.Add(filtered);
+                    // Only once the group has a match, so that none is left with its header alone.
+                    if (header != null)
+                    {
+                        result.Add(header);
+                        header = null;
+                    }
+
+                    result.Add(item);
+                    count++;
                 }
             }
 
-            Items.ReplaceWith(result);
-            IsEmpty = count == 0;
+            _items.ReplaceDiff(result);
+            Set(ref _isEmpty, query.Length > 0 && count == 0, nameof(IsEmpty));
 
             return count;
         }
 
-        /// <summary>
-        /// The row listening for a chord, or null.
-        /// </summary>
-        /// <remarks>
-        /// Only ever one: recording takes the keyboard away from the whole app, so two rows
-        /// listening at once would be two claims on the same keys.
-        /// </remarks>
-        public ShortcutInfo Recording { get; private set; }
-
-        public void StartRecording(ShortcutInfo info)
+        private void Write(ShortcutItem item, ref ShortcutRow row)
         {
-            StopRecording();
+            row.Key = item.Key;
+            row.Header = item.Header;
 
-            Recording = info;
+            if (item.Info is not ShortcutInfo info)
+            {
+                return;
+            }
+
+            row.Title = ShortcutsService.GetLabel(info.Command);
+            row.Name = NameOf(info);
+            row.Conflict = ConflictOf(info.Conflict);
+            row.Recording = info.IsRecording;
+
+            // Three modifiers and a key at most.
+            var keys = info.Shortcut?.Components ?? Array.Empty<string>();
+            row.Key1 = keys.Length > 0 ? keys[0] : string.Empty;
+            row.Key2 = keys.Length > 1 ? keys[1] : string.Empty;
+            row.Key3 = keys.Length > 2 ? keys[2] : string.Empty;
+            row.Key4 = keys.Length > 3 ? keys[3] : string.Empty;
+        }
+
+        // The keycaps say nothing to a screen reader, so the row says the chord.
+        private static string NameOf(ShortcutInfo info)
+        {
+            return ShortcutsService.GetLabel(info.Command) + ", " + (info.Shortcut?.ToString() ?? Strings.ShortcutsUnbound);
+        }
+
+        private static string ConflictOf(ShortcutConflict conflict)
+        {
+            if (conflict.Kind == ShortcutConflictKind.None)
+            {
+                return string.Empty;
+            }
+
+            if (conflict.Kind == ShortcutConflictKind.Reserved)
+            {
+                return conflict.Owner switch
+                {
+                    ShortcutOwner.MessageEditor => Strings.ShortcutsReservedMessageEditor,
+                    ShortcutOwner.TextEditing => Strings.ShortcutsReservedTextEditing,
+                    _ => Strings.ShortcutsReservedNavigation
+                };
+            }
+
+            return string.Format(Strings.ShortcutsConflict, ShortcutsService.GetLabel(conflict.Command));
+        }
+
+        private ShortcutInfo? Find(long key)
+        {
+            foreach (var item in _source)
+            {
+                if (item.Key == key)
+                {
+                    return item.Info;
+                }
+            }
+
+            return null;
+        }
+
+        private void RefreshRow(ShortcutInfo info)
+        {
+            for (int i = 0; i < _items.Count; i++)
+            {
+                if (_items[i].Info == info)
+                {
+                    if (ShortcutsRowHeld(i))
+                    {
+                        ShortcutsRowChanged(i);
+                    }
+
+                    return;
+                }
+            }
+        }
+
+        private void RefreshShortcut(ShortcutInfo info)
+        {
+            info.Shortcut = _shortcutsService.GetShortcut(info.Command);
+            RefreshRow(info);
+        }
+
+        private void Refresh()
+        {
+            foreach (var item in _source)
+            {
+                if (item.Info is ShortcutInfo info)
+                {
+                    RefreshShortcut(info);
+                }
+            }
+        }
+
+        #endregion
+
+        #region Recording
+
+        // The row listening for a chord. Only ever one: recording takes the keyboard from the whole app.
+        private ShortcutInfo? _recording;
+
+        private IShortcutRecording? _lease;
+        private DispatcherTimer? _renew;
+
+        // What the handlers below are attached to while the lease is held.
+        private UIElement? _keyboard;
+        private WindowContext? _window;
+
+        private void Record(long key)
+        {
+            var info = Find(key);
+            if (info == null || Presenter is not LoomPresenter presenter)
+            {
+                return;
+            }
 
             // Not an early return when it is the same row: clicking one that is already recording
             // means "let me try again", and the refusal it is showing is what has to go.
-            info.Conflict = ShortcutConflict.None;
+            StopRecording();
+
+            _recording = info;
             info.IsRecording = true;
+            RefreshRow(info);
+
+            HoldKeyboard(presenter.Element);
+
+            // A click gives the page the keyboard but leaves the row without it, and a screen reader's
+            // press gives neither.
+            FocusShortcut(key);
+
+            Announce(Strings.ShortcutsEditHint, "ShortcutRecording");
         }
 
-        public void StopRecording()
+        private void StopRecording()
         {
-            if (Recording is ShortcutInfo info)
+            if (_recording is not ShortcutInfo info)
             {
-                Recording = null;
+                return;
+            }
 
-                info.IsRecording = false;
-                info.Conflict = ShortcutConflict.None;
+            _recording = null;
+
+            info.IsRecording = false;
+            info.Conflict = ShortcutConflict.None;
+            RefreshRow(info);
+
+            // Not now: the app's own shortcuts may still have to see the key that ended the recording,
+            // and Escape would then go back. Nor can the last handler of an event go while it is raised.
+            DispatcherQueue.GetForCurrentThread().TryEnqueue(OnRecordingStopped);
+        }
+
+        private void OnRecordingStopped()
+        {
+            if (_recording == null)
+            {
+                ReleaseKeyboard();
             }
         }
 
-        /// <summary>
-        /// Applies a captured chord, or leaves the row recording and carrying the refusal.
-        /// </summary>
-        /// <returns>
-        /// Whether the recording ended. False keeps the row listening, so a refused chord costs
-        /// nothing but another try.
-        /// </returns>
-        public async Task<bool> CommitAsync(Shortcut shortcut)
+        private void HoldKeyboard(UIElement keyboard)
         {
-            if (Recording is not ShortcutInfo info)
+            if (_keyboard != null)
             {
-                return false;
+                _lease?.Renew();
+                return;
             }
 
+            _lease = _shortcutsService.Record();
+
+            _renew = new DispatcherTimer
+            {
+                // Comfortably inside the lease, so a UI thread busy for a moment costs a renewal
+                // rather than the recording.
+                Interval = TimeSpan.FromMilliseconds(ShortcutsService.RecordingLease / 3)
+            };
+
+            _renew.Tick += OnRenew;
+            _renew.Start();
+
+            _keyboard = keyboard;
+            _keyboard.PreviewKeyDown += OnPreviewKeyDown;
+            _keyboard.LosingFocus += OnLosingFocus;
+
+            _window = Window;
+
+            if (_window != null)
+            {
+                _window.Activated += OnWindowActivated;
+            }
+        }
+
+        private void ReleaseKeyboard()
+        {
+            if (_keyboard != null)
+            {
+                _keyboard.PreviewKeyDown -= OnPreviewKeyDown;
+                _keyboard.LosingFocus -= OnLosingFocus;
+                _keyboard = null;
+            }
+
+            if (_window != null)
+            {
+                _window.Activated -= OnWindowActivated;
+                _window = null;
+            }
+
+            if (_renew != null)
+            {
+                _renew.Stop();
+                _renew.Tick -= OnRenew;
+                _renew = null;
+            }
+
+            _lease?.Dispose();
+            _lease = null;
+        }
+
+        private void OnRenew(object? sender, object e)
+        {
+            _lease?.Renew();
+        }
+
+        // Before the page's own handling of keys, which skips a handled one: Space and Enter don't press
+        // the row, and the arrows don't leave it.
+        private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (_recording is not ShortcutInfo info)
+            {
+                return;
+            }
+
+            if (e.Key == VirtualKey.Escape)
+            {
+                e.Handled = true;
+                StopRecording();
+                return;
+            }
+
+            // Tab is the other way out, and it has somewhere to go, so it keeps its own meaning.
+            if (e.Key == VirtualKey.Tab)
+            {
+                StopRecording();
+                return;
+            }
+
+            // Everything else belongs to the recording, and a modifier on its own is only the first
+            // half of a chord.
+            e.Handled = true;
+
+            _lease?.Renew();
+
+            if (_shortcutsService.TryGetShortcut(e, out Shortcut shortcut))
+            {
+                Commit(info, shortcut);
+            }
+        }
+
+        // A refused chord leaves the row recording, so it costs nothing but another try.
+        private async void Commit(ShortcutInfo info, Shortcut shortcut)
+        {
             var conflict = _shortcutsService.GetConflict(shortcut, info.Command);
             if (conflict.Kind != ShortcutConflictKind.None)
             {
                 info.Conflict = conflict;
-                return false;
+                RefreshRow(info);
+
+                Announce(shortcut + ". " + ConflictOf(conflict), "ShortcutRecording");
+                return;
             }
 
             StopRecording();
 
             await _shortcutsService.UpdateAsync(shortcut, info.Command);
-            info.Shortcut = _shortcutsService.GetShortcut(info.Command);
+            RefreshShortcut(info);
 
-            return true;
+            Announce(NameOf(info), "ShortcutRecording");
         }
 
-        // The page stops the recording before calling either of these: it holds the lease on the
-        // keyboard, and clearing the row state here would leave it holding one for a row that is
-        // no longer recording.
-        public async void Unbind(ShortcutInfo info)
+        // The page's rows and buttons share one element, so the keyboard only leaves it for the search
+        // field, which lies over the page, or for something outside.
+        private void OnLosingFocus(UIElement sender, LosingFocusEventArgs args)
         {
+            if (args.NewFocusedElement is not TextBox)
+            {
+                for (var parent = args.NewFocusedElement; parent != null; parent = VisualTreeHelper.GetParent(parent))
+                {
+                    if (parent == _keyboard)
+                    {
+                        return;
+                    }
+                }
+            }
+
+            StopRecording();
+        }
+
+        // The focus stays where it is in a window that is left, and the lease silences the others too.
+        private void OnWindowActivated(object? sender, WindowActivatedEventArgs e)
+        {
+            if (!e.IsActive)
+            {
+                StopRecording();
+            }
+        }
+
+        private void Announce(string text, string activityId)
+        {
+            if (Presenter is LoomPresenter presenter)
+            {
+                var peer = FrameworkElementAutomationPeer.CreatePeerForElement(presenter.Element);
+                peer?.RaiseNotificationEvent(AutomationNotificationKind.Other,
+                    AutomationNotificationProcessing.MostRecent, text, activityId);
+            }
+        }
+
+        #endregion
+
+        #region Events
+
+        private void Menu(long key, double x, double y)
+        {
+            var info = Find(key);
+            if (info == null)
+            {
+                return;
+            }
+
+            var flyout = new MenuFlyout();
+
+            if (info.Shortcut != null)
+            {
+                flyout.CreateFlyoutItem(Unbind, info, Strings.ShortcutsRemove, Icons.Delete, destructive: true);
+            }
+
+            flyout.CreateFlyoutItem(Reset, info, Strings.ShortcutsRestoreDefault, Icons.ArrowReset);
+            flyout.ShowAt(Presenter!.Element, new Point((float)x, (float)y));
+        }
+
+        private async void Unbind(ShortcutInfo info)
+        {
+            StopRecording();
+
             await _shortcutsService.UnbindAsync(info.Command);
-            info.Shortcut = _shortcutsService.GetShortcut(info.Command);
+            RefreshShortcut(info);
         }
 
-        public async void Reset(ShortcutInfo info)
+        private async void Reset(ShortcutInfo info)
         {
+            StopRecording();
+
             await _shortcutsService.ResetAsync(info.Command);
-            info.Shortcut = _shortcutsService.GetShortcut(info.Command);
+            RefreshShortcut(info);
         }
 
-        public async void Export()
+        private async void Export()
         {
+            StopRecording();
+
             var picker = new FileSavePicker
             {
                 SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
@@ -225,7 +557,7 @@ namespace Telegram.ViewModels.Settings
                     return;
                 }
 
-                // FileIO rather than System.IO: a picked file is reachable through the broker that
+                // FileItemIO rather than System.IO: a picked file is reachable through the broker that
                 // granted it and nothing else.
                 await FileItemIO.WriteTextAsync(file, _shortcutsService.Export());
             }
@@ -235,8 +567,10 @@ namespace Telegram.ViewModels.Settings
             }
         }
 
-        public async void Import()
+        private async void Import()
         {
+            StopRecording();
+
             var picker = new FileOpenPicker
             {
                 SuggestedStartLocation = PickerLocationId.DocumentsLibrary
@@ -261,12 +595,10 @@ namespace Telegram.ViewModels.Settings
                 return;
             }
 
-            StopRecording();
-
             var result = await _shortcutsService.ImportAsync(text);
             if (!result.Valid)
             {
-                ToastPopup.Show(XamlRoot, Strings.ShortcutsImportInvalid, ToastPopupIcon.Error);
+                ShowToast(Strings.ShortcutsImportInvalid, ToastPopupIcon.Error);
                 return;
             }
 
@@ -281,34 +613,23 @@ namespace Telegram.ViewModels.Settings
                 message += ", " + Locale.Declension(Strings.R.ShortcutsImportIgnored, result.Ignored);
             }
 
-            ToastPopup.Show(XamlRoot, message);
+            ShowToast(message);
         }
 
-        public async void ResetAll()
+        private async void ResetAll()
         {
+            StopRecording();
+
             var confirm = await ShowPopupAsync(Strings.ShortcutsRestoreAllConfirm, Strings.ShortcutsRestoreAll, Strings.OK, Strings.Cancel, destructive: true);
             if (confirm != ModalPopupResult.Primary)
             {
                 return;
             }
 
-            StopRecording();
-
             await _shortcutsService.ResetAllAsync();
             Refresh();
         }
 
-        // Every row can have changed, but they are still the same rows, so nothing is rebuilt and
-        // the list does not move.
-        private void Refresh()
-        {
-            foreach (var group in _source)
-            {
-                foreach (var info in group)
-                {
-                    info.Shortcut = _shortcutsService.GetShortcut(info.Command);
-                }
-            }
-        }
+        #endregion
     }
 }

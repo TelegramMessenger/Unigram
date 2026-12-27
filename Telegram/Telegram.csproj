@@ -2432,9 +2432,6 @@
     <Compile Include="Views\Settings\SettingsNightModePage.xaml.cs">
       <DependentUpon>SettingsNightModePage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Settings\SettingsShortcutsPage.xaml.cs">
-      <DependentUpon>SettingsShortcutsPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Settings\SettingsStorageOptimizationPage.xaml.cs">
       <DependentUpon>SettingsStorageOptimizationPage.xaml</DependentUpon>
     </Compile>
@@ -5050,10 +5047,6 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Settings\SettingsShortcutsPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Views\Settings\SettingsStorageOptimizationPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5242,6 +5235,7 @@
     <LoomPage Include="Views\Business\BusinessChatLinksPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupPermissionsPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupEditTypePage.loom" />
+    <LoomPage Include="Views\Settings\SettingsShortcutsPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Views\Business\BusinessAutoReplyPage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />

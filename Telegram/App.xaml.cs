@@ -535,6 +535,10 @@ namespace Telegram
             {
                 return new SupergroupEditTypePage();
             }
+            else if (type == typeof(SettingsShortcutsPage))
+            {
+                return new SettingsShortcutsPage();
+            }
             else if (type == typeof(SettingsNotificationsExceptionsPage))
             {
                 return new SettingsNotificationsExceptionsPage();
@@ -659,7 +663,6 @@ namespace Telegram
                 SettingsNetworkPage => session.Resolve<SettingsNetworkViewModel>(),
                 SettingsNightModePage => session.Resolve<SettingsNightModeViewModel>(),
                 SettingsProxyPopup => session.Resolve<SettingsProxyViewModel>(),
-                SettingsShortcutsPage => session.Resolve<SettingsShortcutsViewModel>(),
                 SettingsThemesPage => session.Resolve<SettingsThemesViewModel>(),
                 SettingsStoragePage => session.Resolve<SettingsStorageViewModel>(),
                 SettingsProfileColorPage => session.Resolve<SettingsProfileColorViewModel>(),
