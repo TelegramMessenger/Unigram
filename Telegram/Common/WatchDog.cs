@@ -122,6 +122,10 @@ namespace Telegram
 
             BootStrapper.Current.UnhandledException += OnUnhandledException;
 
+#if WINUI3
+            Loom.LoomView.UnhandledException += OnLoomUnhandledException;
+#endif
+
             if (_disabled)
             {
                 return;
@@ -626,12 +630,29 @@ namespace Telegram
                 return;
             }
 
+            ShowException(args.Exception);
+        }
+
+#if WINUI3
+        // Neither of the handlers above hears of what a Loom page's own code throws.
+        private static void OnLoomUnhandledException(object sender, Loom.LoomUnhandledExceptionEventArgs args)
+        {
+            args.Handled = true;
+            Logger.Exception(args.Exception);
+
+            // Posted, as the page may be in the middle of an update.
+            GetReportWindow()?.Dispatcher.Dispatch(() => ShowException(args.Exception));
+        }
+#endif
+
+        private static void ShowException(Exception exception)
+        {
             if (AppSettings.Diagnostics.ShowMemoryUsage)
             {
                 var window = GetReportWindow();
                 if (window?.XamlRoot != null)
                 {
-                    _ = MessagePopup.ShowAsync(window.XamlRoot, args.Exception.ToString(), "Unhandled exception", "OK");
+                    _ = MessagePopup.ShowAsync(window.XamlRoot, exception.ToString(), "Unhandled exception", "OK");
                 }
             }
         }
