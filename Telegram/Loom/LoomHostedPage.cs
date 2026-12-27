@@ -284,16 +284,13 @@ namespace Telegram.Views
                 return Locale.Declension(key, number);
             }
 
-            // The first six are the engine's own, for screen readers on rows that can be moved. It asks for them in English.
-            // How to move a row is left unsaid on purpose.
+            // The first four are the engine's own, for screen readers on rows that can be moved. It asks for them in English.
             return key switch
             {
                 "Move up" => Strings.LinkAbove,
                 "Move down" => Strings.LinkBelow,
                 "Move earlier" => Strings.AccDescrMoveEarlier,
                 "Move later" => Strings.AccDescrMoveLater,
-                "Press Alt+Shift+Up or Alt+Shift+Down to move it" => string.Empty,
-                "Press Alt+Shift+Left or Alt+Shift+Right to move it" => string.Empty,
                 _ => LocaleService.Current.GetString(key)
             };
         }
