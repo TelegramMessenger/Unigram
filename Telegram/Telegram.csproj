@@ -303,9 +303,6 @@
     <Compile Include="Controls\Calls\VerificationStateReel.xaml.cs">
       <DependentUpon>VerificationStateReel.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Controls\Cells\Business\BusinessRepliesCell.xaml.cs">
-      <DependentUpon>BusinessRepliesCell.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Controls\Cells\CaptureSessionItemCell.xaml.cs">
       <DependentUpon>CaptureSessionItemCell.xaml</DependentUpon>
     </Compile>
@@ -876,7 +873,6 @@
     <Compile Include="ViewModels\ChooseChatsViewModel.cs" />
     <Compile Include="ViewModels\ComposeViewModel.cs" />
     <Compile Include="ViewModels\Create\NewBotViewModel.cs" />
-    <Compile Include="ViewModels\Delegates\IBusinessRepliesDelegate.cs" />
     <Compile Include="ViewModels\Delegates\IGiftMarketDelegate.cs" />
     <Compile Include="ViewModels\Delegates\IDirectMessagesTopicDelegate.cs" />
     <Compile Include="ViewModels\Delegates\IReactionsDelegate.cs" />
@@ -1452,9 +1448,6 @@
     </Compile>
     <Compile Include="Views\Business\BusinessIntroPage.xaml.cs">
       <DependentUpon>BusinessIntroPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Business\BusinessRepliesPage.xaml.cs">
-      <DependentUpon>BusinessRepliesPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Business\BusinessLocationPage.xaml.cs">
       <DependentUpon>BusinessLocationPage.xaml</DependentUpon>
@@ -3100,10 +3093,6 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Controls\Cells\Business\BusinessRepliesCell.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Controls\Cells\CallCell.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -3925,10 +3914,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\Business\BusinessIntroPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="Views\Business\BusinessRepliesPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -5196,6 +5181,7 @@
     <LoomPage Include="Views\Settings\SettingsNightModePage.loom" />
     <LoomPage Include="Views\Folders\FoldersPage.loom" />
     <LoomPage Include="Views\Business\BusinessAutoReplyPage.loom" />
+    <LoomPage Include="Views\Business\BusinessRepliesPage.loom" />
     <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
     <LoomPage Include="Views\Settings\SettingsAppearancePage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />

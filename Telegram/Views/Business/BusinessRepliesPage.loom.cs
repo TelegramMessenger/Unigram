@@ -5,64 +5,55 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
+using Loom;
+using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Telegram.Collections;
 using Telegram.Common;
 using Telegram.Controls;
-using Telegram.Navigation;
+using Telegram.Controls.Media;
 using Telegram.Navigation.Services;
 using Telegram.Services;
+using Telegram.Td;
 using Telegram.Td.Api;
-using Telegram.ViewModels.Delegates;
-using Telegram.Views;
+using Telegram.ViewModels;
 using Telegram.Views.Popups;
+using Windows.Foundation;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Business
+namespace Telegram.Views.Business
 {
-    public partial class BusinessRepliesViewModel : ViewModelBase, IDelegable<IBusinessRepliesDelegate>, IHandle
+    public sealed partial class BusinessRepliesPage : LoomHostedPage
     {
-        public IBusinessRepliesDelegate Delegate { get; set; }
+        public BusinessRepliesPage()
+        {
+            ShowHeader = false;
+            Title = Strings.BusinessReplies;
+            UseStickyChrome();
+        }
 
-        public BusinessRepliesViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
+        protected override LoomView CreateView(ISession session) => session.Resolve<BusinessRepliesView>();
+    }
+
+    [LoomPage("BusinessRepliesPage.loom")]
+    public sealed partial class BusinessRepliesView : LoomPageBase, IHandle
+    {
+        // Where the title rests in the page: the animation's 16 above it and the 120 it takes.
+        private const double TitleRest = 136;
+
+        private readonly DiffObservableCollection<QuickReplyShortcut> _shortcuts = new(new DiffHandler<QuickReplyShortcut>((x, y) => x.Id == y.Id));
+        private readonly IReadOnlyList<LoomSpan> _info = LoomMarkdown.Spans(Strings.BusinessRepliesInfo);
+        private double _scrolled;
+        private double _progress;
+        private int _renaming;
+
+        public BusinessRepliesView(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
-            Items = new DiffObservableCollection<QuickReplyShortcut>(new QuickReplyShortcutDiffHandler(this));
-        }
-
-        class QuickReplyShortcutDiffHandler : IDiffHandler<QuickReplyShortcut>
-        {
-            private readonly BusinessRepliesViewModel _viewModel;
-
-            public QuickReplyShortcutDiffHandler(BusinessRepliesViewModel viewModel)
-            {
-                _viewModel = viewModel;
-            }
-
-            public bool CompareItems(QuickReplyShortcut oldItem, QuickReplyShortcut newItem)
-            {
-                return oldItem.Id == newItem.Id;
-            }
-
-            public void UpdateItem(QuickReplyShortcut oldItem, QuickReplyShortcut newItem)
-            {
-                oldItem.Name = newItem.Name;
-                oldItem.FirstMessage = newItem.FirstMessage;
-                oldItem.MessageCount = newItem.MessageCount;
-
-                _viewModel.Delegate?.UpdateQuickReplyShortcut(oldItem);
-            }
-        }
-
-        public DiffObservableCollection<QuickReplyShortcut> Items { get; }
-
-        protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
-        {
-            Items.ReplaceDiff(ClientService.GetQuickReplyShortcuts());
-
-            ClientService.LoadQuickReplyShortcuts();
-            return Task.CompletedTask;
         }
 
         public override void Subscribe()
@@ -71,17 +62,140 @@ namespace Telegram.ViewModels.Business
                 .Subscribe<UpdateQuickReplyShortcut>(Handle);
         }
 
+        protected override bool StaysLoaded => true;
+
+        protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
+        {
+            ReadShortcuts();
+
+            ClientService.LoadQuickReplyShortcuts();
+            return Task.CompletedTask;
+        }
+
+        private DiffObservableCollection<QuickReplyShortcut> Shortcuts => _shortcuts;
+
+        private IReadOnlyList<LoomSpan> Info => _info;
+
+        private double Rest => TitleRest;
+
+        private double Span => StickyHeader.CollapseRange;
+
+        // Set by the page on every frame the list moves, so the back button follows the same value as the title.
+        private double Scrolled
+        {
+            get => _scrolled;
+            set
+            {
+                _scrolled = value;
+
+                var progress = Math.Clamp((value - TitleRest) / StickyHeader.CollapseRange, 0, 1);
+                if (progress != _progress)
+                {
+                    _progress = progress;
+                    Host?.Collapse(progress);
+                }
+            }
+        }
+
+        private void Write(QuickReplyShortcut shortcut, ref ShortcutRow row)
+        {
+            var reply = LoomQuickReply.Of(ClientService, shortcut, template: false);
+
+            row.Id = shortcut.Id;
+            row.User = reply.User;
+            row.Name = reply.Name;
+            row.Brief = reply.Brief;
+            row.Thumbnail = reply.Thumbnail;
+            row.More = reply.More;
+        }
+
+        protected override ProfilePictureSource? GetGivenPicture(long key) => LoomQuickReply.GetPicture(ClientService, key);
+
         private void Handle(UpdateQuickReplyShortcuts update)
         {
-            BeginOnUIThread(() => Items.ReplaceDiff(ClientService.GetQuickReplyShortcuts()));
+            BeginOnUIThread(ReadShortcuts);
         }
 
         private void Handle(UpdateQuickReplyShortcut update)
         {
-            BeginOnUIThread(() => Items.ReplaceDiff(ClientService.GetQuickReplyShortcuts()));
+            BeginOnUIThread(ReadShortcuts);
         }
 
-        public async void Create()
+        private void ReadShortcuts()
+        {
+            var items = ClientService.GetQuickReplyShortcuts();
+            _shortcuts.ReplaceDiff(items);
+
+            // The diff keeps the old object of a shortcut that stays, and an update brings a new one.
+            for (int i = 0; i < items.Count && i < _shortcuts.Count; i++)
+            {
+                if (_shortcuts[i] != items[i])
+                {
+                    _shortcuts[i] = items[i];
+                }
+            }
+        }
+
+        private QuickReplyShortcut? Find(long id)
+        {
+            foreach (var shortcut in _shortcuts)
+            {
+                if (shortcut.Id == id)
+                {
+                    return shortcut;
+                }
+            }
+
+            return null;
+        }
+
+        // The page takes the drop from this one change, so it has to come before any other update.
+        private async void Move(int from, int to)
+        {
+            if (from < 0 || to < 0 || from >= _shortcuts.Count || to >= _shortcuts.Count)
+            {
+                return;
+            }
+
+            _shortcuts.Move(from, to);
+
+            var order = new MutableVector<int>();
+
+            foreach (var shortcut in _shortcuts)
+            {
+                order.Add(shortcut.Id);
+            }
+
+            var response = await ClientService.SendAsync(new ReorderQuickReplyShortcuts(order));
+            if (response is Error error)
+            {
+                ReadShortcuts();
+                ShowToast(error);
+            }
+        }
+
+        private void Open(long id)
+        {
+            if (Find(id) is QuickReplyShortcut shortcut)
+            {
+                NavigationService.Navigate(typeof(ChatBusinessRepliesPage), new ChatBusinessRepliesIdNavigationArgs(shortcut.Name));
+            }
+        }
+
+        private void Menu(long id, double x, double y)
+        {
+            if (Find(id) is not QuickReplyShortcut shortcut)
+            {
+                return;
+            }
+
+            var flyout = new MenuFlyout();
+            flyout.CreateFlyoutItem(Rename, shortcut, Strings.Edit, Icons.Edit);
+            flyout.CreateFlyoutItem(Delete, shortcut, Strings.Delete, Icons.Delete, destructive: true);
+            flyout.ShowAt(Presenter!.Element, new Point((float)x, (float)y));
+        }
+
+        private async void Create()
         {
             var popup = new InputPopup
             {
@@ -94,14 +208,8 @@ namespace Telegram.ViewModels.Business
                 MinLength = 1,
             };
 
-            popup.Validating += (s, args) =>
-            {
-                if (!ClientService.CheckQuickReplyShortcutName(args.Text))
-                {
-                    ShowToast(Strings.BusinessRepliesNameBusy, ToastPopupIcon.Error);
-                    args.Cancel = true;
-                }
-            };
+            _renaming = 0;
+            popup.Validating += OnValidating;
 
             var confirm = await ShowPopupAsync(popup);
             if (confirm == ModalPopupResult.Primary)
@@ -110,7 +218,7 @@ namespace Telegram.ViewModels.Business
             }
         }
 
-        public async void Rename(QuickReplyShortcut shortcut)
+        private async void Rename(QuickReplyShortcut shortcut)
         {
             var popup = new InputPopup
             {
@@ -124,23 +232,37 @@ namespace Telegram.ViewModels.Business
                 MinLength = 1,
             };
 
-            popup.Validating += (s, args) =>
-            {
-                if (!ClientService.CheckQuickReplyShortcutName(args.Text))
-                {
-                    ShowToast(Strings.BusinessRepliesNameBusy, ToastPopupIcon.Error);
-                    args.Cancel = true;
-                }
-            };
+            _renaming = shortcut.Id;
+            popup.Validating += OnValidating;
 
             var confirm = await ShowPopupAsync(popup);
-            if (confirm == ModalPopupResult.Primary)
+            if (confirm == ModalPopupResult.Primary && popup.Text != ClientService.GetQuickReplyShortcut(shortcut.Id)?.Name)
             {
-                ClientService.Send(new SetQuickReplyShortcutName(shortcut.Id, popup.Text));
+                var response = await ClientService.SendAsync(new SetQuickReplyShortcutName(shortcut.Id, popup.Text));
+                if (response is Error error)
+                {
+                    ShowToast(error);
+                }
             }
         }
 
-        public async void Delete(QuickReplyShortcut shortcut)
+        private void OnValidating(object? sender, InputPopupValidatingEventArgs args)
+        {
+            // The service finds the shortcut being renamed too, and its own name isn't taken. An update may have changed
+            // that name since the popup opened.
+            var name = ClientService.GetQuickReplyShortcut(_renaming)?.Name;
+            var available = string.Equals(args.Text, name, StringComparison.OrdinalIgnoreCase)
+                ? ClientEx.CheckQuickReplyShortcutName(args.Text)
+                : ClientService.CheckQuickReplyShortcutName(args.Text);
+
+            if (!available)
+            {
+                ShowToast(Strings.BusinessRepliesNameBusy, ToastPopupIcon.Error);
+                args.Cancel = true;
+            }
+        }
+
+        private async void Delete(QuickReplyShortcut shortcut)
         {
             var title = Locale.Declension(Strings.R.BusinessRepliesDeleteTitle, 1);
             var message = Locale.Declension(Strings.R.BusinessRepliesDeleteMessage, 1);
@@ -152,9 +274,11 @@ namespace Telegram.ViewModels.Business
             }
         }
 
-        public void Open(QuickReplyShortcut shortcut)
+        protected override void OnOpened()
         {
-            NavigationService.Navigate(typeof(ChatBusinessRepliesPage), new ChatBusinessRepliesIdNavigationArgs(shortcut.Name));
+            // The host's header starts at rest, and only a change moves it.
+            _scrolled = 0;
+            _progress = 0;
         }
     }
 }
