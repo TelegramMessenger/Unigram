@@ -52,6 +52,7 @@ namespace Telegram.Views
         protected abstract LoomView CreateView(ISession session);
 
         private StickyHeader? _header;
+        private StickyHeaderChrome? _chrome;
 
         // The back button and an action over a page that draws its own collapsing title, with
         // ShowHeader off. They follow the header's Progress, which the page sets through Collapse:
@@ -59,11 +60,33 @@ namespace Telegram.Views
         protected void UseStickyChrome(object? action = null)
         {
             _header = new StickyHeader();
-            _root.Children.Add(new StickyHeaderChrome
+            _chrome = new StickyHeaderChrome
             {
                 Header = _header,
                 Content = action
-            });
+            };
+
+            _root.Children.Add(_chrome);
+            ExtendsUnderBanner = true;
+        }
+
+        // The page insets what it scrolls by as much, with its state banner.
+        protected override void OnBannerHeightChanged()
+        {
+            if (_chrome != null)
+            {
+                _chrome.Margin = new Thickness(0, BannerHeight, 0, 0);
+            }
+
+            // Once scrolled, what is on screen would stay where it is, and the offset, with the title that follows
+            // it, would move by the banner's height instead.
+            var position = _presenter.ScrollPosition;
+            (DataContext as ILoomHosted)?.OnBannerHeightChanged();
+
+            if (position > 0)
+            {
+                _presenter.ScrollTo(position);
+            }
         }
 
         private Button? _action;

@@ -35,6 +35,8 @@ namespace Telegram.Views
         void Return();
 
         void OnAction();
+
+        void OnBannerHeightChanged();
     }
 
     // A Loom page that is its own view model, with ViewModelBase's members copied, since the class
@@ -77,6 +79,11 @@ namespace Telegram.Views
         }
 
         void ILoomHosted.OnAction() => OnAction();
+
+        // How much of the page's top the banner of the music or the call covers, for a page with UseStickyChrome.
+        public double Banner => Host?.BannerHeight ?? 0;
+
+        void ILoomHosted.OnBannerHeightChanged() => RaisePropertyChanged(nameof(Banner));
 
         #region Properties
 
