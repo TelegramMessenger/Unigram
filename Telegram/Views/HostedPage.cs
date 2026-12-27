@@ -274,9 +274,6 @@ namespace Telegram.Views
                 case IDelegable<ISupergroupDelegate> delegable:
                     delegable.Delegate = content as ISupergroupDelegate;
                     break;
-                case IDelegable<ISupergroupEditDelegate> delegable:
-                    delegable.Delegate = content as ISupergroupEditDelegate;
-                    break;
             }
         }
     }

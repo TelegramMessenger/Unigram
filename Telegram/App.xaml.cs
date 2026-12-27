@@ -582,6 +582,10 @@ namespace Telegram
             {
                 return new SettingsThemesPage();
             }
+            else if (type == typeof(SupergroupEditPage))
+            {
+                return new SupergroupEditPage();
+            }
             else if (type == typeof(GramsPage))
             {
                 return new GramsPage();
@@ -690,7 +694,6 @@ namespace Telegram
                 SupergroupEditAdministratorPopup supergroupEditAdministrator => session.Resolve<SupergroupEditAdministratorViewModel, IMemberPopupDelegate>(supergroupEditAdministrator),
                 SupergroupEditRestrictedPopup supergroupEditRestricted => session.Resolve<SupergroupEditRestrictedViewModel, IMemberPopupDelegate>(supergroupEditRestricted),
                 SupergroupEditStickerSetPopup => session.Resolve<SupergroupEditStickerSetViewModel>(),
-                SupergroupEditPage supergroupEdit => session.Resolve<SupergroupEditViewModel, ISupergroupEditDelegate>(supergroupEdit),
                 SupergroupReactionsPopup => session.Resolve<SupergroupReactionsViewModel>(),
                 SupergroupProfileColorPage => session.Resolve<SupergroupProfileColorViewModel>(),
                 //

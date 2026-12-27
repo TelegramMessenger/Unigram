@@ -2115,7 +2115,6 @@
     <Compile Include="ViewModels\Delegates\ILiveLocationDelegate.cs" />
     <Compile Include="ViewModels\Delegates\ISettingsDelegate.cs" />
     <Compile Include="ViewModels\Delegates\ISignInDelegate.cs" />
-    <Compile Include="ViewModels\Delegates\ISupergroupEditDelegate.cs" />
     <Compile Include="Views\DiagnosticsPage.loom.cs" />
     <Compile Include="ViewModels\DialogScheduledViewModel.cs" />
     <Compile Include="ViewModels\Drawers\AnimationDrawerViewModel.cs" />
@@ -2407,9 +2406,6 @@
     </Compile>
     <Compile Include="Views\Supergroups\SupergroupProfileColorPage.xaml.cs">
       <DependentUpon>SupergroupProfileColorPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Supergroups\SupergroupEditPage.xaml.cs">
-      <DependentUpon>SupergroupEditPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Supergroups\SupergroupEditStickerSetPage.xaml.cs">
       <DependentUpon>SupergroupEditStickerSetPage.xaml</DependentUpon>
@@ -4977,10 +4973,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\Supergroups\SupergroupEditPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Supergroups\SupergroupEditStickerSetPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5124,6 +5116,7 @@
     <LoomPage Include="Views\Chats\ChatAffiliatePage.loom" />
     <LoomPage Include="Views\Users\UserAffiliatePage.loom" />
     <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
+    <LoomPage Include="Views\Supergroups\SupergroupEditPage.loom" />
     <LoomPage Include="Views\Grams\GramsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsAppearancePage.loom" />
     <LoomPage Include="Views\Business\BusinessPage.loom" />
