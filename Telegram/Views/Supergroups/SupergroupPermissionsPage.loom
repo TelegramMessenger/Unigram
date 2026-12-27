@@ -154,7 +154,7 @@ ScrollView {
             SettingsButton(title: l10n("ChannelBlacklist"), badge: removed).onTap { emit("openRemoved") }
         }
         VStack(spacing: 0) {
-            SearchField(l10n("Search"), text: $query).frame(width: 280).alignSelf(.leading).margin(top: 16).id("search")
+            SearchField(l10n("Search"), text: $query).maxWidth(280).alignSelf(.leading).margin(top: 16).id("search")
             if canRestrict {
                 Section(header: "NotificationsExceptions") {
                     SettingsButton(title: l10n("ChannelAddException"), icon: "SubtractCircle", chevron: false).onTap { emit("addException") }

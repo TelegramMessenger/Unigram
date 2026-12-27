@@ -41,7 +41,7 @@ ScrollView {
             }
         }
         Section(header: "Language") {
-            SearchField(l10n("Search"), text: $query).frame(width: 280).alignSelf(.leading).id("search")
+            SearchField(l10n("Search"), text: $query).maxWidth(280).alignSelf(.leading).id("search")
             if loadingLanguages {
                 VStack(spacing: 4) {
                     for widths, i in [[96, 64], [72, 88], [120, 72], [84, 56], [104, 80], [68, 96], [112, 64], [88, 72], [100, 60], [76, 84]] key i {

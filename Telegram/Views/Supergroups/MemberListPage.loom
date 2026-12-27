@@ -43,7 +43,7 @@ ScrollView {
             VStack(spacing: 0) {
                 VStack(spacing: 16) {
                     if section == .Banned || section == .Members || section == .CommunityBanned {
-                        SearchField(l10n("Search"), text: $query).frame(width: 280).alignSelf(.leading).margin(top: 16).id("search")
+                        SearchField(l10n("Search"), text: $query).maxWidth(280).alignSelf(.leading).margin(top: 16).id("search")
                     }
                     if canHideMembers {
                         Section(footer: "ChannelHideMembersInfo") {
