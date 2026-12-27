@@ -1481,9 +1481,6 @@
     <Compile Include="Views\Chats\ChatRevenuePage.xaml.cs">
       <DependentUpon>ChatRevenuePage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Chats\ChatStoriesPage.xaml.cs">
-      <DependentUpon>ChatStoriesPage.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Chats\Popups\ChatInviteLinkInfoPopup.xaml.cs">
       <DependentUpon>ChatInviteLinkInfoPopup.xaml</DependentUpon>
     </Compile>
@@ -3917,10 +3914,6 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Chats\ChatStoriesPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Views\Chats\Popups\ChatInviteLinkInfoPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -5089,6 +5082,7 @@
     <LoomPage Include="Views\Users\UserAffiliatePage.loom" />
     <LoomPage Include="Views\Settings\SettingsThemesPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupEditPage.loom" />
+    <LoomPage Include="Views\Chats\ChatStoriesPage.loom" />
     <LoomPage Include="Views\Grams\GramsPage.loom" />
     <LoomPage Include="Views\Supergroups\SupergroupProfileColorPage.loom" />
     <LoomPage Include="Views\Settings\SettingsAppearancePage.loom" />
@@ -5096,6 +5090,7 @@
     <LoomPage Include="Views\Business\BusinessPage.loom" />
     <Compile Include="Views\Supergroups\MemberListPage.loom.cs" />
     <Compile Include="Views\Business\BusinessAutoReplyPage.loom.cs" />
+    <Compile Include="Views\Chats\ChatStoriesPage.loom.cs" />
     <Compile Include="Views\Settings\SettingsAppearancePage.loom.cs" />
     <Compile Include="Loom\LoomPeers.cs" />
     <Compile Include="Loom\LoomProfileColors.cs" />

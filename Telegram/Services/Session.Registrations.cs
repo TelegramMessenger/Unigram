@@ -134,6 +134,7 @@ namespace Telegram.Services
             typeof(Telegram.Views.Settings.SettingsAppearanceView),
             typeof(Telegram.Views.Supergroups.SupergroupProfileColorView),
             typeof(Telegram.Views.Grams.GramsView),
+            typeof(Telegram.Views.Chats.ChatStoriesView),
             typeof(Telegram.Views.Supergroups.SupergroupEditView),
             typeof(Telegram.Views.Settings.SettingsThemesView),
             typeof(Telegram.Views.Users.UserAffiliateView),

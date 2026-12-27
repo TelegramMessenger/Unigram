@@ -586,6 +586,10 @@ namespace Telegram
             {
                 return new SupergroupEditPage();
             }
+            else if (type == typeof(ChatStoriesPage))
+            {
+                return new ChatStoriesPage();
+            }
             else if (type == typeof(GramsPage))
             {
                 return new GramsPage();
@@ -735,7 +739,6 @@ namespace Telegram
                 ChatStatisticsPage => session.Resolve<ChatStatisticsViewModel>(),
                 ChatRevenuePage => session.Resolve<ChatRevenueViewModel>(),
                 ChatStarsPage => session.Resolve<ChatStarsViewModel>(),
-                ChatStoriesPage => session.Resolve<ChatStoriesViewModel>(),
 
                 // Popups
                 ContactsPopup => session.Resolve<ContactsViewModel>(),

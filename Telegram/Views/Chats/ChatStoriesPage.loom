@@ -1,0 +1,115 @@
+title "ProfileMyStories"
+meta structuralAnimation = 0.167
+
+import ui
+
+type Story { id: int, name: string, duration: string, privacy: string, selected: bool }
+
+type Part { text: string, weight: int, italic: bool }
+
+state stories: [Story] = []
+state isArchive = false
+state hint = ""
+state showsEmpty = false
+state emptyTitle = ""
+state emptySubtitle: [Part] = []
+state hasMore = true
+state loading = false
+state selecting = false
+state selectedText = ""
+state toggleText = ""
+state canToggleSelected = true
+state canDeleteSelected = true
+state grid = ["width": 0, "height": 0]
+
+on loadMore(id) { emit("loadStories") }
+
+on key(name, modifiers) {
+    if name == "escape" && selecting {
+        emit("clearSelection")
+    } else if name == "a" && modifiers.contains("ctrl") && count(stories) > 0 {
+        emit("selectAll")
+    } else if name == "forwardDelete" && selecting && canDeleteSelected {
+        emit("deleteSelected")
+    } else {
+        ui.pass()
+    }
+}
+
+component PanelButton(icon, label, enabled, tint = .text) {
+    HStack(spacing: 0) {
+        GlyphButton(icon: icon, label: label, tint: enabled ? tint : .disabled)
+    }.disabled(!enabled)
+}
+
+ZStack(alignment: .bottom) {
+    ScrollView {
+        SettingsPage {
+            if !isArchive {
+                Section(footer: "ProfileStoriesArchiveHint") {
+                    SettingsButton(title: l10n("ProfileStoriesArchive"), icon: "Archive").onTap { emit("openArchive") }
+                }
+            } else {
+                if !showsEmpty {
+                    Text(hint).font(.caption).color(.secondary).fillWidth().padding(top: 16)
+                }
+            }
+            LazyGrid(columns: grid.width >= 796 ? 5 : grid.width >= 596 ? 4 : 3, spacing: 4) {
+                for story in stories key story.id {
+                    ZStack(alignment: .top) {
+                        Media("thumbnail:given:\(story.id)").fillWidth().fillHeight()
+                        HStack(alignment: .top, spacing: 0) {
+                            if story.duration != "" {
+                                Text(story.duration).font(.caption).monospaced("digits").color("#ffffff").lineLimit(1).padding(h: 6, top: 1, bottom: 3).background("#00000054").cornerRadius(10)
+                            }
+                            Spacer()
+                            if selecting {
+                                HStack { CheckBox(value: story.selected) }.frame(width: 20, height: 20).background(story.selected ? .clear : "#ffffffc9|#1c1c1cb3").cornerRadius(3)
+                            } else {
+                                if story.privacy != "" {
+                                    Image(story.privacy).foreground("#ffffff").frame(width: 16, height: 16)
+                                }
+                            }
+                        }.fillWidth().padding(4)
+                        if story.selected {
+                            ZStack {
+                                Rect().fill(.clear).fillWidth().fillHeight().cornerRadius(3).border("#ffffff|#454545", width: 1)
+                            }.fillWidth().fillHeight().padding(2).cornerRadius(4).border(.accent, width: 2)
+                        } else {
+                            Rect().fill(.clear).fillWidth().fillHeight().cornerRadius(4).border(.clear, width: 1).hoverBorder("#00000037")
+                        }
+                    }.frame(width: 100%).aspect(4 / 5).background(.card).cornerRadius(4).clip()
+                        .id("story-\(story.id)")
+                        .onTap { emit("tap", story.id, modifiers.contains("ctrl"), modifiers.contains("shift")) }
+                        .onLongPress { emit("select", story.id) }
+                        .onMenu { emit("menu", story.id, rootX, rootY) }
+                        .accessibilityLabel(story.name)
+                        .accessibilitySelected(story.selected)
+                }
+            }.fillWidth().geometry($grid).accessibilityLabel(l10n(isArchive ? "ProfileStoriesArchive" : "ProfileMyStories"))
+            Rect().frame(height: 12)
+        }
+    }.loadMore(id: "stories", hasMore: hasMore, loading: loading, token: count(stories))
+    if showsEmpty {
+        ZStack {
+            VStack(spacing: 0) {
+                AnimatedAsset(path: "Assets/Animations/MyStories.tgs").padding(v: 16)
+                Text(emptyTitle).font(.subtitle).textAlign(.center).fillWidth().padding(h: 12)
+                Text(spans: emptySubtitle).font(.caption).color(.secondary).textAlign(.center).fillWidth().padding(h: 12)
+            }.padding(h: 24).maxWidth(1048)
+        }.fillWidth().fillHeight()
+    }
+    if selecting {
+        VStack {
+            VStack {
+                ManagePanel {
+                    GlyphButton(icon: "Dismiss", name: l10n("Cancel")).onTap { emit("clearSelection") }
+                    Text(selectedText).fontWeight(.semibold).lineLimit(1).padding(leading: 4).contentTransition("pushNumeric")
+                    Spacer()
+                    PanelButton(icon: isArchive ? "StoriesPinned" : "StoriesPinnedOff", label: toggleText, enabled: canToggleSelected).onTap { emit("toggleSelected") }
+                    PanelButton(icon: "Delete", label: l10n("Delete"), enabled: canDeleteSelected, tint: .danger).onTap { emit("deleteSelected") }
+                }
+            }.padding(h: 24, bottom: 8).maxWidth(1048)
+        }.fillWidth().transition("slideBottomFade@24/0.167/easeOut|slideBottomFade@24/0.167/easeOut")
+    }
+}
