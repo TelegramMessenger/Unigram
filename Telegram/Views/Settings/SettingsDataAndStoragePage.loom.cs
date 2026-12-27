@@ -426,7 +426,13 @@ namespace Telegram.Views.Settings
                 AppSettings.IsDownloadFolderEnabled = value;
                 RaisePropertyChanged(nameof(IsDownloadFolderEnabled));
 
-                SetDownloadFolder(value ? await _storageService.GetDownloadFolderAsync() : null);
+                DownloadFolder? folder = null;
+                if (value)
+                {
+                    folder = await _storageService.GetDownloadFolderAsync();
+                }
+
+                SetDownloadFolder(folder);
             }
         }
 
