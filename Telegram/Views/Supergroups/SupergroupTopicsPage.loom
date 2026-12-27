@@ -32,7 +32,7 @@ ScrollView(offset: $scrolled) {
         HeroHeader(asset: "Assets/Animations/SupergroupTopics.tgs", title: l10n("TopicsTitle"), scrolled: scrolled, rest: rest, span: span, geometry: $title, banner: banner, infoSpans: info)
         VStack(spacing: 16) {
             Section {
-                SettingsCheckBox(title: l10n("TopicsEnable"), isOn: $isEnabled)
+                SettingsCheckBoxItem(title: l10n("TopicsEnable"), selected: isEnabled).onTap { withAnimation(0.167) { isEnabled = !isEnabled } }
             }
             if isEnabled {
                 Section(header: "TopicsLayout", footer: "TopicsLayoutInfo") {
