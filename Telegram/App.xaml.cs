@@ -542,6 +542,10 @@ namespace Telegram
             {
                 return new SettingsNightModePage();
             }
+            else if (type == typeof(ChatBoostsPage))
+            {
+                return new ChatBoostsPage();
+            }
             else if (type == typeof(FoldersPage))
             {
                 return new FoldersPage();
@@ -689,7 +693,6 @@ namespace Telegram
                 SupergroupEditPage supergroupEdit => session.Resolve<SupergroupEditViewModel, ISupergroupEditDelegate>(supergroupEdit),
                 SupergroupReactionsPopup => session.Resolve<SupergroupReactionsViewModel>(),
                 SupergroupProfileColorPage => session.Resolve<SupergroupProfileColorViewModel>(),
-                ChatBoostsPage => session.Resolve<ChatBoostsViewModel>(),
                 //
                 AuthorizationRecoveryPage => session.Resolve<AuthorizationRecoveryViewModel>(),
                 AuthorizationRegistrationPage => session.Resolve<AuthorizationRegistrationViewModel>(),

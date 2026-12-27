@@ -7016,10 +7016,12 @@
     <string name="ChannelManageMessages">Manage Messages</string>
     <string name="ChannelManageStories">Manage Stories</string>
     <string name="PremiumSubscribers">Premium subscribers</string>
+    <string name="PremiumMembers">Premium members</string>
 
     <string name="BoostsExisting">Active Boosts</string>
     <string name="BoostsToLevel">Boosts to level up</string>
     <string name="BoostersInfoDescription">Your channel is currently boosted by these users.</string>
+    <string name="BoostersInfoGroupDescription">Your group is currently boosted by these users.</string>
 
     <string name="BoostChannel">Boost Channel</string>
     <string name="BoostGroup">Boost Group</string>
@@ -7088,6 +7090,7 @@
 
 
     <string name="NoBoostersHint">No users currently boost your channel</string>
+    <string name="NoBoostersGroupHint">No users currently boost your group</string>
 
     <string name="BoostsMaxLevelReached">Maximum Level Reached</string>
     <string name="MoreBoosts_one">**{0}** more boost</string>

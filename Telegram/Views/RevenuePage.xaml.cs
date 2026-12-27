@@ -20,7 +20,7 @@ using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.Views
 {
-    public sealed partial class RevenuePage : HostedPage, INavigablePage
+    public sealed partial class RevenuePage : HostedPage, INavigablePage, IActivablePage
     {
         public RevenueViewModel ViewModel => DataContext as RevenueViewModel;
 
@@ -32,6 +32,7 @@ namespace Telegram.Views
         {
             InitializeComponent();
             Transition = PageTransition.Entrance;
+            MediaFrame.Released += OnReleased;
 
             Title = Strings.Monetization;
         }
@@ -66,7 +67,8 @@ namespace Telegram.Views
 
         private void OnPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName.Equals("SharedCount") && ViewModel.SelectedItem is RevenueTabItem tab)
+            // The app resuming raises it with the tab already shown, and a second page would open the same Loom view twice.
+            if (e.PropertyName.Equals("SharedCount") && ViewModel.SelectedItem is RevenueTabItem tab && tab.Type != MediaFrame.Content?.GetType())
             {
                 MediaFrame.Navigate(tab.Type, null, PageTransition.None);
             }
@@ -84,12 +86,41 @@ namespace Telegram.Views
             }
             else if (e.Content is ChatBoostsPage boosts)
             {
-                boosts.DataContext = ViewModel.Boosts;
+                boosts.Show(ViewModel.Boosts);
             }
             else if (e.Content is ChatRevenuePage revenue)
             {
                 revenue.DataContext = ViewModel.Revenue;
             }
+        }
+
+        private void OnReleased(object sender, NavigationPageReleasedEventArgs e)
+        {
+            if (e.Page is IActivablePage activable)
+            {
+                activable.Deactivate(e.Navigation);
+            }
+        }
+
+        public void Activate(INavigationService navigationService)
+        {
+        }
+
+        // The tab shown is only released with its frame, which nothing else empties.
+        public void Deactivate(bool navigating)
+        {
+            if (IsLeaving)
+            {
+                MediaFrame.Clear();
+            }
+        }
+
+        public void PopupOpened()
+        {
+        }
+
+        public void PopupClosed()
+        {
         }
 
         private int _prevSelectedIndex = -1;

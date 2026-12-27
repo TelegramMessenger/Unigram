@@ -41,18 +41,17 @@ namespace Telegram.ViewModels
     public partial class RevenueViewModel : MultiViewModelBase, IHandle
     {
         protected readonly ChatStatisticsViewModel _statisticsViewModel;
-        protected readonly ChatBoostsViewModel _boostsViewModel;
+        protected readonly ChatBoostsView _boostsView;
         protected readonly ChatRevenueViewModel _revenueViewModel;
 
         public RevenueViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
             _statisticsViewModel = Session.Resolve<ChatStatisticsViewModel>();
-            _boostsViewModel = Session.Resolve<ChatBoostsViewModel>();
+            _boostsView = Session.Resolve<ChatBoostsView>();
             _revenueViewModel = Session.Resolve<ChatRevenueViewModel>();
 
             Children.Add(_statisticsViewModel);
-            Children.Add(_boostsViewModel);
             Children.Add(_revenueViewModel);
 
             Items = new ObservableCollection<RevenueTabItem>
@@ -65,7 +64,7 @@ namespace Telegram.ViewModels
         public ObservableCollection<RevenueTabItem> Items { get; }
 
         public ChatStatisticsViewModel Statistics => _statisticsViewModel;
-        public ChatBoostsViewModel Boosts => _boostsViewModel;
+        public ChatBoostsView Boosts => _boostsView;
         public ChatRevenueViewModel Revenue => _revenueViewModel;
 
         public override Task NavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
@@ -76,7 +75,8 @@ namespace Telegram.ViewModels
 
             if (ClientService.TryGetSupergroupFull(Chat, out SupergroupFullInfo fullInfo))
             {
-                if (fullInfo.CanGetRevenueStatistics || fullInfo.CanGetStarRevenueStatistics)
+                // The app resuming comes here again, with the tab already there.
+                if ((fullInfo.CanGetRevenueStatistics || fullInfo.CanGetStarRevenueStatistics) && Items.All(x => x.Type != typeof(ChatRevenuePage)))
                 {
                     Items.Add(new RevenueTabItem(Strings.Monetization, typeof(ChatRevenuePage)));
                 }
@@ -94,8 +94,46 @@ namespace Telegram.ViewModels
 
             RaisePropertyChanged(nameof(SharedCount));
 
-            return base.NavigatedToAsync(parameter, mode, state);
+            return Task.WhenAll(base.NavigatedToAsync(parameter, mode, state), _boostsView.NavigatedToAsync(parameter, mode, state));
         }
+
+        #region Boosts
+
+        // A Loom page is its own view model but no ViewModelBase, so it can't be one of the Children.
+
+        public override IDispatcherContext Dispatcher
+        {
+            get => base.Dispatcher;
+            set
+            {
+                base.Dispatcher = value;
+                _boostsView.Dispatcher = value;
+            }
+        }
+
+        public override INavigationService NavigationService
+        {
+            get => base.NavigationService;
+            set
+            {
+                base.NavigationService = value;
+                _boostsView.NavigationService = value;
+            }
+        }
+
+        public override void NavigatedFrom(NavigationState suspensionState, bool suspending)
+        {
+            base.NavigatedFrom(suspensionState, suspending);
+            _boostsView.NavigatedFrom(suspensionState, suspending);
+        }
+
+        public override void NavigatingFrom(NavigatingEventArgs args)
+        {
+            base.NavigatingFrom(args);
+            _boostsView.NavigatingFrom(args);
+        }
+
+        #endregion
 
         private int[] _sharedCount = new int[] { 0, 0, 0, 0, 0, 0 };
         public int[] SharedCount

@@ -736,9 +736,6 @@
     <Compile Include="Controls\Cells\ActiveStoriesCell.xaml.cs">
       <DependentUpon>ActiveStoriesCell.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Controls\Cells\BoostCell.xaml.cs">
-      <DependentUpon>BoostCell.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Controls\Chats\ChatGroupCallHeader.xaml.cs">
       <DependentUpon>ChatGroupCallHeader.xaml</DependentUpon>
     </Compile>
@@ -1477,9 +1474,6 @@
     </Compile>
     <Compile Include="Views\ChatPinnedPage.xaml.cs">
       <DependentUpon>ChatPinnedPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\Chats\ChatBoostsPage.xaml.cs">
-      <DependentUpon>ChatBoostsPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Chats\ChatStarsPage.xaml.cs">
       <DependentUpon>ChatStarsPage.xaml</DependentUpon>
@@ -3223,10 +3217,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Controls\Cells\BoostCell.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="Controls\Cells\InlineResultArticleCell.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -3932,10 +3922,6 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\ChatPinnedPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\Chats\ChatBoostsPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
@@ -5129,6 +5115,7 @@
     <LoomPage Include="Views\Supergroups\SupergroupEditTypePage.loom" />
     <LoomPage Include="Views\Settings\SettingsShortcutsPage.loom" />
     <LoomPage Include="Views\Settings\SettingsNightModePage.loom" />
+    <LoomPage Include="Views\Chats\ChatBoostsPage.loom" />
     <LoomPage Include="Views\Folders\FoldersPage.loom" />
     <LoomPage Include="Views\Business\BusinessAutoReplyPage.loom" />
     <LoomPage Include="Views\Business\BusinessRepliesPage.loom" />
