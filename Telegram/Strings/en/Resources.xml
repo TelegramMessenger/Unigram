@@ -14109,6 +14109,4 @@
         the final strings once they ship, and remove this block.-->
     <string name="AccDescrMoveEarlier">Move Earlier</string>
     <string name="AccDescrMoveLater">Move Later</string>
-    <string name="AccDescrMoveUpDownHint">Press Alt+Shift+Up or Alt+Shift+Down to move it</string>
-    <string name="AccDescrMoveLeftRightHint">Press Alt+Shift+Left or Alt+Shift+Right to move it</string>
 </resources>
