@@ -217,6 +217,10 @@ namespace winrt::Telegram::Native::Text::implementation
         CoreTextEditContext(CoreTextServicesManager* manager);
         ~CoreTextEditContext();
 
+        // Not agile only asks for the release to come from this thread: a runtime that cannot get
+        // back to it releases from the finalizer thread instead.
+        static void final_release(std::unique_ptr<CoreTextEditContext> context) noexcept;
+
         hstring Name() { return m_name; }
         void Name(hstring const& value) { m_name = value; }
 
@@ -346,6 +350,8 @@ namespace winrt::Telegram::Native::Text::implementation
 
         void Initialize();
 
+        winrt::UIDispatching::DispatcherQueue Dispatcher() { return m_dispatcher; }
+
         ITfThreadMgr* ThreadMgr() { return m_threadMgr.get(); }
         TfClientId ClientId() { return m_clientId; }
 
@@ -360,6 +366,7 @@ namespace winrt::Telegram::Native::Text::implementation
         void Unregister(CoreTextEditContext* context);
 
     private:
+        winrt::UIDispatching::DispatcherQueue m_dispatcher{ nullptr };
         winrt::com_ptr<ITfThreadMgr> m_threadMgr;
         TfClientId m_clientId = TF_CLIENTID_NULL;
         winrt::com_ptr<ITfDocumentMgr> m_emptyDocumentMgr;

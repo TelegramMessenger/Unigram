@@ -255,7 +255,9 @@ namespace winrt::Telegram::Native::Text::implementation
                 return E_INVALIDARG;
             }
 
-            if (!m_sink)
+            // Popping the context asks for one more lock, and text services crash on a granted lock
+            // under which every call fails.
+            if (!m_sink || !Owner)
             {
                 return E_UNEXPECTED;
             }
@@ -936,6 +938,28 @@ namespace winrt::Telegram::Native::Text::implementation
         manager->Register(this);
     }
 
+    void CoreTextEditContext::final_release(std::unique_ptr<CoreTextEditContext> context) noexcept
+    {
+        auto dispatcher = context->m_manager->Dispatcher();
+        if (dispatcher == nullptr || dispatcher.HasThreadAccess())
+        {
+            return;
+        }
+
+        // Until then TSF can still call in, and the references that takes must not reach zero again.
+        auto released = context.release();
+        released->AddRef();
+
+        // Leaked if the thread is gone, and its thread manager with it.
+        try
+        {
+            dispatcher.TryEnqueue([released] { delete released; });
+        }
+        catch (...)
+        {
+        }
+    }
+
     CoreTextEditContext::~CoreTextEditContext()
     {
         m_manager->Unregister(this);
@@ -1306,6 +1330,7 @@ namespace winrt::Telegram::Native::Text::implementation
 
     void CoreTextServicesManager::Initialize()
     {
+        m_dispatcher = winrt::UIDispatching::DispatcherQueue::GetForCurrentThread();
         m_threadMgr = winrt::create_instance<ITfThreadMgr>(CLSID_TF_ThreadMgr);
         winrt::check_hresult(m_threadMgr->Activate(&m_clientId));
         winrt::check_hresult(m_threadMgr->CreateDocumentMgr(m_emptyDocumentMgr.put()));
