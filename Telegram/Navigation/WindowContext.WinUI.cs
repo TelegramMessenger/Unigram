@@ -366,7 +366,18 @@ namespace Telegram.Navigation
             }
             else if (Program.BeginExit())
             {
-                Application.Current.Exit();
+                // Terminated rather than Application.Exit, which tears XAML down under animations
+                // whose completion is still queued: those then fail fast on the way out.
+                try
+                {
+                    LifetimeService.Current.CloseAll();
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex);
+                }
+
+                Win32.TerminateProcess(Win32.GetCurrentProcess(), 0);
             }
         }
 

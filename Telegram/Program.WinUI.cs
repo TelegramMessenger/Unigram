@@ -137,8 +137,8 @@ namespace Telegram
                 _ = new App();
             });
 
-            // Every Application.Exit ends up here: Exit on the notification area icon, the last
-            // window closing without it, an update. The process exit would otherwise end TDLib in
+            // The app ends itself in WindowContext.ExitIfIdle and never returns here; this is for
+            // whatever else ends the message loop. The process exit would otherwise end TDLib in
             // the middle of whatever it was writing.
             BeginExit(force: true);
             LifetimeService.Current.CloseAll();
