@@ -968,7 +968,8 @@ namespace Telegram.ViewModels.News
         }
 
         // An album is judged under its lowest message. Not interested takes the post out of the
-        // recommendations at once, and there is no undo: the server has been told.
+        // recommendations at once and hides its channel from them, until it is taken out of Hidden
+        // Channels in News Settings.
         private async void SetInterest(NewsFeedEntry entry, bool interesting)
         {
             var messages = entry.Messages;
@@ -995,12 +996,27 @@ namespace Telegram.ViewModels.News
 
             ShowToast(Strings.NewsNotInterestedDone, ToastPopupIcon.ThumbDown);
 
+            var generation = ForYou.Generation;
+
+            var interestTask = ClientService.SendAsync(new SetNewsfeedMessageInterest(first.ChatId, first.Id, false));
+            var hiddenTask = ClientService.SendAsync(new SetNewsfeedChatIsHidden(first.ChatId, true));
+
+            var interest = await interestTask;
+            var hidden = await hiddenTask;
+
+            if (hidden is Ok)
+            {
+                ForYou.DeleteChat(first.ChatId);
+                Search.DeleteChat(first.ChatId);
+            }
+            else if (hidden is Error error && error.MessageEquals(ErrorType.HIDDEN_CHANNELS_LIMIT))
+            {
+                ShowToast(Strings.NewsHiddenChannelsLimit, ToastPopupIcon.Error);
+            }
+
             // The rows loaded below the screen were picked without it, so once the server has it
             // they go. A list started over meanwhile already has it.
-            var generation = ForYou.Generation;
-            var response = await ClientService.SendAsync(new SetNewsfeedMessageInterest(first.ChatId, first.Id, false));
-
-            if (response is Ok && generation == ForYou.Generation)
+            if ((interest is Ok || hidden is Ok) && generation == ForYou.Generation)
             {
                 ForYou.DropUnseen(ForYouAds);
             }

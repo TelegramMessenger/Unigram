@@ -14,6 +14,7 @@ using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
+using Telegram.Views.News.Popups;
 using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.ViewModels.News
@@ -69,7 +70,7 @@ namespace Telegram.ViewModels.News
 
             UpdateSources();
 
-            return Task.WhenAll(LoadInterestsAsync(), LoadFoldersAsync());
+            return Task.WhenAll(LoadInterestsAsync(), LoadFoldersAsync(), LoadHiddenCountAsync());
         }
 
         public override void Subscribe()
@@ -249,6 +250,39 @@ namespace Telegram.ViewModels.News
 
             _foldersChanged = true;
             FoldersChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        #endregion
+
+        #region Hidden channels
+
+        private int _hiddenCount;
+        public int HiddenCount
+        {
+            get => _hiddenCount;
+            set => Set(ref _hiddenCount, value);
+        }
+
+        private async Task LoadHiddenCountAsync()
+        {
+            var response = await ClientService.SendAsync(new GetNewsfeedHiddenChats(string.Empty, string.Empty, 1));
+            if (response is NewsfeedHiddenChats hidden)
+            {
+                HiddenCount = hidden.TotalCount;
+            }
+        }
+
+        /// <summary>
+        /// Returns the channel to open, or null.
+        /// </summary>
+        public async Task<Chat> ShowHiddenChannelsAsync()
+        {
+            var popup = new NewsHiddenChannelsPopup();
+            await ShowPopupAsync(popup, HiddenCount);
+
+            HiddenCount = popup.ViewModel.TotalCount;
+
+            return popup.SelectedChat;
         }
 
         #endregion

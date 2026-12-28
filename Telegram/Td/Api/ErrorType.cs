@@ -51,6 +51,7 @@ namespace Telegram.Td.Api
         USER_CHANNELS_TOO_MUCH,
         INVITES_TOO_MUCH,
         CHATLISTS_TOO_MUCH,
+        HIDDEN_CHANNELS_LIMIT,
 
         USER_BANNED_IN_CHANNEL,
         SCHEDULE_TOO_MUCH,

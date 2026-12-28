@@ -14022,6 +14022,12 @@
     <string name="NewsSettingsFolders">Channels from folders</string>
     <string name="NewsSettingsFoldersInfo">Select folders to see their channels in News.</string>
     <string name="NewsSettingsSaved">Settings saved</string>
+    <string name="NewsSettingsHidden">Hidden Channels</string>
+    <string name="NewsSettingsHiddenEmpty">No hidden channels</string>
+    <string name="NewsSettingsHiddenInfo">Channels you marked as not interesting.</string>
+    <string name="NewsSettingsUnhidden">**{0}** will appear in For you again.</string>
+    <string name="NewsSettingsShowInNews">Unhide</string>
+    <string name="NewsHiddenChannelsLimit">You can hide up to 1000 channels. Unhide some in News Settings to hide more.</string>
     <string name="SearchEmptyViewTitle2">No Results</string>
     <string name="SearchEmptyViewFilteredSubtitle2">Try a new search.</string>
     <string name="NewsNewPosts">New posts</string>

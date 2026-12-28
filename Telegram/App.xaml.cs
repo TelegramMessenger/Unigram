@@ -524,6 +524,7 @@ namespace Telegram
                 RevenuePage => session.Resolve<RevenueViewModel>(),
                 NewsPage => session.Resolve<NewsViewModel>(),
                 NewsSettingsPopup => session.Resolve<NewsSettingsViewModel>(),
+                NewsHiddenChannelsPopup => session.Resolve<NewsHiddenChannelsViewModel>(),
 
                 PaymentFormPage => session.Resolve<PaymentFormViewModel>(),
                 MessageStatisticsPage => session.Resolve<MessageStatisticsViewModel>(),

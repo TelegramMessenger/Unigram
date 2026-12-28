@@ -51,6 +51,20 @@
                     <TextBlock Text="{CustomResource NewsSettingsFoldersInfo}"
                                Style="{StaticResource InfoCaptionTextBlockStyle}" />
                 </StackPanel>
+
+                <StackPanel Visibility="{x:Bind ConvertHidden(ViewModel.HiddenCount), Mode=OneWay}"
+                            BorderBrush="{ThemeResource SettingsItemBorderBrush}"
+                            BorderThickness="0,1,0,0"
+                            Padding="0,8,0,0"
+                            Margin="0,16,0,0">
+                    <controls:SettingsButton Click="HiddenChannels_Click"
+                                             Content="{CustomResource NewsSettingsHidden}"
+                                             Badge="{x:Bind ConvertHiddenCount(ViewModel.HiddenCount), Mode=OneWay}"
+                                             Margin="-16,0" />
+
+                    <TextBlock Text="{CustomResource NewsSettingsHiddenInfo}"
+                               Style="{StaticResource InfoCaptionTextBlockStyle}" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 

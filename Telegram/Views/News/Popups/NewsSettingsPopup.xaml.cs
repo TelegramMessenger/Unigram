@@ -7,6 +7,7 @@
 
 using System;
 using System.Collections.Generic;
+using Telegram.Common;
 using Telegram.Controls;
 using Telegram.Controls.Cells;
 using Telegram.Td.Api;
@@ -130,6 +131,27 @@ namespace Telegram.Views.News.Popups
             if (sender is NewsChip chip)
             {
                 ViewModel.ToggleFolder(chip.Id);
+            }
+        }
+
+        private Visibility ConvertHidden(int count)
+        {
+            return count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private string ConvertHiddenCount(int count)
+        {
+            return count.ToString("N0");
+        }
+
+        private async void HiddenChannels_Click(object sender, RoutedEventArgs e)
+        {
+            var chat = await ViewModel.ShowHiddenChannelsAsync();
+            if (chat != null)
+            {
+                // Saves what was changed here, as Done does.
+                Hide(ModalPopupResult.Primary);
+                ViewModel.NavigationService.NavigateToChat(chat);
             }
         }
     }

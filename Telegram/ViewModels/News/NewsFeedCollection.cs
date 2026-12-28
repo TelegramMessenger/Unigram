@@ -224,6 +224,29 @@ namespace Telegram.ViewModels.News
                 }
             }
         }
+
+        /// <summary>
+        /// Removes every post of a channel.
+        /// </summary>
+        public void DeleteChat(long chatId)
+        {
+            var count = Count;
+
+            for (int i = Count - 1; i >= 0; i--)
+            {
+                if (this[i].Message?.ChatId == chatId)
+                {
+                    RemoveAt(i);
+                }
+            }
+
+            if (count > 0 && Count == 0)
+            {
+                State = State == NewsFeedState.Ended
+                    ? NewsFeedState.Empty
+                    : NewsFeedState.Loading;
+            }
+        }
     }
 
     /// <summary>

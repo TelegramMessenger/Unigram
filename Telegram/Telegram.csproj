@@ -1415,6 +1415,7 @@
     <Compile Include="ViewModels\News\NewsFeedEntry.cs" />
     <Compile Include="ViewModels\News\NewsMessageDelegate.cs" />
     <Compile Include="ViewModels\News\NewsReadTracker.cs" />
+    <Compile Include="ViewModels\News\NewsHiddenChannelsViewModel.cs" />
     <Compile Include="ViewModels\News\NewsSettingsViewModel.cs" />
     <Compile Include="ViewModels\News\NewsSponsoredQueue.cs" />
     <Compile Include="ViewModels\Stars\BuyViewModel.cs" />
@@ -2019,6 +2020,9 @@
     </Compile>
     <Compile Include="Views\News\NewsPage.xaml.cs">
       <DependentUpon>NewsPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\News\Popups\NewsHiddenChannelsPopup.xaml.cs">
+      <DependentUpon>NewsHiddenChannelsPopup.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\News\Popups\NewsSettingsPopup.xaml.cs">
       <DependentUpon>NewsSettingsPopup.xaml</DependentUpon>
@@ -4862,6 +4866,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\News\NewsPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\News\Popups\NewsHiddenChannelsPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
