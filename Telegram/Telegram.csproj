@@ -1100,7 +1100,7 @@
     </Compile>
     <Compile Include="Controls\Cells\NewsGalleryItem.cs" />
     <Compile Include="Controls\Cells\NewsGalleryPanel.cs" />
-    <Compile Include="Controls\Cells\NewsInterestChip.cs" />
+    <Compile Include="Controls\Cells\NewsChip.cs" />
     <Compile Include="Controls\Cells\NewsInterestsCell.xaml.cs">
       <DependentUpon>NewsInterestsCell.xaml</DependentUpon>
     </Compile>
@@ -1415,6 +1415,7 @@
     <Compile Include="ViewModels\News\NewsFeedEntry.cs" />
     <Compile Include="ViewModels\News\NewsMessageDelegate.cs" />
     <Compile Include="ViewModels\News\NewsReadTracker.cs" />
+    <Compile Include="ViewModels\News\NewsSettingsViewModel.cs" />
     <Compile Include="ViewModels\News\NewsSponsoredQueue.cs" />
     <Compile Include="ViewModels\Stars\BuyViewModel.cs" />
     <Compile Include="ViewModels\Chats\ChatInviteLinksViewModel.cs" />
@@ -2018,6 +2019,9 @@
     </Compile>
     <Compile Include="Views\News\NewsPage.xaml.cs">
       <DependentUpon>NewsPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\News\Popups\NewsSettingsPopup.xaml.cs">
+      <DependentUpon>NewsSettingsPopup.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Supergroups\SupergroupDirectMessagesPage.xaml.cs">
       <DependentUpon>SupergroupDirectMessagesPage.xaml</DependentUpon>
@@ -3565,6 +3569,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Controls\Cells\NewsChip.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Controls\Cells\NewsInterestsCell.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -4854,6 +4862,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\News\NewsPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\News\Popups\NewsSettingsPopup.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>

@@ -14014,6 +14014,14 @@
     <string name="NewsSaveInterests">Save Interests</string>
     <string name="NewsInterestsSaved">Interests saved</string>
     <string name="NewsInterestsError">Could not save your interests. Please try again.</string>
+    <string name="NewsSettings">News Settings</string>
+    <string name="NewsSettingsInterests">Interests</string>
+    <string name="NewsSettingsInterestsInfo">Posts on these topics appear in For You.</string>
+    <string name="NewsSettingsIncludeArchive">Include archived channels</string>
+    <string name="NewsSettingsIncludeArchiveInfo">Show posts from your archived channels.</string>
+    <string name="NewsSettingsFolders">Channels from folders</string>
+    <string name="NewsSettingsFoldersInfo">Select folders to see their channels in News.</string>
+    <string name="NewsSettingsSaved">Settings saved</string>
     <string name="SearchEmptyViewTitle2">No Results</string>
     <string name="SearchEmptyViewFilteredSubtitle2">Try a new search.</string>
     <string name="NewsNewPosts">New posts</string>

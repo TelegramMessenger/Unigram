@@ -55,6 +55,7 @@
                 <ColumnDefinition />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <controls:BackButton x:Name="BackButton"
@@ -157,7 +158,8 @@
                                       ToolTipService.ToolTip="{CustomResource Search}"
                                       CornerRadius="20" />
 
-                <controls:GlyphButton Click="Reload_Click"
+                <controls:GlyphButton x:Name="NarrowReloadButton"
+                                      Click="Reload_Click"
                                       Glyph="&#xE72C;"
                                       AutomationProperties.Name="{CustomResource NewsReloadFeed}"
                                       ToolTipService.ToolTip="{CustomResource NewsReloadFeed}"
@@ -168,8 +170,16 @@
             <controls:GlyphButton x:Name="LayoutButton"
                                   Click="Layout_Click"
                                   CornerRadius="20"
-                                  Margin="0,0,-4,0"
+                                  Margin="0,0,-8,0"
                                   Grid.Column="4" />
+
+            <controls:GlyphButton Click="Settings_Click"
+                                  Glyph="&#xE713;"
+                                  AutomationProperties.Name="{CustomResource NewsSettings}"
+                                  ToolTipService.ToolTip="{CustomResource NewsSettings}"
+                                  CornerRadius="20"
+                                  Margin="0,0,-4,0"
+                                  Grid.Column="5" />
         </Grid>
 
         <!-- Clips what its child renders under the header, which only shows in the scrim (CreateScrim). -->

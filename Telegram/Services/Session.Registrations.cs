@@ -206,6 +206,7 @@ namespace Telegram.Services
             typeof(Telegram.ViewModels.Business.BusinessChatLinksViewModel),
             typeof(Telegram.ViewModels.RevenueViewModel),
             typeof(Telegram.ViewModels.News.NewsViewModel),
+            typeof(Telegram.ViewModels.News.NewsSettingsViewModel),
             typeof(Telegram.ViewModels.Wallet.WalletViewModel),
             typeof(Telegram.ViewModels.Wallet.WalletBackupViewModel),
         })]

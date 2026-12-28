@@ -336,8 +336,12 @@ namespace Telegram.Views.News
 
         // Narrower than this the header has no room for the field beside the tabs: it is a button
         // until it is opened, and then takes the tabs' place.
-        private const double SearchMinWidth = 480;
+        private const double SearchMinWidth = 520;
         private const double SearchWidth = 240;
+
+        // Narrower than this the buttons no longer fit beside the tabs. Reload is the one that goes:
+        // F5 does the same.
+        private const double ReloadMinWidth = 360;
 
         private bool _searchNarrow;
         private bool _searchOpen;
@@ -352,6 +356,8 @@ namespace Telegram.Views.News
 
                 UpdateSearchField();
             }
+
+            NarrowReloadButton.Visibility = e.NewSize.Width < ReloadMinWidth ? Visibility.Collapsed : Visibility.Visible;
 
             UpdateScrim();
         }
@@ -2162,6 +2168,11 @@ namespace Telegram.Views.News
         {
             args.Handled = true;
             ViewModel.Reload();
+        }
+
+        private void Settings_Click(object sender, RoutedEventArgs e)
+        {
+            ViewModel.OpenSettings();
         }
 
         private void Layout_Click(object sender, RoutedEventArgs e)

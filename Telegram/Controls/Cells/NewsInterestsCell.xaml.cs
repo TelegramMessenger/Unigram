@@ -42,7 +42,7 @@ namespace Telegram.Controls.Cells
 
                 foreach (var child in Chips.Children)
                 {
-                    if (child is NewsInterestChip chip)
+                    if (child is NewsChip chip)
                     {
                         chip.Click -= OnChipClick;
                     }
@@ -52,7 +52,7 @@ namespace Telegram.Controls.Cells
 
                 foreach (var category in categories)
                 {
-                    var chip = new NewsInterestChip(viewModel.ClientService, category);
+                    var chip = new NewsChip(viewModel.ClientService, category);
                     chip.SetChecked(viewModel.IsInterestSelected(category.Id), false);
                     chip.Click += OnChipClick;
 
@@ -63,9 +63,9 @@ namespace Telegram.Controls.Cells
             {
                 foreach (var child in Chips.Children)
                 {
-                    if (child is NewsInterestChip chip)
+                    if (child is NewsChip chip)
                     {
-                        chip.SetChecked(viewModel.IsInterestSelected(chip.Category.Id), true);
+                        chip.SetChecked(viewModel.IsInterestSelected(chip.Id), true);
                     }
                 }
             }
@@ -77,9 +77,9 @@ namespace Telegram.Controls.Cells
 
         private void OnChipClick(object sender, RoutedEventArgs e)
         {
-            if (sender is NewsInterestChip chip)
+            if (sender is NewsChip chip)
             {
-                _viewModel?.ToggleInterest(chip.Category.Id);
+                _viewModel?.ToggleInterest(chip.Id);
             }
         }
 

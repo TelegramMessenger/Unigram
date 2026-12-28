@@ -41,6 +41,7 @@ using Telegram.Views.Folders.Popups;
 using Telegram.Views.Grams;
 using Telegram.Views.Host;
 using Telegram.Views.News;
+using Telegram.Views.News.Popups;
 using Telegram.Views.Payments;
 using Telegram.Views.Popups;
 using Telegram.Views.Premium.Popups;
@@ -522,6 +523,7 @@ namespace Telegram
 
                 RevenuePage => session.Resolve<RevenueViewModel>(),
                 NewsPage => session.Resolve<NewsViewModel>(),
+                NewsSettingsPopup => session.Resolve<NewsSettingsViewModel>(),
 
                 PaymentFormPage => session.Resolve<PaymentFormViewModel>(),
                 MessageStatisticsPage => session.Resolve<MessageStatisticsViewModel>(),

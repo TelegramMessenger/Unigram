@@ -21,15 +21,19 @@ using Windows.UI.Xaml.Input;
 namespace Telegram.Controls.Cells
 {
     /// <summary>
-    /// One interest category. Picking it fills the chip from where it was pressed. Its template is
-    /// the implicit style in <see cref="NewsInterestsCell"/>.
+    /// Something to pick in News, such as an interest or a folder. Picking it fills the chip from
+    /// where it was pressed.
     /// </summary>
-    public partial class NewsInterestChip : ToggleButton
+    public partial class NewsChip : ToggleButton
     {
         // Radius of a fill that covers the chip whatever its size, for a state set without motion.
         private const float Covered = 1000;
 
         private readonly IClientService _clientService;
+
+        private readonly string _title;
+        private readonly string _emoji;
+        private readonly long _customEmojiId;
 
         private TextBlock _checkedLabel;
 
@@ -40,15 +44,25 @@ namespace Telegram.Controls.Cells
         private Vector2 _pressed;
         private bool _hasPressed;
 
-        public NewsInterestChip(IClientService clientService, NewsfeedInterestCategory category)
+        public NewsChip(IClientService clientService, NewsfeedInterestCategory category)
+            : this(category.Id, category.Title)
         {
             _clientService = clientService;
-            Category = category;
-
-            AutomationProperties.SetName(this, category.Title);
+            _emoji = category.Emoji;
+            _customEmojiId = category.CustomEmojiId;
         }
 
-        public NewsfeedInterestCategory Category { get; }
+        public NewsChip(int id, string title)
+        {
+            DefaultStyleKey = typeof(NewsChip);
+
+            Id = id;
+            _title = title;
+
+            AutomationProperties.SetName(this, title);
+        }
+
+        public int Id { get; }
 
         protected override void OnApplyTemplate()
         {
@@ -61,15 +75,15 @@ namespace Telegram.Controls.Cells
 
             var emoji = false;
 
-            if (Category.CustomEmojiId != 0)
+            if (_customEmojiId != 0)
             {
-                emojiIcon.Source = new CustomEmojiFileSource(_clientService, Category.CustomEmojiId);
+                emojiIcon.Source = new CustomEmojiFileSource(_clientService, _customEmojiId);
                 emojiIcon.Visibility = Visibility.Visible;
                 emoji = true;
             }
-            else if (!string.IsNullOrEmpty(Category.Emoji))
+            else if (!string.IsNullOrEmpty(_emoji))
             {
-                emojiLabel.Text = Category.Emoji;
+                emojiLabel.Text = _emoji;
                 emojiLabel.Visibility = Visibility.Visible;
                 emoji = true;
             }
@@ -77,10 +91,10 @@ namespace Telegram.Controls.Cells
             // The checked label is a copy over the plain one, revealed with the fill.
             var margin = new Thickness(emoji ? 36 : 12, 0, 12, 0);
 
-            label.Text = Category.Title;
+            label.Text = _title;
             label.Margin = margin;
 
-            _checkedLabel.Text = Category.Title;
+            _checkedLabel.Text = _title;
             _checkedLabel.Margin = margin;
 
             var radius = new Vector2(IsChecked == true ? Covered : 0);
@@ -99,7 +113,7 @@ namespace Telegram.Controls.Cells
             base.OnApplyTemplate();
         }
 
-        // The view model decides: a click asks it, and the cell sets the state it answers with.
+        // The view model decides: a click asks it, and its owner sets the state it answers with.
         protected override void OnToggle()
         {
         }

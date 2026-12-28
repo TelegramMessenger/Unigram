@@ -1,0 +1,97 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="using:Telegram.Controls.Cells"
+                    xmlns:controls="using:Telegram.Controls">
+
+    <Style TargetType="local:NewsChip">
+        <Setter Property="Height"
+                Value="32" />
+        <Setter Property="Margin"
+                Value="2" />
+        <Setter Property="CornerRadius"
+                Value="16" />
+        <Setter Property="HorizontalAlignment"
+                Value="Left" />
+        <Setter Property="VerticalAlignment"
+                Value="Center" />
+        <Setter Property="UseSystemFocusVisuals"
+                Value="True" />
+        <Setter Property="FocusVisualMargin"
+                Value="-3" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:NewsChip">
+                    <Grid Background="Transparent">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Tint.Opacity"
+                                                Value="0.15" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Tint.Opacity"
+                                                Value="0.2" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Checked" />
+                                <VisualState x:Name="CheckedPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Fill.Opacity"
+                                                Value="0.9" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Fill.Opacity"
+                                                Value="0.8" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+
+                        <Border x:Name="Tint"
+                                Background="{ThemeResource AccentButtonBackground}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Opacity="0.1" />
+                        <Border x:Name="Fill"
+                                Background="{ThemeResource AccentButtonBackground}"
+                                CornerRadius="{TemplateBinding CornerRadius}" />
+
+                        <TextBlock x:Name="Label"
+                                   Foreground="{ThemeResource AccentButtonBackground}"
+                                   Style="{StaticResource BaseTextBlockStyle}"
+                                   FontFamily="{ThemeResource EmojiThemeFontFamily}"
+                                   TextWrapping="NoWrap"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="CheckedLabel"
+                                   Foreground="{ThemeResource AccentButtonForeground}"
+                                   Style="{StaticResource BaseTextBlockStyle}"
+                                   FontFamily="{ThemeResource EmojiThemeFontFamily}"
+                                   TextWrapping="NoWrap"
+                                   VerticalAlignment="Center" />
+
+                        <TextBlock x:Name="EmojiLabel"
+                                   FontFamily="{ThemeResource EmojiThemeFontFamily}"
+                                   FontSize="16"
+                                   HorizontalAlignment="Left"
+                                   VerticalAlignment="Center"
+                                   Visibility="Collapsed"
+                                   Margin="10,0,0,0" />
+                        <controls:CustomEmojiIcon x:Name="EmojiIcon"
+                                                  IsHitTestVisible="False"
+                                                  Width="20"
+                                                  Height="20"
+                                                  HorizontalAlignment="Left"
+                                                  VerticalAlignment="Center"
+                                                  Visibility="Collapsed"
+                                                  Margin="10,0,0,0" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

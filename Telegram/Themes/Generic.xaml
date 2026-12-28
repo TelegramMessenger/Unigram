@@ -22,6 +22,7 @@
         <ResourceDictionary Source="ms-appx:///Controls/Cells/SharedAudioCell.xaml" />
         <ResourceDictionary Source="ms-appx:///Controls/Cells/SharedFileCell.xaml" />
         <ResourceDictionary Source="ms-appx:///Controls/Cells/SharedLinkCell.xaml" />
+        <ResourceDictionary Source="ms-appx:///Controls/Cells/NewsChip.xaml" />
         <ResourceDictionary Source="ms-appx:///Controls/Cells/NewsMessageCell.xaml" />
         <ResourceDictionary Source="ms-appx:///Controls/Cells/SharedMediaCell.xaml" />
         <ResourceDictionary Source="ms-appx:///Controls/Cells/SharedVoiceCell.xaml" />

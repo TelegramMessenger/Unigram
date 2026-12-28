@@ -1,0 +1,136 @@
+//
+// Copyright (c) Fela Ameghino 2015-2026
+//
+// Distributed under the GNU General Public License v3.0. (See accompanying
+// file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
+//
+
+using System;
+using System.Collections.Generic;
+using Telegram.Controls;
+using Telegram.Controls.Cells;
+using Telegram.Td.Api;
+using Telegram.ViewModels.News;
+using Windows.UI.Xaml;
+
+namespace Telegram.Views.News.Popups
+{
+    /// <summary>
+    /// What News shows. The primary button only closes it: whoever opened it saves.
+    /// </summary>
+    public sealed partial class NewsSettingsPopup : ModalPopup
+    {
+        public NewsSettingsViewModel ViewModel => DataContext as NewsSettingsViewModel;
+
+        // What the chips were created for.
+        private IReadOnlyList<NewsfeedInterestCategory> _categories;
+        private IReadOnlyList<ChatFolderInfo> _folders;
+
+        public NewsSettingsPopup()
+        {
+            InitializeComponent();
+
+            Title = Strings.NewsSettings;
+
+            PrimaryButtonText = Strings.Done;
+            SecondaryButtonText = Strings.Cancel;
+        }
+
+        public override void OnNavigatedTo(object parameter)
+        {
+            ViewModel.InterestsChanged += OnInterestsChanged;
+            ViewModel.FoldersChanged += OnFoldersChanged;
+
+            UpdateInterests();
+            UpdateFolders();
+        }
+
+        public override void OnNavigatedFrom()
+        {
+            ViewModel.InterestsChanged -= OnInterestsChanged;
+            ViewModel.FoldersChanged -= OnFoldersChanged;
+        }
+
+        private void OnInterestsChanged(object sender, EventArgs e)
+        {
+            UpdateInterests();
+        }
+
+        private void OnFoldersChanged(object sender, EventArgs e)
+        {
+            UpdateFolders();
+        }
+
+        private void UpdateInterests()
+        {
+            var animated = _categories == ViewModel.InterestCategories;
+            if (!animated)
+            {
+                _categories = ViewModel.InterestCategories;
+                Interests.Children.Clear();
+
+                foreach (var category in _categories)
+                {
+                    var chip = new NewsChip(ViewModel.ClientService, category);
+                    chip.Click += Interest_Click;
+
+                    Interests.Children.Add(chip);
+                }
+
+                InterestsPanel.Visibility = _categories.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            foreach (var child in Interests.Children)
+            {
+                if (child is NewsChip chip)
+                {
+                    chip.SetChecked(ViewModel.IsInterestSelected(chip.Id), animated);
+                }
+            }
+        }
+
+        private void UpdateFolders()
+        {
+            var animated = _folders == ViewModel.Folders;
+            if (!animated)
+            {
+                _folders = ViewModel.Folders;
+                Folders.Children.Clear();
+
+                foreach (var folder in _folders)
+                {
+                    var chip = new NewsChip(folder.Id, folder.Name.Text.Text);
+                    chip.Click += Folder_Click;
+
+                    Folders.Children.Add(chip);
+                }
+
+                FoldersPanel.Visibility = _folders.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            foreach (var child in Folders.Children)
+            {
+                if (child is NewsChip chip)
+                {
+                    chip.SetChecked(ViewModel.IsFolderSelected(chip.Id), animated);
+                }
+            }
+        }
+
+        private void Interest_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is NewsChip chip)
+            {
+                ViewModel.ToggleInterest(chip.Id);
+            }
+        }
+
+        private void Folder_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is NewsChip chip)
+            {
+                ViewModel.ToggleFolder(chip.Id);
+            }
+        }
+    }
+}

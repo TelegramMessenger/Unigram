@@ -18,6 +18,7 @@ using Telegram.Services;
 using Telegram.Services.Settings;
 using Telegram.Td.Api;
 using Telegram.Views.Monetization.Popups;
+using Telegram.Views.News.Popups;
 using Telegram.Views.Popups;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Navigation;
@@ -606,6 +607,35 @@ namespace Telegram.ViewModels.News
             }
 
             InterestsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public async void OpenSettings()
+        {
+            NewsfeedInterestCategories interests = null;
+
+            if (_interestCategories.Count > 0)
+            {
+                interests = new NewsfeedInterestCategories(_interestCategories.ToVector(), _savedInterests.ToArray());
+            }
+
+            var popup = new NewsSettingsPopup();
+
+            var confirm = await ShowPopupAsync(popup, interests);
+            if (confirm != ModalPopupResult.Primary)
+            {
+                return;
+            }
+
+            var saved = await popup.ViewModel.SaveAsync();
+            if (saved != null)
+            {
+                _selectedInterests.Clear();
+                _selectedInterests.UnionWith(saved);
+                _savedInterests.Clear();
+                _savedInterests.UnionWith(saved);
+
+                ForYou.RemoveInterests();
+            }
         }
 
         private void OnForYouInterestsChanged(object sender, EventArgs e)
