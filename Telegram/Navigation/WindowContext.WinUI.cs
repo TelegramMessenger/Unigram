@@ -395,7 +395,16 @@ namespace Telegram.Navigation
         public string Title
         {
             get => _window.Title;
-            set => _window.Title = string.IsNullOrEmpty(value) ? Strings.AppDisplayName : value;
+            set
+            {
+                // A navigation that was waiting on the server can finish after the window closed.
+                if (IsClosed)
+                {
+                    return;
+                }
+
+                _window.Title = string.IsNullOrEmpty(value) ? Strings.AppDisplayName : value;
+            }
         }
 
         private static IntPtr _smallIcon;
@@ -956,7 +965,12 @@ namespace Telegram.Navigation
                 buttonPressed = Color.FromArgb(51, 0, 0, 0);
             }
 
-            var titleBar = _window.AppWindow.TitleBar;
+            // Null once the window is closed, which a popup that was open in it still gets here after.
+            var titleBar = AppWindowTitleBar;
+            if (titleBar == null)
+            {
+                return;
+            }
 
             titleBar.ForegroundColor = foreground;
             titleBar.ButtonForegroundColor = foreground;

@@ -1460,6 +1460,8 @@ namespace Telegram.Navigation
         // Locking it would unload its root, and Unlock would load it again after its Window is gone.
         private bool _closed;
 
+        public bool IsClosed => _closed;
+
         public void Lock(bool biometrics)
         {
             if (_locked != null || _closed)
