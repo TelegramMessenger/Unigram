@@ -300,6 +300,8 @@ namespace Telegram.Controls.Views
             this.BeginOnUIThread(UpdateFiles);
         }
 
+        private bool _determinate;
+
         private void UpdateFiles()
         {
             double maximum = _trackedFiles.Sum(x => Math.Max(x.Size, x.ExpectedSize));
@@ -311,8 +313,15 @@ namespace Telegram.Controls.Views
                 return generating ? file.Local.DownloadedSize : file.Remote.UploadedSize;
             });
 
-            Progress.IsIndeterminate = false;
-            Progress.Maximum = 1.2;
+            // Once: every write replaces the boxed value under the control's own bindings, which
+            // can read the freed one.
+            if (!_determinate)
+            {
+                _determinate = true;
+                Progress.IsIndeterminate = false;
+                Progress.Maximum = 1.2;
+            }
+
             Progress.Value = value / maximum;
         }
 

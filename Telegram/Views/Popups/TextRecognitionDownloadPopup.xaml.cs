@@ -16,6 +16,7 @@ namespace Telegram.Views.Popups
     public sealed partial class TextRecognitionDownloadPopup : ModalPopup
     {
         private long _fileToken;
+        private bool _determinate;
 
         public TextRecognitionDownloadPopup(IClientService clientService, IEventAggregator aggregator, File file)
         {
@@ -34,7 +35,14 @@ namespace Telegram.Views.Popups
 
         private void UpdateFile(File file)
         {
-            Status.IsIndeterminate = false;
+            // Once: every write replaces the boxed value under the control's own bindings, which
+            // can read the freed one.
+            if (!_determinate)
+            {
+                _determinate = true;
+                Status.IsIndeterminate = false;
+            }
+
             Status.Value = (double)file.Local.DownloadedSize / file.Size;
         }
     }
