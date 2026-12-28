@@ -1663,6 +1663,14 @@ namespace winrt::Telegram::Native::implementation
 
     bool NativeUtils::IsMediaSupported()
     {
+        // Windows N ships without it, and the first call through a delay-loaded import then ends
+        // the process instead of failing.
+        const auto mfplat = LoadLibraryExW(L"mfplat.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if (mfplat == nullptr)
+        {
+            return false;
+        }
+
         HRESULT result;
         result = MFStartup(MF_VERSION);
 
@@ -1671,6 +1679,7 @@ namespace winrt::Telegram::Native::implementation
             MFShutdown();
         }
 
+        FreeLibrary(mfplat);
         return result != E_NOTIMPL;
     }
 
