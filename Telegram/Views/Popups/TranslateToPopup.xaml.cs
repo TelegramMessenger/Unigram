@@ -36,6 +36,97 @@ namespace Telegram.Views.Popups
 
     public sealed partial class TranslateToPopup : ModalPopup
     {
+        /// <summary>
+        /// The languages messages can be translated into.
+        /// </summary>
+        public static IReadOnlyList<string> Languages { get; } = new[]
+        {
+            "en", // English
+            "ar", // Arabic
+            "be", // Belarusian
+            "ca", // Catalan
+            "zh", // Chinese
+            "nl", // Dutch
+            "fr", // French
+            "de", // German
+            "id", // Indonesian
+            "it", // Italian
+            "ja", // Japanese
+            "ko", // Korean
+            "pl", // Polish
+            "pt", // Portuguese
+            "ru", // Russian
+            "es", // Spanish
+            "uk", // Ukrainian
+
+            "af", // Afrikaans
+            "sq", // Albanian
+            "am", // Amharic
+            "hy", // Armenian
+            "az", // Azerbaijani
+            "eu", // Basque
+            "bs", // Bosnian
+            "bg", // Bulgarian
+            "my", // Burmese
+            "hr", // Croatian
+            "cs", // Czech
+            "da", // Danish
+            "eo", // Esperanto
+            "et", // Estonian
+            "fi", // Finnish
+            "gd", // Gaelic
+            "gl", // Galician
+            "ka", // Georgian
+            "el", // Greek
+            "gu", // Gujarati
+            "ha", // Hausa
+            "he", // Hebrew
+            "hu", // Hungarian
+            "is", // Icelandic
+            "ig", // Igbo
+            "ga", // Irish
+            "kk", // Kazakh
+            "rw", // Kinyarwanda
+            "ku", // Kurdish
+            "lo", // Lao
+            "lv", // Latvian
+            "lt", // Lithuanian
+            "lb", // Luxembourgish
+            "mk", // Macedonian
+            "mg", // Malagasy
+            "ms", // Malay
+            "mt", // Maltese
+            "mi", // Maori
+            "mn", // Mongolian
+            "ne", // Nepali
+            "ps", // Pashto
+            "fa", // Persian
+            "ro", // Romanian
+            "sr", // Serbian
+            "sn", // Shona
+            "sd", // Sindhi
+            "si", // Sinhala
+            "sk", // Slovak
+            "sl", // Slovenian
+            "so", // Somali
+            "su", // Sundanese
+            "sw", // Swahili
+            "sv", // Swedish
+            "tg", // Tajik
+            "tt", // Tatar
+            "te", // Telugu
+            "th", // Thai
+            "tr", // Turkish
+            "tk", // Turkmen
+            "ur", // Urdu
+            "uz", // Uzbek
+            "vi", // Vietnamese
+            "cy", // Welsh
+            "fy", // Western Frisian
+            "xh", // Xhosa
+            "yi"  // Yiddish
+        };
+
         private readonly List<TranslateToLanguage> _languages;
         private readonly DiffObservableCollection<TranslateToLanguage> _diff;
 
@@ -46,97 +137,9 @@ namespace Telegram.Views.Popups
             Title = Strings.TranslateTo;
             SecondaryButtonText = Strings.Cancel;
 
-            var languages = new[]
-            {
-                "en", // English
-                "ar", // Arabic
-                "be", // Belarusian
-                "ca", // Catalan
-                "zh", // Chinese
-                "nl", // Dutch
-                "fr", // French
-                "de", // German
-                "id", // Indonesian
-                "it", // Italian
-                "ja", // Japanese
-                "ko", // Korean
-                "pl", // Polish
-                "pt", // Portuguese
-                "ru", // Russian
-                "es", // Spanish
-                "uk", // Ukrainian
+            var items = new List<TranslateToLanguage>(Languages.Count);
 
-                "af", // Afrikaans
-                "sq", // Albanian
-                "am", // Amharic
-                "hy", // Armenian
-                "az", // Azerbaijani
-                "eu", // Basque
-                "bs", // Bosnian
-                "bg", // Bulgarian
-                "my", // Burmese
-                "hr", // Croatian
-                "cs", // Czech
-                "da", // Danish
-                "eo", // Esperanto
-                "et", // Estonian
-                "fi", // Finnish
-                "gd", // Gaelic
-                "gl", // Galician
-                "ka", // Georgian
-                "el", // Greek
-                "gu", // Gujarati
-                "ha", // Hausa
-                "he", // Hebrew
-                "hu", // Hungarian
-                "is", // Icelandic
-                "ig", // Igbo
-                "ga", // Irish
-                "kk", // Kazakh
-                "rw", // Kinyarwanda
-                "ku", // Kurdish
-                "lo", // Lao
-                "lv", // Latvian
-                "lt", // Lithuanian
-                "lb", // Luxembourgish
-                "mk", // Macedonian
-                "mg", // Malagasy
-                "ms", // Malay
-                "mt", // Maltese
-                "mi", // Maori
-                "mn", // Mongolian
-                "ne", // Nepali
-                "ps", // Pashto
-                "fa", // Persian
-                "ro", // Romanian
-                "sr", // Serbian
-                "sn", // Shona
-                "sd", // Sindhi
-                "si", // Sinhala
-                "sk", // Slovak
-                "sl", // Slovenian
-                "so", // Somali
-                "su", // Sundanese
-                "sw", // Swahili
-                "sv", // Swedish
-                "tg", // Tajik
-                "tt", // Tatar
-                "te", // Telugu
-                "th", // Thai
-                "tr", // Turkish
-                "tk", // Turkmen
-                "ur", // Urdu
-                "uz", // Uzbek
-                "vi", // Vietnamese
-                "cy", // Welsh
-                "fy", // Western Frisian
-                "xh", // Xhosa
-                "yi"  // Yiddish
-            };
-
-            var items = new List<TranslateToLanguage>(languages.Length);
-
-            foreach (var lang in languages)
+            foreach (var lang in Languages)
             {
                 var culture = new CultureInfo(lang);
                 items.Add(new TranslateToLanguage(lang, culture.DisplayName, culture.NativeName));

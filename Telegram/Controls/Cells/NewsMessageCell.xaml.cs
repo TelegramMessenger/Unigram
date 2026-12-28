@@ -26,6 +26,7 @@ using Windows.UI.Xaml;
 using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
+using Windows.UI.Xaml.Documents;
 using Windows.UI.Xaml.Hosting;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
@@ -40,6 +41,18 @@ namespace Telegram.Controls.Cells
 
         private NewsFeedEntry _rendered;
         private NewsLayout _renderedLayout;
+
+        // What the compact preview is made from, and whether it carries the media's emoji.
+        private MessageContent _brief;
+        private bool _briefEmoji;
+
+        // The translation the row shows, by its state and its text.
+        private NewsTranslationState _translationState;
+        private FormattedText _translated;
+
+        // Set until the change of translation is animated, with whether the post's text went with it.
+        private bool _translationChanged;
+        private bool _translationTextChanged;
 
         // The message the expanded parts show, null while they show nothing.
         private MessageViewModel _message;
@@ -80,6 +93,15 @@ namespace Telegram.Controls.Cells
         private TextBlock TitleLabel;
         private TextBlock DateLabel;
         private SettingsButton AdLabel;
+
+        // Loaded for the first translated post. What it says is in grey, then in accent, and the
+        // link, in expanded only, goes between the original and the translation.
+        private TextBlock TranslationLabel;
+        private Run _translationStatus;
+        private Run _translationLanguage;
+        private Hyperlink _translationLink;
+        private Run _translationAction;
+
         private FormattedTextBlock BriefText;
         private NewsThumbnailPanel ThumbnailPanel;
         private bool _templateApplied;
@@ -137,6 +159,12 @@ namespace Telegram.Controls.Cells
                 AdLabel.Click += AdLabel_Click;
             }
 
+            if (_translationLink != null)
+            {
+                _translationLink.Click -= TranslationLink_Click;
+                _translationLink.Click += TranslationLink_Click;
+            }
+
             if (Message != null)
             {
                 Message.TextEntityClick -= Message_TextEntityClick;
@@ -165,6 +193,11 @@ namespace Telegram.Controls.Cells
             if (AdLabel != null)
             {
                 AdLabel.Click -= AdLabel_Click;
+            }
+
+            if (_translationLink != null)
+            {
+                _translationLink.Click -= TranslationLink_Click;
             }
 
             if (Message != null)
@@ -422,6 +455,7 @@ namespace Telegram.Controls.Cells
             {
                 StopLayoutAnimation();
                 RecycleExpanded(false);
+                BriefText.ShowHideSkeleton(false);
 
                 foreach (var tile in _tiles)
                 {
@@ -502,12 +536,21 @@ namespace Telegram.Controls.Cells
                 {
                     Panel.AnimateLayout();
                 }
+                else if (_translationChanged)
+                {
+                    Panel.AnimateTranslation(_translationTextChanged);
+                }
                 else
                 {
                     Panel.ReleaseLayout();
                 }
             }
         }
+
+        /// <summary>
+        /// Whether the row was rendered differently since <see cref="CaptureLayout"/>.
+        /// </summary>
+        public bool HasChanged => _translationChanged || (_captured && _renderedLayout != _capturedLayout);
 
         // The card is cropped to its height on the way, so that the rows stay one after the other as
         // they move. One that shrinks is drawn at its old height meanwhile: the padding makes it that
@@ -580,6 +623,8 @@ namespace Telegram.Controls.Cells
             }
 
             _captured = false;
+            _translationChanged = false;
+            _translationTextChanged = false;
 
             EndLeaving();
             Panel.StopLayoutAnimation();
@@ -625,6 +670,11 @@ namespace Telegram.Controls.Cells
             var expanded = _layout == NewsLayout.Expanded;
 
             Panel.Layout = _layout;
+
+            _translationState = _viewModel.Translator.GetState(_entry);
+            _translated = _entry.Translation?.Text;
+
+            UpdateTranslationLabel();
 
             if (entryChanged && sponsored != null)
             {
@@ -684,6 +734,8 @@ namespace Telegram.Controls.Cells
                 RecycleExpanded(_captured);
                 UpdateCompact(clientService);
             }
+
+            UpdateSkeleton();
         }
 
         /// <summary>
@@ -697,6 +749,199 @@ namespace Telegram.Controls.Cells
             }
         }
 
+        #region Translation
+
+        /// <summary>
+        /// Whether the row's post was translated, or put back, since it was rendered.
+        /// </summary>
+        public bool IsTranslationStale => _templateApplied && _rendered != null && _rendered == _entry
+            && (_translationState != _viewModel.Translator.GetState(_entry) || _translated != _entry.Translation?.Text);
+
+        public void UpdateTranslation()
+        {
+            var translated = _translationState == NewsTranslationState.Translated;
+            var text = _translated;
+
+            _translationState = _viewModel.Translator.GetState(_entry);
+            _translated = _entry.Translation?.Text;
+
+            _translationChanged = true;
+
+            UpdateTranslationLabel();
+            UpdateSkeleton();
+
+            // The words are the same while a post is being translated.
+            if (translated == (_translationState == NewsTranslationState.Translated) && (!translated || text == _translated))
+            {
+                return;
+            }
+
+            _translationTextChanged = true;
+
+            if (_renderedLayout == NewsLayout.Compact)
+            {
+                UpdateBrief(_viewModel.ClientService);
+            }
+            else if (_message != null)
+            {
+                if (HasSelection)
+                {
+                    _selection.ClearSelection();
+                }
+
+                UpdateExpandedText(Gallery.Count);
+            }
+        }
+
+        /// <summary>
+        /// Covers the text while its translation is on the way. A post that is only going to be
+        /// asked for, being off screen, would keep an endless animation running for nothing.
+        /// </summary>
+        public void UpdateSkeleton()
+        {
+            if (!_templateApplied || _rendered == null || _rendered != _entry)
+            {
+                return;
+            }
+
+            var show = _translationState == NewsTranslationState.Translating && _entry.Translation is { IsRequested: true };
+            var compact = _renderedLayout == NewsLayout.Compact;
+
+            BriefText.ShowHideSkeleton(show && compact);
+
+            if (_message != null)
+            {
+                Message.ShowHideSkeleton(show && !compact);
+            }
+        }
+
+        private void UpdateTranslationLabel()
+        {
+            var compact = _renderedLayout == NewsLayout.Compact;
+
+            // A preview has no room to say that it is not translated.
+            if (_translationState == NewsTranslationState.None || (compact && _translationState == NewsTranslationState.Original))
+            {
+                if (TranslationLabel != null)
+                {
+                    TranslationLabel.Visibility = Visibility.Collapsed;
+                }
+
+                return;
+            }
+
+            if (TranslationLabel == null)
+            {
+                LoadTranslationLabel();
+            }
+
+            var status = string.Empty;
+            var language = string.Empty;
+            var action = string.Empty;
+
+            if (_translationState == NewsTranslationState.Translating)
+            {
+                status = compact
+                    ? Icons.Translate + "\u00A0" + Strings.NewsTranslatingShort
+                    : Strings.NewsTranslating;
+            }
+            else if (_translationState == NewsTranslationState.Original)
+            {
+                action = Strings.NewsShowTranslation;
+            }
+            else
+            {
+                var name = NewsTranslator.GetLanguageName(_entry.Translation.Language);
+                if (compact)
+                {
+                    language = name != null
+                        ? Icons.Translate + "\u00A0" + name
+                        : Icons.Translate;
+                }
+                else
+                {
+                    status = (name != null ? string.Format(Strings.NewsTranslatedFromOther, name) : Strings.NewsTranslated) + " ";
+                    action = Strings.ShowOriginalButton;
+                }
+            }
+
+            _translationStatus.Text = status;
+            _translationLanguage.Text = language;
+
+            // Without a text the link would still take the focus.
+            var linked = TranslationLabel.Inlines.Count == 3;
+            if (action.Length > 0)
+            {
+                _translationAction.Text = action;
+
+                if (!linked)
+                {
+                    TranslationLabel.Inlines.Add(_translationLink);
+                }
+            }
+            else if (linked)
+            {
+                TranslationLabel.Inlines.RemoveAt(2);
+            }
+
+            TranslationLabel.TextWrapping = compact
+                ? TextWrapping.NoWrap
+                : TextWrapping.Wrap;
+
+            TranslationLabel.Visibility = Visibility.Visible;
+        }
+
+        private void LoadTranslationLabel()
+        {
+            TranslationLabel = GetTemplateChild(nameof(TranslationLabel)) as TextBlock;
+
+            _translationStatus = TranslationLabel.Inlines[0] as Run;
+            _translationLanguage = TranslationLabel.Inlines[1] as Run;
+            _translationLink = TranslationLabel.Inlines[2] as Hyperlink;
+            _translationAction = _translationLink.Inlines[0] as Run;
+
+            Panel.Translation = TranslationLabel;
+
+            if (IsLoaded)
+            {
+                _translationLink.Click += TranslationLink_Click;
+            }
+        }
+
+        private void TranslationLink_Click(Hyperlink sender, HyperlinkClickEventArgs args)
+        {
+            if (_entry != null)
+            {
+                _viewModel.Translator.ToggleOriginal(_entry);
+            }
+        }
+
+        // Only the caption is translated: the emoji of the media, which the preview puts before it,
+        // stays.
+        private FormattedText GetTranslatedBrief(FormattedText brief)
+        {
+            var text = _translated;
+            var caption = _entry.Message.Content.GetCaption()?.Text;
+
+            if (string.IsNullOrEmpty(caption) || brief.Text.Length <= caption.Length || !brief.Text.EndsWith(caption, StringComparison.Ordinal))
+            {
+                return text;
+            }
+
+            var prefix = brief.Text.Substring(0, brief.Text.Length - caption.Length);
+            var entities = new TextEntity[text.Entities.Count];
+
+            for (int i = 0; i < entities.Length; i++)
+            {
+                var entity = text.Entities[i];
+                entities[i] = new TextEntity(entity.Offset + prefix.Length, entity.Length, entity.Type);
+            }
+
+            return new FormattedText(prefix + text.Text, entities);
+        }
+
+        #endregion
+
         /// <summary>
         /// What the row's list item is read as. Built from the entry rather than the cell's text,
         /// which holds the parts the other layout shows, and may hold another post's while hidden.
@@ -708,7 +953,13 @@ namespace Telegram.Controls.Cells
                 return null;
             }
 
-            var summary = Automation.GetSummary(_viewModel.GetMessage(_entry), true);
+            var message = _viewModel.GetMessage(_entry);
+
+            message.TranslatedText = _viewModel.Translator.GetState(_entry) == NewsTranslationState.Translated
+                ? new MessageTranslateResultText(_viewModel.Translator.Target, _entry.Translation.StyledText)
+                : null;
+
+            var summary = Automation.GetSummary(message, true);
 
             if (_entry.Sponsored is SponsoredMessage sponsored)
             {
@@ -854,13 +1105,25 @@ namespace Telegram.Controls.Cells
             // An album of pictures is counted, as the chat list does; any other album reads as the
             // message its text is on. Without a thumbnail beside it, the text carries the media's
             // emoji instead, which the album's wording gives when it has no picture to show.
-            var brief = mediaOnly
+            _brief = mediaOnly
                 ? new MessageAlbumLastMessage(photos, videos, first, _entry.Message.Content.GetCaption())
                 : _entry.Message.Content;
+            _briefEmoji = count == 0;
 
-            BriefText.SetText(clientService, ChatCell.UpdateBriefLabel(brief, false, count == 0, out _));
-            BriefText.SetQuery(Query ?? string.Empty);
+            UpdateBrief(clientService);
             BriefText.Visibility = Visibility.Visible;
+        }
+
+        private void UpdateBrief(IClientService clientService)
+        {
+            var text = ChatCell.UpdateBriefLabel(_brief, false, _briefEmoji, out _);
+            if (_translationState == NewsTranslationState.Translated)
+            {
+                text = GetTranslatedBrief(text);
+            }
+
+            BriefText.SetText(clientService, text);
+            BriefText.SetQuery(Query ?? string.Empty);
         }
 
         private ThumbnailTile GetTile(int index)
@@ -923,11 +1186,18 @@ namespace Telegram.Controls.Cells
                 AttachSelection();
             }
 
-            var pictures = UpdateGallery(message);
+            UpdateExpandedText(UpdateGallery(message));
+        }
+
+        private void UpdateExpandedText(int pictures)
+        {
+            var message = _message;
 
             // A post with no text of its own reads as what it is, its file or its poll; one of
             // pictures alone needs no words. A rich post's text is its blocks, flattened.
-            var text = message.Content is MessageRichMessage rich
+            var text = _translationState == NewsTranslationState.Translated
+                ? _entry.Translation.StyledText
+                : message.Content is MessageRichMessage rich
                 ? TextStyleRun.GetText(rich.Message)
                 : message.Text;
 

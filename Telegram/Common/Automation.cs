@@ -135,10 +135,10 @@ namespace Telegram.Common
             {
                 if (album.IsMedia)
                 {
-                    var caption = string.Empty;
-                    if (!string.IsNullOrEmpty(album.Caption.Text))
+                    var caption = altText ?? album.Caption.Text;
+                    if (!string.IsNullOrEmpty(caption))
                     {
-                        caption = album.Caption.Text + ", ";
+                        caption += ", ";
                     }
 
                     var photos = album.Messages.Count(x => x.Content is MessagePhoto);

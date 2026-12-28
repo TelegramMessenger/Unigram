@@ -14030,6 +14030,16 @@
     <string name="NewsHiddenChannelsLimit">You can hide up to 1000 channels. Unhide some in News Settings to hide more.</string>
     <string name="SearchEmptyViewTitle2">No Results</string>
     <string name="SearchEmptyViewFilteredSubtitle2">Try a new search.</string>
+    <string name="NewsSettingsTranslation">Translation</string>
+    <string name="NewsSettingsTranslatePosts">Translate Posts</string>
+    <string name="NewsSettingsTranslateTo">Translate posts to</string>
+    <string name="NewsTranslateSkip">Don\'t translate posts in</string>
+    <string name="NewsTranslateMore">More</string>
+    <string name="NewsTranslating">Translating…</string>
+    <string name="NewsTranslatingShort">Translating</string>
+    <string name="NewsTranslated">Translated.</string>
+    <string name="NewsTranslatedFromOther">Translated from {0}.</string>
+    <string name="NewsShowTranslation">Show Translation</string>
     <string name="NewsNewPosts">New posts</string>
     <string name="NewsNewPostsCount">{0} new</string>
     <string name="ChannelAddToNews">Add to News</string>

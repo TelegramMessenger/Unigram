@@ -34,6 +34,7 @@ namespace Telegram.ViewModels.News
     public partial class NewsViewModel : ViewModelBase, IHandle
     {
         private readonly IStorageService _storageService;
+        private readonly ITranslateService _translateService;
 
         // The newest post known to be read in Added, and the one still to be sent as read. Reading
         // goes as far as the list is scrolled and is sent once scrolling settles.
@@ -56,10 +57,11 @@ namespace Telegram.ViewModels.News
 
         private DateTime _forYouLeft;
 
-        public NewsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, IStorageService storageService)
+        public NewsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator, IStorageService storageService, ITranslateService translateService)
             : base(clientService, settingsService, aggregator)
         {
             _storageService = storageService;
+            _translateService = translateService;
 
             ForYou = new NewsForYouCollection(clientService);
             ForYou.InterestsChanged += OnForYouInterestsChanged;
@@ -75,6 +77,7 @@ namespace Telegram.ViewModels.News
             Search = new NewsSearchCollection(clientService);
 
             Reads = new NewsReadTracker(clientService);
+            Translator = new NewsTranslator(clientService);
 
             _sources = clientService.NewsfeedSettings;
 
@@ -108,6 +111,8 @@ namespace Telegram.ViewModels.News
         public bool IsSearching => _searching;
 
         public NewsReadTracker Reads { get; }
+
+        public NewsTranslator Translator { get; }
 
         /// <summary>
         /// Raised with a row whose counters changed, for the list to refresh it in place.
@@ -264,6 +269,7 @@ namespace Telegram.ViewModels.News
                 .Subscribe<UpdateMessageInteractionInfo>(Handle)
                 .Subscribe<UpdateNewsfeedReadPosition>(Handle)
                 .Subscribe<UpdateNewsfeedSettings>(Handle)
+                .Subscribe<UpdatePremiumState>(Handle)
                 .Subscribe<UpdateSupergroupIsMember>(Handle);
         }
 
@@ -402,6 +408,7 @@ namespace Telegram.ViewModels.News
         private void OnForYouRestarted(object sender, EventArgs e)
         {
             ForYouAds.ClearPlacements();
+            Translator.Trim();
         }
 
         private void OnAddedRestarted(object sender, EventArgs e)
@@ -775,6 +782,8 @@ namespace Telegram.ViewModels.News
             {
                 AccountLayoutChanged?.Invoke(this, EventArgs.Empty);
 
+                Translator.UpdateSettings(update.Settings);
+
                 var changed = !AreSameSources(_sources, update.Settings);
                 _sources = update.Settings;
 
@@ -783,6 +792,12 @@ namespace Telegram.ViewModels.News
                     Added.Restart();
                 }
             });
+        }
+
+        // Posts are translated for Premium only.
+        public void Handle(UpdatePremiumState update)
+        {
+            BeginOnUIThread(() => Translator.UpdateSettings(ClientService.NewsfeedSettings));
         }
 
         // Null is before TDLib has sent any, when every joined channel is in.
@@ -935,6 +950,7 @@ namespace Telegram.ViewModels.News
             var message = entry.Message;
 
             SendEvent(entry, message.ChatId, message.Id, new NewsfeedActionOpenMessage());
+            KeepTranslation(entry);
 
             NavigationService.NavigateToChat(message.ChatId, message: message.Id, state: new NavigationState
             {
@@ -942,6 +958,35 @@ namespace Telegram.ViewModels.News
                 { "from_news", true },
                 { "preview", entry.Messages }
             });
+        }
+
+        // A post read translated opens translated: its channel does too, unless translating it was
+        // already turned on or off there. Only for the language chats are translated into.
+        private void KeepTranslation(NewsFeedEntry entry)
+        {
+            var to = Settings.Translate.To;
+
+            if (Translator.GetState(entry) != NewsTranslationState.Translated
+                || entry.Message.Content is MessageRichMessage
+                || NewsTranslator.Normalize(to) != Translator.Target)
+            {
+                return;
+            }
+
+            // A chat knows an album by its first message.
+            var message = entry.Oldest;
+            var translation = entry.Translation;
+
+            _translateService.SetTranslation(message.ChatId, message.Id, to, translation.StyledText);
+
+            if (NewsTranslator.GetLanguageName(translation.Language) != null
+                && ClientService.TryGetChat(message.ChatId, out Chat chat)
+                && chat.IsTranslatable
+                && _translateService.CanTranslate(translation.Language, true)
+                && !Settings.Chats.TryGet(chat.Id, null, ChatSetting.IsTranslating, out bool _))
+            {
+                Settings.Chats[chat.Id, null, ChatSetting.IsTranslating] = true;
+            }
         }
 
         public void SendEvent(NewsFeedEntry entry, long chatId, long messageId, NewsfeedAction action)
@@ -1019,6 +1064,40 @@ namespace Telegram.ViewModels.News
             if ((interest is Ok || hidden is Ok) && generation == ForYou.Generation)
             {
                 ForYou.DropUnseen(ForYouAds);
+            }
+        }
+
+        /// <summary>
+        /// Leaves the posts in this one's language as they are from now on.
+        /// </summary>
+        public async void DoNotTranslate(NewsFeedEntry entry)
+        {
+            var language = entry.Translation.Language;
+            var settings = ClientService.NewsfeedSettings;
+
+            if (settings == null || string.IsNullOrEmpty(language))
+            {
+                return;
+            }
+
+            var languages = new MutableVector<string>(settings.RecommendedNewsfeedDoNotTranslateLanguageCodes)
+            {
+                language
+            };
+
+            var response = await ClientService.SendAsync(new SetRecommendedNewsfeedTranslationSettings(settings.RecommendedNewsfeedTranslationLanguageCode, languages));
+            if (response is Error error)
+            {
+                ShowToast(error);
+                return;
+            }
+
+            var text = string.Format(Strings.AddedToDoNotTranslate, NewsTranslator.GetLanguageName(language));
+
+            var confirm = await ToastPopup.ShowActionAsync(XamlRoot, text, Strings.Settings, ToastPopupIcon.Translate);
+            if (confirm == ModalPopupResult.Primary)
+            {
+                OpenSettings();
             }
         }
 

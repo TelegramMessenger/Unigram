@@ -3348,7 +3348,48 @@ namespace Telegram.Controls
             var count = 0;
             var last = default(Rect);
 
-            for (int block = 0; block <= _last - _first; block++)
+            void AddLines(Rect[] rectangles, double x, double y, double height)
+            {
+                for (int i = 0; i < rectangles?.Length; i++)
+                {
+                    var rect = rectangles[i];
+                    if (rect.Y >= height)
+                    {
+                        break;
+                    }
+
+                    if (rect.Width < 1 || rect.Height < 1)
+                    {
+                        continue;
+                    }
+
+                    rect = new Rect(rect.X - 2, rect.Y, rect.Width + 4, rect.Height);
+                    rect.X += (float)x;
+                    rect.Y += (float)y;
+
+                    if (count > 0 && !rect.IntersectsOrTouches(last))
+                    {
+                        shapes.Add(count);
+                        count = 0;
+                    }
+
+                    rects.Add(rect);
+                    last = rect;
+                    count++;
+                }
+            }
+
+            // A template span holds every paragraph on end, in the one block of the template. What
+            // MaxLines cuts is not covered.
+            if (_spanForInlines != null)
+            {
+                var format = GetTextFormat(_last - _first + 1, Flatten(_text.Text), _text.Parts, fontSize, width);
+                var rectangles = format.LineMetrics(0, _text.Text.Length, fontSize, width, false, true);
+
+                AddLines(rectangles, 0, 0, TextBlock.ActualSize.Y);
+            }
+
+            for (int block = 0; _spanForInlines == null && block <= _last - _first; block++)
             {
                 StyledParagraph styled = _text.Paragraphs[_first + block];
                 Paragraph paragraph = TextBlock.Blocks[block] as Paragraph;
@@ -3372,30 +3413,7 @@ namespace Telegram.Controls
                 var rectangles = format.LineMetrics(0, partial.Length, size, layoutWidth, styled.Direction == TextDirectionality.RightToLeft, true);
                 var relative = paragraph.ContentStart.GetCharacterRect(paragraph.ContentStart.LogicalDirection);
 
-                var point = new Windows.Foundation.Point((float)paragraph.Margin.Left /*+ position.X*/, relative.Y /*+ position.Y*/);
-
-                for (int i = 0; i < rectangles?.Length; i++)
-                {
-                    var rect = rectangles[i];
-                    if (rect.Width < 1 || rect.Height < 1)
-                    {
-                        continue;
-                    }
-
-                    rect = new Rect(rect.X - 2, rect.Y, rect.Width + 4, rect.Height);
-                    rect.X += point.X;
-                    rect.Y += point.Y;
-
-                    if (count > 0 && !rect.IntersectsOrTouches(last))
-                    {
-                        shapes.Add(count);
-                        count = 0;
-                    }
-
-                    rects.Add(rect);
-                    last = rect;
-                    count++;
-                }
+                AddLines(rectangles, paragraph.Margin.Left, relative.Y, double.PositiveInfinity);
             }
 
             if (count > 0)

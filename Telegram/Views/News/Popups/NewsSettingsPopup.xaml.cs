@@ -26,6 +26,10 @@ namespace Telegram.Views.News.Popups
         // What the chips were created for.
         private IReadOnlyList<NewsfeedInterestCategory> _categories;
         private IReadOnlyList<ChatFolderInfo> _folders;
+        private IReadOnlyList<string> _languages;
+
+        // The chip after the languages, which opens the list of them all.
+        private const int MoreLanguages = -1;
 
         public NewsSettingsPopup()
         {
@@ -41,15 +45,18 @@ namespace Telegram.Views.News.Popups
         {
             ViewModel.InterestsChanged += OnInterestsChanged;
             ViewModel.FoldersChanged += OnFoldersChanged;
+            ViewModel.TranslationChanged += OnTranslationChanged;
 
             UpdateInterests();
             UpdateFolders();
+            UpdateLanguages();
         }
 
         public override void OnNavigatedFrom()
         {
             ViewModel.InterestsChanged -= OnInterestsChanged;
             ViewModel.FoldersChanged -= OnFoldersChanged;
+            ViewModel.TranslationChanged -= OnTranslationChanged;
         }
 
         private void OnInterestsChanged(object sender, EventArgs e)
@@ -60,6 +67,11 @@ namespace Telegram.Views.News.Popups
         private void OnFoldersChanged(object sender, EventArgs e)
         {
             UpdateFolders();
+        }
+
+        private void OnTranslationChanged(object sender, EventArgs e)
+        {
+            UpdateLanguages();
         }
 
         private void UpdateInterests()
@@ -115,6 +127,51 @@ namespace Telegram.Views.News.Popups
                 {
                     chip.SetChecked(ViewModel.IsFolderSelected(chip.Id), animated);
                 }
+            }
+        }
+
+        private void UpdateLanguages()
+        {
+            var animated = _languages == ViewModel.Languages;
+            if (!animated)
+            {
+                _languages = ViewModel.Languages;
+                Languages.Children.Clear();
+
+                for (int i = 0; i < _languages.Count; i++)
+                {
+                    AddLanguage(i, NewsTranslator.GetLanguageName(_languages[i]));
+                }
+
+                AddLanguage(MoreLanguages, Strings.NewsTranslateMore);
+            }
+
+            foreach (var child in Languages.Children)
+            {
+                if (child is NewsChip chip && chip.Id != MoreLanguages)
+                {
+                    chip.SetChecked(ViewModel.IsLanguageSkipped(chip.Id), animated);
+                }
+            }
+        }
+
+        private void AddLanguage(int id, string title)
+        {
+            var chip = new NewsChip(id, title);
+            chip.Click += Language_Click;
+
+            Languages.Children.Add(chip);
+        }
+
+        private void Language_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is NewsChip { Id: MoreLanguages })
+            {
+                ViewModel.ChooseLanguages();
+            }
+            else if (sender is NewsChip chip)
+            {
+                ViewModel.ToggleLanguage(chip.Id);
             }
         }
 

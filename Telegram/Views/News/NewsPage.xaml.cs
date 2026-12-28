@@ -125,6 +125,7 @@ namespace Telegram.Views.News
             ViewModel.InterestsChanged += OnInterestsChanged;
             ViewModel.AccountLayoutChanged += OnAccountLayoutChanged;
             ViewModel.AdsLoaded += OnAdsLoaded;
+            ViewModel.Translator.Changed += OnTranslationsChanged;
 
             // Handled or not: a click on a row or a link counts as much as one on the background.
             AddHandler(PointerPressedEvent, _pointerPressed ??= new PointerEventHandler(OnPointerPressed), true);
@@ -146,6 +147,7 @@ namespace Telegram.Views.News
             UpdateIslands();
             UpdateLayoutButton();
             UpdateItems();
+            ScheduleTranslations();
         }
 
         private PointerEventHandler _pointerPressed;
@@ -438,6 +440,8 @@ namespace Telegram.Views.News
                 _scrollViewer = null;
             }
 
+            _scrolling = false;
+
             if (ViewModel != null)
             {
                 ViewModel.Added.ReadPositionLoaded -= OnReadPositionLoaded;
@@ -447,6 +451,7 @@ namespace Telegram.Views.News
                 ViewModel.InterestsChanged -= OnInterestsChanged;
                 ViewModel.AccountLayoutChanged -= OnAccountLayoutChanged;
                 ViewModel.AdsLoaded -= OnAdsLoaded;
+                ViewModel.Translator.Changed -= OnTranslationsChanged;
             }
 
             if (_window != null)
@@ -937,10 +942,14 @@ namespace Telegram.Views.News
 
             ViewAds();
             UpdateReads();
+            TranslatePosts();
+
+            _scrolling = e.IsIntermediate;
 
             if (!e.IsIntermediate)
             {
                 SchedulePlaceAds();
+                ScheduleTranslations();
             }
         }
 
@@ -1135,6 +1144,7 @@ namespace Telegram.Views.News
                 if (_reveal && args.ItemIndex < RevealRows)
                 {
                     Reveal(args.ItemContainer, args.ItemIndex);
+                    _revealed = Logger.TickCount;
                 }
             }
 
@@ -1286,7 +1296,153 @@ namespace Telegram.Views.News
         private void OnShowMoreCompleted(object sender, CompositionBatchCompletedEventArgs args)
         {
             EndSwitch();
+            ScheduleTranslations();
         }
+
+        #region Translation
+
+        private bool _scrolling;
+        private bool _translationsScheduled;
+
+        // When the first rows of a list last came in, which they do for this long.
+        private ulong _revealed;
+
+        private const ulong RevealTime = 600;
+
+        private void OnTranslationsChanged(object sender, EventArgs e)
+        {
+            ScheduleTranslations();
+        }
+
+        // Several changes at once make one update of the rows.
+        private void ScheduleTranslations()
+        {
+            if (_translationsScheduled)
+            {
+                return;
+            }
+
+            _translationsScheduled = true;
+            this.PostOnUIThread(UpdateTranslations);
+        }
+
+        // Has what is on screen in For you translated.
+        private void TranslatePosts()
+        {
+            if (ViewModel is NewsViewModel viewModel && viewModel.Items == viewModel.ForYou && ScrollingHost.ItemsPanelRoot is ItemsStackPanel panel)
+            {
+                viewModel.Translator.Update(viewModel.ForYou, panel.FirstVisibleIndex, panel.LastVisibleIndex);
+            }
+        }
+
+        // Shows what was translated in the rows already realized. They change height, so it waits for
+        // the list to stop and for another animation to end: both come back here.
+        private void UpdateTranslations()
+        {
+            _translationsScheduled = false;
+
+            if (ViewModel == null || _scrollViewer == null || ScrollingHost.ItemsPanelRoot is not ItemsStackPanel panel || panel.FirstCacheIndex < 0)
+            {
+                return;
+            }
+
+            TranslatePosts();
+
+            for (int i = panel.FirstCacheIndex; i <= panel.LastCacheIndex; i++)
+            {
+                if (ScrollingHost.ContainerFromIndex(i) is SelectorItem { ContentTemplateRoot: NewsMessageCell cell })
+                {
+                    cell.UpdateSkeleton();
+                }
+            }
+
+            if (_scrolling || _switchBatch != null || !HasStaleTranslations(panel))
+            {
+                return;
+            }
+
+            // Rows still coming in take their new height without a motion over that one.
+            if (Logger.TickCount - _revealed < RevealTime)
+            {
+                for (int i = panel.FirstCacheIndex; i <= panel.LastCacheIndex; i++)
+                {
+                    if (ScrollingHost.ContainerFromIndex(i) is SelectorItem { ContentTemplateRoot: NewsMessageCell { IsTranslationStale: true } cell })
+                    {
+                        cell.UpdateTranslation();
+                        cell.StopLayoutAnimation();
+                    }
+                }
+
+                return;
+            }
+
+            var offset = _scrollViewer.VerticalOffset;
+            var viewport = _scrollViewer.ViewportHeight;
+
+            var caughtUpTop = CaughtUp.Visibility == Visibility.Visible
+                ? CaughtUp.TransformToPoint(panel).Y - offset
+                : 0;
+
+            CaptureRows(panel, offset, viewport);
+
+            // The first row whose top is on screen stays where it is.
+            var anchor = -1;
+
+            for (int i = 0; i < _switchRows.Count; i++)
+            {
+                var row = _switchRows[i];
+                if (anchor < 0 && row.Top >= 0)
+                {
+                    anchor = i;
+                }
+
+                if (row.Cell != null && row.Cell.IsTranslationStale)
+                {
+                    row.Cell.UpdateTranslation();
+                }
+            }
+
+            ScrollingHost.UpdateLayout();
+            offset = _scrollViewer.VerticalOffset;
+
+            if (anchor >= 0 && _switchRows[anchor].Top < viewport)
+            {
+                offset = HoldAnchor(_switchRows[anchor], _switchRows[anchor].Top, offset);
+            }
+
+            var batch = ElementComposition.GetElementVisual(panel).Compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+
+            AnimateRows(panel, offset, viewport);
+
+            if (CaughtUp.Visibility == Visibility.Visible)
+            {
+                AnimateMove(CaughtUp, caughtUpTop - (CaughtUp.TransformToPoint(panel).Y - offset));
+            }
+
+            _switchRows.Clear();
+
+            _switchBatch = batch;
+            _switchBatch.Completed += OnShowMoreCompleted;
+            batch.End();
+
+            // Some of the containers were given more padding to animate with.
+            ScrollingHost.UpdateLayout();
+        }
+
+        private bool HasStaleTranslations(ItemsStackPanel panel)
+        {
+            for (int i = panel.FirstCacheIndex; i <= panel.LastCacheIndex; i++)
+            {
+                if (ScrollingHost.ContainerFromIndex(i) is SelectorItem { ContentTemplateRoot: NewsMessageCell { IsTranslationStale: true } })
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        #endregion
 
         private bool IsTextPressed(NewsMessageCell cell)
         {
@@ -1347,6 +1503,12 @@ namespace Telegram.Views.News
                 flyout.CreateFlyoutSeparator();
             }
 
+            if (ViewModel.Translator.GetState(entry) != NewsTranslationState.None && NewsTranslator.GetLanguageName(entry.Translation.Language) is string language)
+            {
+                flyout.CreateFlyoutItem(ViewModel.DoNotTranslate, entry, string.Format(Strings.DoNotTranslateLanguage, language), Icons.HandRight);
+                flyout.CreateFlyoutSeparator();
+            }
+
             flyout.CreateFlyoutItem(ViewModel.Share, entry, Strings.ShareFile, Icons.Share);
             flyout.CreateFlyoutItem(ViewModel.CopyLink, entry, Strings.CopyLink, Icons.Link);
 
@@ -1384,6 +1546,7 @@ namespace Telegram.Views.News
 
             PlaceAds();
             UpdateReads();
+            TranslatePosts();
         }
 
         /// <summary>
@@ -1731,6 +1894,7 @@ namespace Telegram.Views.News
         private void OnPanelSizeChanged(object sender, SizeChangedEventArgs e)
         {
             UpdateReads();
+            TranslatePosts();
         }
 
         // The posts are read while News is loaded and not covered, in the active window.
@@ -2654,7 +2818,14 @@ namespace Telegram.Views.News
 
                 if (container.ContentTemplateRoot is NewsMessageCell cell)
                 {
-                    cell.AnimateLayout(container, fromTop - top, fromHeight);
+                    if (cell.HasChanged || Math.Abs(fromTop - top) >= 0.5 || Math.Abs(fromHeight - height) >= 0.5)
+                    {
+                        cell.AnimateLayout(container, fromTop - top, fromHeight);
+                    }
+                    else
+                    {
+                        cell.StopLayoutAnimation();
+                    }
                 }
                 else
                 {
@@ -2711,6 +2882,7 @@ namespace Telegram.Views.News
             panel.CacheLength = length;
 
             UpdateRealizedCells();
+            ScheduleTranslations();
         }
 
         // Returns whether there was a switch under way. Rows off screen may be left in the old layout.

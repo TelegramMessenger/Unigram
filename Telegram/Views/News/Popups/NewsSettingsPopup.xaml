@@ -29,6 +29,33 @@
                                Style="{StaticResource InfoCaptionTextBlockStyle}" />
                 </StackPanel>
 
+                <StackPanel Visibility="{x:Bind ViewModel.CanTranslate}"
+                            BorderBrush="{ThemeResource SettingsItemBorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="0,0,0,16"
+                            Margin="0,0,0,16">
+                    <TextBlock Text="{CustomResource NewsSettingsTranslation}"
+                               Style="{StaticResource BaseTextBlockStyle}" />
+
+                    <CheckBox IsChecked="{x:Bind ViewModel.IsTranslationEnabled, Mode=TwoWay}"
+                              Content="{CustomResource NewsSettingsTranslatePosts}"
+                              Margin="0,4,0,0" />
+
+                    <StackPanel Visibility="{x:Bind ViewModel.IsTranslationEnabled, Mode=OneWay}">
+                        <controls:SettingsButton Click="{x:Bind ViewModel.ChooseTranslationTarget}"
+                                                 Content="{CustomResource NewsSettingsTranslateTo}"
+                                                 Badge="{x:Bind ViewModel.TranslationTargetName, Mode=OneWay}"
+                                                 Margin="-16,0" />
+
+                        <TextBlock Text="{CustomResource NewsTranslateSkip}"
+                                   Style="{StaticResource InfoCaptionTextBlockStyle}"
+                                   Margin="0,4,0,0" />
+
+                        <controls:WrapPanel x:Name="Languages"
+                                            Margin="-2,6,-2,-2" />
+                    </StackPanel>
+                </StackPanel>
+
                 <CheckBox IsChecked="{x:Bind ViewModel.IncludeArchivedChats, Mode=TwoWay}"
                           Content="{CustomResource NewsSettingsIncludeArchive}"
                           Margin="0,0,0,2" />

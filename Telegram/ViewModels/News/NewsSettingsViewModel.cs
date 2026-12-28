@@ -7,6 +7,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Telegram.Controls;
@@ -15,6 +16,8 @@ using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.Views.News.Popups;
+using Telegram.Views.Popups;
+using Windows.System.UserProfile;
 using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.ViewModels.News
@@ -33,6 +36,7 @@ namespace Telegram.ViewModels.News
         // Changed here: what another device sets no longer replaces it.
         private bool _archiveChanged;
         private bool _foldersChanged;
+        private bool _translationChanged;
 
         public NewsSettingsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
@@ -42,6 +46,8 @@ namespace Telegram.ViewModels.News
         public event EventHandler InterestsChanged;
 
         public event EventHandler FoldersChanged;
+
+        public event EventHandler TranslationChanged;
 
         public IReadOnlyList<NewsfeedInterestCategory> InterestCategories { get; private set; } = Array.Empty<NewsfeedInterestCategory>();
 
@@ -69,6 +75,7 @@ namespace Telegram.ViewModels.News
             }
 
             UpdateSources();
+            UpdateTranslation();
 
             return Task.WhenAll(LoadInterestsAsync(), LoadFoldersAsync(), LoadHiddenCountAsync());
         }
@@ -80,7 +87,11 @@ namespace Telegram.ViewModels.News
 
         public void Handle(UpdateNewsfeedSettings update)
         {
-            BeginOnUIThread(UpdateSources);
+            BeginOnUIThread(() =>
+            {
+                UpdateSources();
+                UpdateTranslation();
+            });
         }
 
         private void UpdateSources()
@@ -171,6 +182,215 @@ namespace Telegram.ViewModels.News
             }
 
             InterestsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        #endregion
+
+        #region Translation
+
+        // Normalized codes, apart from the target, which is sent as it was picked. The target is
+        // never translated and is not among the skipped ones.
+        private readonly HashSet<string> _skippedLanguages = new();
+        private string _translationTarget;
+
+        /// <summary>
+        /// Translating is part of Premium, and is not offered without it.
+        /// </summary>
+        public bool CanTranslate => ClientService.IsPremium;
+
+        private bool _isTranslationEnabled;
+        public bool IsTranslationEnabled
+        {
+            get => _isTranslationEnabled;
+            set
+            {
+                if (Set(ref _isTranslationEnabled, value))
+                {
+                    _translationChanged = true;
+                }
+            }
+        }
+
+        private string _translationTargetName;
+        public string TranslationTargetName
+        {
+            get => _translationTargetName;
+            set => Set(ref _translationTargetName, value);
+        }
+
+        /// <summary>
+        /// The languages to pick from as not to translate, the target first.
+        /// </summary>
+        public IReadOnlyList<string> Languages { get; private set; } = Array.Empty<string>();
+
+        private void UpdateTranslation()
+        {
+            if (_translationChanged)
+            {
+                return;
+            }
+
+            var settings = ClientService.NewsfeedSettings;
+            var languageCode = settings?.RecommendedNewsfeedTranslationLanguageCode ?? string.Empty;
+            var skipped = settings?.RecommendedNewsfeedDoNotTranslateLanguageCodes ?? Vector<string>.Empty;
+
+            _translationTarget = languageCode.Length > 0
+                ? languageCode
+                : Settings.Translate.To;
+
+            _skippedLanguages.Clear();
+
+            foreach (var language in skipped)
+            {
+                _skippedLanguages.Add(NewsTranslator.Normalize(language));
+            }
+
+            // Never turned on: whoever types in a language most likely reads it.
+            if (languageCode.Length == 0 && skipped.Count == 0)
+            {
+                foreach (var language in GetSystemLanguages())
+                {
+                    _skippedLanguages.Add(NewsTranslator.Normalize(language));
+                }
+            }
+
+            Set(ref _isTranslationEnabled, languageCode.Length > 0, nameof(IsTranslationEnabled));
+            UpdateLanguages();
+        }
+
+        private static IReadOnlyList<string> GetSystemLanguages()
+        {
+            try
+            {
+                return GlobalizationPreferences.Languages;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Windows can refuse to read the user's language preferences.
+                return Array.Empty<string>();
+            }
+        }
+
+        private void UpdateLanguages()
+        {
+            var target = NewsTranslator.Normalize(_translationTarget);
+            var languages = new List<string>
+            {
+                target
+            };
+
+            void Add(string language)
+            {
+                language = NewsTranslator.Normalize(language);
+
+                if (language.Length > 0 && !languages.Contains(language) && NewsTranslator.GetLanguageName(language) != null)
+                {
+                    languages.Add(language);
+                }
+            }
+
+            _skippedLanguages.Remove(target);
+
+            Add(LocaleService.Current.Id);
+
+            foreach (var language in GetSystemLanguages())
+            {
+                Add(language);
+            }
+
+            foreach (var language in Settings.Translate.DoNot)
+            {
+                Add(language);
+            }
+
+            foreach (var language in _skippedLanguages)
+            {
+                Add(language);
+            }
+
+            Languages = languages;
+            TranslationTargetName = NewsTranslator.GetLanguageName(target);
+
+            TranslationChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public bool IsLanguageSkipped(int index)
+        {
+            return index == 0 || _skippedLanguages.Contains(Languages[index]);
+        }
+
+        public void ToggleLanguage(int index)
+        {
+            // The target stays.
+            if (index == 0)
+            {
+                return;
+            }
+
+            if (!_skippedLanguages.Remove(Languages[index]))
+            {
+                _skippedLanguages.Add(Languages[index]);
+            }
+
+            _translationChanged = true;
+            TranslationChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public async void ChooseTranslationTarget()
+        {
+            var popup = new TranslateToPopup();
+
+            var confirm = await ShowPopupAsync(popup);
+            if (confirm == ModalPopupResult.Primary && popup.SelectedItem != null && popup.SelectedItem != _translationTarget)
+            {
+                _translationTarget = popup.SelectedItem;
+                _translationChanged = true;
+
+                UpdateLanguages();
+            }
+        }
+
+        public async void ChooseLanguages()
+        {
+            var target = NewsTranslator.Normalize(_translationTarget);
+            var items = new List<LanguagePackInfo>();
+
+            void Add(string language)
+            {
+                if (language == target || items.Any(x => x.Id == language))
+                {
+                    return;
+                }
+
+                items.Add(new LanguagePackInfo
+                {
+                    Id = language,
+                    Name = NewsTranslator.GetLanguageName(language),
+                    NativeName = new CultureInfo(language).NativeName
+                });
+            }
+
+            foreach (var language in TranslateToPopup.Languages)
+            {
+                Add(NewsTranslator.Normalize(language));
+            }
+
+            foreach (var language in _skippedLanguages)
+            {
+                Add(language);
+            }
+
+            var popup = new DoNotTranslatePopup(items, _skippedLanguages);
+
+            var confirm = await ShowPopupAsync(popup);
+            if (confirm == ModalPopupResult.Primary && popup.SelectedItems != null)
+            {
+                _skippedLanguages.Clear();
+                _skippedLanguages.UnionWith(popup.SelectedItems);
+                _translationChanged = true;
+
+                UpdateLanguages();
+            }
         }
 
         #endregion
@@ -294,6 +514,7 @@ namespace Telegram.ViewModels.News
         {
             var interests = await SaveInterestsAsync();
             var sources = await SaveSourcesAsync();
+            var translation = await SaveTranslationAsync();
 
             if (interests is Error)
             {
@@ -303,7 +524,11 @@ namespace Telegram.ViewModels.News
             {
                 ShowToast(error);
             }
-            else if (interests != null || sources != null)
+            else if (translation is Error translationError)
+            {
+                ShowToast(translationError);
+            }
+            else if (interests != null || sources != null || translation != null)
             {
                 ShowToast(Strings.NewsSettingsSaved, ToastPopupIcon.Success);
             }
@@ -320,6 +545,28 @@ namespace Telegram.ViewModels.News
             }
 
             return await ClientService.SendAsync(new SetNewsfeedInterestCategories(_selectedInterests.ToArray()));
+        }
+
+        private async Task<Td.Api.Object> SaveTranslationAsync()
+        {
+            if (!_translationChanged)
+            {
+                return null;
+            }
+
+            var settings = ClientService.NewsfeedSettings;
+
+            var languageCode = settings?.RecommendedNewsfeedTranslationLanguageCode ?? string.Empty;
+            var skipped = settings?.RecommendedNewsfeedDoNotTranslateLanguageCodes ?? Vector<string>.Empty;
+
+            var newLanguageCode = _isTranslationEnabled ? _translationTarget : string.Empty;
+
+            if (newLanguageCode == languageCode && _skippedLanguages.SetEquals(skipped.Select(NewsTranslator.Normalize)))
+            {
+                return null;
+            }
+
+            return await ClientService.SendAsync(new SetRecommendedNewsfeedTranslationSettings(newLanguageCode, _skippedLanguages.ToArray()));
         }
 
         private async Task<Td.Api.Object> SaveSourcesAsync()

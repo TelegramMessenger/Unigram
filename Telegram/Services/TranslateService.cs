@@ -29,6 +29,11 @@ namespace Telegram.Services
         Task<Object> TranslateAsync(FormattedText text, string toLanguage, string tone);
 
         bool Translate(MessageViewModel message, string toLanguage);
+
+        /// <summary>
+        /// Keeps a translation made elsewhere, for <see cref="Translate"/> to find.
+        /// </summary>
+        void SetTranslation(long chatId, long messageId, string toLanguage, StyledText text);
         bool Summarize(MessageViewModel message, string toLanguage);
     }
 
@@ -262,6 +267,11 @@ namespace Telegram.Services
 
             message.TranslatedText = null;
             return false;
+        }
+
+        public void SetTranslation(long chatId, long messageId, string toLanguage, StyledText text)
+        {
+            _translations[new TranslatedKey(chatId, messageId)] = new TranslatedMessage(toLanguage, new MessageTranslateResultText(toLanguage, text));
         }
 
         public bool Summarize(MessageViewModel message, string toLanguage)

@@ -125,6 +125,11 @@ namespace Telegram.ViewModels.News
 
         public NewsMessageDelegate Delegate { get; set; }
 
+        /// <summary>
+        /// Set by <see cref="NewsTranslator.Update"/> as the row comes near the screen of For you.
+        /// </summary>
+        public NewsTranslation Translation { get; set; }
+
         public NewsfeedPosition OldestPosition => new(Oldest.Date, Oldest.ChatId, Oldest.Id);
 
         public NewsfeedPosition NewestPosition => new(Newest.Date, Newest.ChatId, Newest.Id);

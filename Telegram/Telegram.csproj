@@ -1418,6 +1418,7 @@
     <Compile Include="ViewModels\News\NewsHiddenChannelsViewModel.cs" />
     <Compile Include="ViewModels\News\NewsSettingsViewModel.cs" />
     <Compile Include="ViewModels\News\NewsSponsoredQueue.cs" />
+    <Compile Include="ViewModels\News\NewsTranslator.cs" />
     <Compile Include="ViewModels\Stars\BuyViewModel.cs" />
     <Compile Include="ViewModels\Chats\ChatInviteLinksViewModel.cs" />
     <Compile Include="ViewModels\Supergroups\SupergroupProfileColorViewModel.cs" />

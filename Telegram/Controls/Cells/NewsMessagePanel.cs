@@ -25,6 +25,7 @@ namespace Telegram.Controls.Cells
     /// Expanded: the photo on the left, the title with the views and date at the right edge, then
     /// the full text and the media below the title.
     /// An ad's label takes the date's place, and follows the title in both.
+    /// What tells of a translation follows the title in compact, and stands over the text in expanded.
     /// </summary>
     public partial class NewsMessagePanel : Panel
     {
@@ -32,6 +33,8 @@ namespace Telegram.Controls.Cells
         private const double ExpandedPhotoSize = 48;
         private const double Spacing = 8;
         private const double ColumnSpacing = 12;
+
+        private const double CompactTranslationMaxWidth = 140;
 
         // Of Segoe UI, as a share of the font size.
         private const double CapHeight = 0.7;
@@ -47,7 +50,8 @@ namespace Telegram.Controls.Cells
             Thumbnail = 16,
             Text = 32,
             Media = 64,
-            Ad = 128
+            Ad = 128,
+            Translation = 256
         }
 
         // Set by the cell. The expanded parts stay null until the first expanded render.
@@ -55,6 +59,7 @@ namespace Telegram.Controls.Cells
         public TextBlock Title { get; set; }
         public TextBlock Date { get; set; }
         public UIElement Ad { get; set; }
+        public TextBlock Translation { get; set; }
         public UIElement Brief { get; set; }
         public NewsThumbnailPanel Thumbnail { get; set; }
         public UIElement Text { get; set; }
@@ -97,6 +102,7 @@ namespace Telegram.Controls.Cells
         private Rect _photoRect;
         private Rect _titleRect;
         private Rect _dateRect;
+        private Rect _translationRect;
         private Rect _briefRect;
         private Rect _textRect;
         private Rect _thumbnailRect;
@@ -105,6 +111,7 @@ namespace Telegram.Controls.Cells
         private Rect _photoFrom;
         private Rect _titleFrom;
         private Rect _dateFrom;
+        private Rect _translationFrom;
         private Rect _textFrom;
         private Rect _mediaFrom;
 
@@ -181,6 +188,11 @@ namespace Telegram.Controls.Cells
             Photo.Measure(CreateSize(ExpandedPhotoSize, ExpandedPhotoSize));
             Label.Measure(CreateSize(double.PositiveInfinity, double.PositiveInfinity));
 
+            if (IsVisible(Translation))
+            {
+                Translation.Measure(CreateSize(CompactTranslationMaxWidth, double.PositiveInfinity));
+            }
+
             var headerWidth = MeasureCompactTitle(width, thumbnail);
 
             if (Math.Abs(Title.DesiredSize.Height - _lineHeight) >= 0.5)
@@ -210,7 +222,9 @@ namespace Telegram.Controls.Cells
             _thumbnailWidth = thumbnail ? Thumbnail.GetWidth(_thumbnailSide) : 0;
 
             var headerWidth = Math.Max(0, width - (thumbnail ? _thumbnailWidth + ColumnSpacing : 0));
-            Title.Measure(CreateSize(Math.Max(0, headerWidth - CompactPhotoSize - Spacing - Spacing - Label.DesiredSize.Width), double.PositiveInfinity));
+            var translationWidth = IsVisible(Translation) ? Translation.DesiredSize.Width + Spacing : 0;
+
+            Title.Measure(CreateSize(Math.Max(0, headerWidth - CompactPhotoSize - Spacing - Spacing - Label.DesiredSize.Width - translationWidth), double.PositiveInfinity));
 
             return headerWidth;
         }
@@ -225,7 +239,18 @@ namespace Telegram.Controls.Cells
             ApplyPhotoScale((float)(CompactPhotoSize / ExpandedPhotoSize));
 
             var x = CompactPhotoSize + Spacing;
-            ArrangeHeader(x, x + Title.DesiredSize.Width + Spacing);
+            var labelX = x + Title.DesiredSize.Width + Spacing;
+
+            if (IsVisible(Translation))
+            {
+                var translation = Translation.DesiredSize;
+                var translationY = (_headerHeight - Title.DesiredSize.Height) / 2 + Title.BaselineOffset - Translation.BaselineOffset;
+
+                Translation.Arrange(_translationRect = CreateRect(labelX, translationY, translation.Width, translation.Height));
+                labelX += translation.Width + Spacing;
+            }
+
+            ArrangeHeader(x, labelX);
 
             Brief.Arrange(_briefRect = CreateRect(0, _headerHeight + 4, headerWidth, Brief.DesiredSize.Height));
 
@@ -277,6 +302,12 @@ namespace Telegram.Controls.Cells
                 TextWidthChanged?.Invoke(this, EventArgs.Empty);
             }
 
+            if (IsVisible(Translation))
+            {
+                Translation.Measure(CreateSize(contentWidth, double.PositiveInfinity));
+                height += 4 + Translation.DesiredSize.Height;
+            }
+
             if (IsVisible(Text))
             {
                 Text.Measure(CreateSize(contentWidth, double.PositiveInfinity));
@@ -324,6 +355,13 @@ namespace Telegram.Controls.Cells
 
             var y = _headerHeight;
 
+            if (IsVisible(Translation))
+            {
+                y += 4;
+                Translation.Arrange(_translationRect = CreateRect(left, y, Translation.DesiredSize.Width, Translation.DesiredSize.Height));
+                y += Translation.DesiredSize.Height;
+            }
+
             if (IsVisible(Text))
             {
                 y += 4;
@@ -355,6 +393,10 @@ namespace Telegram.Controls.Cells
             _photoFrom = _photoRect;
             _titleFrom = _titleRect;
             _dateFrom = _dateRect;
+
+            _translationFrom = IsVisible(Translation)
+                ? _translationRect
+                : default;
 
             _textFrom = IsVisible(expanded ? Text : Brief)
                 ? expanded ? _textRect : _briefRect
@@ -451,6 +493,8 @@ namespace Telegram.Controls.Cells
             AnimatePart(Title, Part.Title, _titleFrom, _titleRect);
             AnimatePart(Label, IsVisible(Ad) ? Part.Ad : Part.Date, _dateFrom, _dateRect);
 
+            AnimateTranslationLabel(false);
+
             var expanded = _layout == NewsLayout.Expanded;
 
             var text = expanded ? Text : Brief;
@@ -498,6 +542,65 @@ namespace Telegram.Controls.Cells
                 {
                     FadeOut(LeavingMedia, PartOf(LeavingMedia));
                 }
+            }
+        }
+
+        /// <summary>
+        /// The same for a row that stays in its layout while its post is translated or put back:
+        /// what the translation's line moved goes to its new place, and new words fade in.
+        /// </summary>
+        public void AnimateTranslation(bool textChanged)
+        {
+            if (!_captured)
+            {
+                return;
+            }
+
+            _captured = false;
+
+            AnimateTranslationLabel(true);
+
+            if (_dateFrom != _dateRect)
+            {
+                AnimatePart(Label, IsVisible(Ad) ? Part.Ad : Part.Date, _dateFrom, _dateRect);
+            }
+
+            var expanded = _layout == NewsLayout.Expanded;
+
+            var text = expanded ? Text : Brief;
+            var textPart = expanded ? Part.Text : Part.Brief;
+
+            if (textChanged)
+            {
+                FadeIn(text, textPart);
+            }
+            else if (IsVisible(text) && expanded && _textFrom.Y != _textRect.Y)
+            {
+                AnimatePart(text, textPart, _textFrom, _textRect);
+            }
+
+            if (expanded && IsVisible(Media) && _mediaFrom.Y != _mediaRect.Y)
+            {
+                AnimatePart(Media, Part.Media, _mediaFrom, _mediaRect);
+            }
+        }
+
+        // It moves between its two places as the layout is switched. Its words are other ones after
+        // a translation, and fade in.
+        private void AnimateTranslationLabel(bool changed)
+        {
+            if (!IsVisible(Translation))
+            {
+                return;
+            }
+
+            if (changed || _translationFrom.Width <= 0)
+            {
+                FadeIn(Translation, Part.Translation);
+            }
+            else
+            {
+                AnimatePart(Translation, Part.Translation, _translationFrom, _translationRect);
             }
         }
 
@@ -554,6 +657,7 @@ namespace Telegram.Controls.Cells
             ResetPart(Title, Part.Title);
             ResetPart(Date, Part.Date);
             ResetPart(Ad, Part.Ad);
+            ResetPart(Translation, Part.Translation);
             ResetPart(Brief, Part.Brief);
             ResetPart(Thumbnail, Part.Thumbnail);
             ResetPart(Text, Part.Text);

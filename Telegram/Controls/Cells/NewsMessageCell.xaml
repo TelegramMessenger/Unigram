@@ -23,6 +23,13 @@
                                    Style="{StaticResource CaptionTextBlockStyle}"
                                    FontFamily="{ThemeResource EmojiThemeFontFamilyWithSymbols}"
                                    Foreground="{ThemeResource SystemControlForegroundChromeDisabledLowBrush}" />
+                        <!-- The cell fills these in, and takes the link out while it leads nowhere. -->
+                        <TextBlock x:Name="TranslationLabel"
+                                   x:Load="False"
+                                   TextTrimming="CharacterEllipsis"
+                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                   FontFamily="{ThemeResource EmojiThemeFontFamilyWithSymbols}"
+                                   Foreground="{ThemeResource SystemControlForegroundChromeDisabledLowBrush}"><Run /><Run Foreground="{ThemeResource HyperlinkButtonForeground}" /><Hyperlink UnderlineStyle="None"><Run /></Hyperlink></TextBlock>
                         <controls:SettingsButton x:Name="AdLabel"
                                                  x:Load="False"
                                                  Style="{StaticResource SmallButtonStyle}"
