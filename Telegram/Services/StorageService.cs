@@ -33,8 +33,11 @@ namespace Telegram.Services
 
         public DownloadFolder(bool custom, FolderItem folder)
         {
+            // Null for the root of a drive.
             var directoryName = System.IO.Path.GetDirectoryName(folder.Path);
-            var path = System.IO.Path.Combine(directoryName, folder.DisplayName);
+            var path = directoryName != null
+                ? System.IO.Path.Combine(directoryName, folder.DisplayName)
+                : folder.Path;
 
             DisplayPath = path;
             Path = folder.Path;
