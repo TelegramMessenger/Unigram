@@ -69,9 +69,30 @@ namespace Telegram.Navigation
 
             // AppInstance is the package's own activation queue, and there is none to read without
             // an identity - the call throws rather than answering with nothing.
-            var args = ApiInfo.HasPackageIdentity ? AppInstance.GetActivatedEventArgs() : null;
+            IActivatedEventArgs args = null;
+            var failed = false;
 
-            if (args is LaunchActivatedEventArgs launch)
+            if (ApiInfo.HasPackageIdentity)
+            {
+                try
+                {
+                    args = AppInstance.GetActivatedEventArgs();
+                }
+                catch (Exception ex)
+                {
+                    // Answered by a broker process, which can be gone or not up yet. What the
+                    // launch carried is lost, the launch isn't.
+                    Logger.Error(ex);
+                    failed = true;
+                }
+            }
+
+            if (failed)
+            {
+                WatchDog.Launch(ApplicationExecutionState.NotRunning);
+                CallInternalActivated(new PlainActivatedEventArgs(ApplicationExecutionState.NotRunning));
+            }
+            else if (args is LaunchActivatedEventArgs launch)
             {
                 Logger.Info(launch.Kind);
                 WatchDog.Launch(launch.PreviousExecutionState);

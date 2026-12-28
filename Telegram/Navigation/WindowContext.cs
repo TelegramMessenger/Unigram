@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Controls;
@@ -1603,8 +1604,10 @@ namespace Telegram.Navigation
                 {
                     uri = protocol.Uri.ToString();
                 }
-                catch (UriFormatException ex)
+                catch (Exception ex) when (ex is UriFormatException or COMException)
                 {
+                    // COMException: the arguments live in the process that redirected the launch,
+                    // which can be gone by now.
                     Logger.Error(ex);
                     uri = null;
                 }
