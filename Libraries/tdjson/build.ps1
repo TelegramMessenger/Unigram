@@ -229,7 +229,13 @@ function export {
       Remove-Item $folder -Force -Recurse -ErrorAction SilentlyContinue
       New-Item -ItemType Directory -Force -Path $folder
 
-      cp build-$target/${arch}/RelWithDebInfo/* -include "zlib*","tdjson.pdb","tdjson.dll" $folder
+      cp build-$target/${arch}/RelWithDebInfo/* -include "tdjson.pdb","tdjson.dll" $folder
+
+      # zlib comes from the vcpkg tree with its PDB: the build folder's copy has none, and the tree's
+      # PDB stops matching it as soon as vcpkg rebuilds zlib.
+      $vcpkg = ResolveVcpkgPaths $arch $target
+      $bin = Join-Path $vcpkg.VcpkgInstalledDir.TrimEnd('\') "$($vcpkg.TelegramVcpkgTriplet)\bin"
+      cp (Join-Path $bin "zlib1.dll"), (Join-Path $bin "zlib.pdb") $folder
     }
   }
 }

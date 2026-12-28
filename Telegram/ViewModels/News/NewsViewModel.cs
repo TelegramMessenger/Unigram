@@ -62,7 +62,7 @@ namespace Telegram.ViewModels.News
             ForYou = new NewsForYouCollection(clientService);
             ForYou.InterestsChanged += OnForYouInterestsChanged;
             ForYou.Restarted += OnForYouRestarted;
-            Added = new NewsAddedCollection(clientService, 0);
+            Added = new NewsAddedCollection(clientService);
             Added.ReadPositionLoaded += OnReadPositionLoaded;
             Added.Restarted += OnAddedRestarted;
 
@@ -73,6 +73,22 @@ namespace Telegram.ViewModels.News
             Search = new NewsSearchCollection(clientService);
 
             Reads = new NewsReadTracker(clientService);
+
+            // Only as News opens: another device changing it must not move the tab under the reader.
+            if (clientService.NewsfeedSettings is { IsRecommendedNewsfeedSelected: false })
+            {
+                _selectedTab = NewsFeedTab.Added;
+            }
+
+            if (settingsService.News.HasExpandedLayout)
+            {
+                _layout = NewsLayout.Expanded;
+                _ = SendLayoutAsync();
+            }
+            else
+            {
+                _layout = AccountLayout;
+            }
         }
 
         public IStorageService StorageService => _storageService;
@@ -121,17 +137,71 @@ namespace Telegram.ViewModels.News
             }
         }
 
+        /// <summary>
+        /// Opens News on this tab from now on, on every device.
+        /// </summary>
+        public void SaveTab(NewsFeedTab tab)
+        {
+            ClientService.Send(new SetNewsfeedRecommendedTabSelected(tab == NewsFeedTab.ForYou));
+        }
+
+        private NewsLayout _layout;
         public NewsLayout Layout
         {
-            get => Settings.News.Layout;
+            get => _layout;
             set
             {
-                if (Settings.News.Layout != value)
+                if (_layout != value)
                 {
-                    Settings.News.Layout = value;
+                    _layout = value;
                     RaisePropertyChanged();
                 }
             }
+        }
+
+        private int _savingLayout;
+
+        /// <summary>
+        /// The layout to show: the account's, or the one shown while it is being saved.
+        /// </summary>
+        public NewsLayout AccountLayout => _savingLayout > 0
+            ? _layout
+            : ClientService.NewsfeedSettings is { UseExpandedView: true }
+            ? NewsLayout.Expanded
+            : NewsLayout.Compact;
+
+        /// <summary>
+        /// Raised when <see cref="AccountLayout"/> may have changed, for the page to switch to it.
+        /// </summary>
+        public event EventHandler AccountLayoutChanged;
+
+        public async void SaveLayout()
+        {
+            Settings.News.RemoveLayout();
+
+            var response = await SendLayoutAsync();
+            if (response is Error error)
+            {
+                ShowToast(error);
+            }
+        }
+
+        private async Task<Td.Api.Object> SendLayoutAsync()
+        {
+            _savingLayout++;
+
+            var response = await ClientService.SendAsync(new SetNewsfeedExpandedView(_layout == NewsLayout.Expanded));
+
+            _savingLayout--;
+
+            if (response is Ok)
+            {
+                Settings.News.RemoveLayout();
+            }
+
+            // Back to the account's if it was refused.
+            AccountLayoutChanged?.Invoke(this, EventArgs.Empty);
+            return response;
         }
 
         protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
@@ -189,6 +259,7 @@ namespace Telegram.ViewModels.News
                 .Subscribe<UpdateMessageContent>(Handle)
                 .Subscribe<UpdateMessageInteractionInfo>(Handle)
                 .Subscribe<UpdateNewsfeedReadPosition>(Handle)
+                .Subscribe<UpdateNewsfeedSettings>(Handle)
                 .Subscribe<UpdateSupergroupIsMember>(Handle);
         }
 
@@ -637,7 +708,7 @@ namespace Telegram.ViewModels.News
 
             if (_pendingRead != null)
             {
-                ClientService.Send(new ReadNewsfeed(Added.ChatFolderId, _pendingRead));
+                ClientService.Send(new ReadNewsfeed(_pendingRead));
                 _pendingRead = null;
             }
         }
@@ -648,7 +719,7 @@ namespace Telegram.ViewModels.News
 
         public void Handle(UpdateNewsfeedReadPosition update)
         {
-            if (update.ChatFolderId != Added.ChatFolderId || update.ReadPosition == null)
+            if (update.ReadPosition == null)
             {
                 return;
             }
@@ -660,6 +731,11 @@ namespace Telegram.ViewModels.News
                     _readPosition = update.ReadPosition;
                 }
             });
+        }
+
+        public void Handle(UpdateNewsfeedSettings update)
+        {
+            BeginOnUIThread(() => AccountLayoutChanged?.Invoke(this, EventArgs.Empty));
         }
 
         public void Handle(UpdateNewMessage update)

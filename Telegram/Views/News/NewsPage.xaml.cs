@@ -99,8 +99,16 @@ namespace Telegram.Views.News
             Unloaded += OnUnloaded;
         }
 
+        protected override void OnNavigatedTo(NavigatedEventArgs e)
+        {
+            Navigation.SelectedIndex = (int)ViewModel.SelectedTab;
+        }
+
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            // Changed elsewhere while the page was away: without the scroll viewer it isn't animated.
+            SetLayout(ViewModel.AccountLayout);
+
             _scrollViewer = ScrollingHost.GetScrollViewer();
 
             if (_scrollViewer != null)
@@ -115,6 +123,7 @@ namespace Telegram.Views.News
             ViewModel.PropertyChanged += OnViewModelPropertyChanged;
             ViewModel.Added.InsertingAtTop += OnInsertingAtTop;
             ViewModel.InterestsChanged += OnInterestsChanged;
+            ViewModel.AccountLayoutChanged += OnAccountLayoutChanged;
             ViewModel.AdsLoaded += OnAdsLoaded;
 
             // Handled or not: a click on a row or a link counts as much as one on the background.
@@ -430,6 +439,7 @@ namespace Telegram.Views.News
                 ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
                 ViewModel.Added.InsertingAtTop -= OnInsertingAtTop;
                 ViewModel.InterestsChanged -= OnInterestsChanged;
+                ViewModel.AccountLayoutChanged -= OnAccountLayoutChanged;
                 ViewModel.AdsLoaded -= OnAdsLoaded;
             }
 
@@ -1943,6 +1953,8 @@ namespace Telegram.Views.News
 
         private void SelectTab(NewsFeedTab tab)
         {
+            ViewModel.SaveTab(tab);
+
             // A search shows the same results from either tab: each tab keeps the position it had
             // when the search began.
             if (ViewModel.IsSearching)
@@ -2154,7 +2166,21 @@ namespace Telegram.Views.News
 
         private void Layout_Click(object sender, RoutedEventArgs e)
         {
-            SetLayout(ViewModel.Layout == NewsLayout.Compact ? NewsLayout.Expanded : NewsLayout.Compact);
+            PickLayout(ViewModel.Layout == NewsLayout.Compact ? NewsLayout.Expanded : NewsLayout.Compact);
+        }
+
+        private void OnAccountLayoutChanged(object sender, EventArgs e)
+        {
+            SetLayout(ViewModel.AccountLayout);
+        }
+
+        private void PickLayout(NewsLayout layout)
+        {
+            if (ViewModel.Layout != layout)
+            {
+                SetLayout(layout);
+                ViewModel.SaveLayout();
+            }
         }
 
         private void SetLayout(NewsLayout layout)
@@ -2321,7 +2347,7 @@ namespace Telegram.Views.News
             else if (Math.Abs(progress) >= 1)
             {
                 _pinchArmed = false;
-                SetLayout(progress > 0 ? NewsLayout.Expanded : NewsLayout.Compact);
+                PickLayout(progress > 0 ? NewsLayout.Expanded : NewsLayout.Compact);
             }
         }
 

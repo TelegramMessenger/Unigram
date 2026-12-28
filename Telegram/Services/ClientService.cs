@@ -115,6 +115,11 @@ namespace Telegram.Services
 
         UnconfirmedSession UnconfirmedSession { get; }
 
+        /// <summary>
+        /// Null until TDLib sends them.
+        /// </summary>
+        NewsfeedSettings NewsfeedSettings { get; }
+
         MessageSender MyId { get; }
         IOptionsService Options { get; }
         JsonValueObject Config { get; }
@@ -414,6 +419,8 @@ namespace Telegram.Services
         private int _preparedLogsVerbosity = -1;
 
         private UnconfirmedSession _unconfirmedSession;
+
+        private NewsfeedSettings _newsfeedSettings;
 
         private Vector<string> _diceEmojis;
 
@@ -1080,6 +1087,7 @@ namespace Telegram.Services
             _storyStealthMode = new();
             _contactCloseBirthdays = null;
             _unconfirmedSession = null;
+            _newsfeedSettings = null;
             AccentColors = null;
             AvailableAccentColors = null;
             ProfileColors = null;
@@ -1586,6 +1594,8 @@ namespace Telegram.Services
         }
 
         public UnconfirmedSession UnconfirmedSession => _unconfirmedSession;
+
+        public NewsfeedSettings NewsfeedSettings => _newsfeedSettings;
 
         public AuthorizationState AuthorizationState => _authorizationState;
 
@@ -4552,6 +4562,9 @@ namespace Telegram.Services
 
                 case UpdateUnconfirmedSession updateUnconfirmedSession:
                     _unconfirmedSession = updateUnconfirmedSession.Session;
+                    break;
+                case UpdateNewsfeedSettings updateNewsfeedSettings:
+                    _newsfeedSettings = updateNewsfeedSettings.Settings;
                     break;
                 case UpdateAttachmentMenuBots updateAttachmentMenuBots:
                     _attachmentMenuBots = updateAttachmentMenuBots.Bots;

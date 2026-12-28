@@ -474,21 +474,16 @@ namespace Telegram.ViewModels.News
     /// </summary>
     public partial class NewsAddedCollection : NewsFeedCollection
     {
-        private readonly int _chatFolderId;
-
         private bool _hasNewer;
         private bool _loadingNewer;
 
         // The next first page starts from the newest post rather than the read one.
         private bool _fromNewest;
 
-        public NewsAddedCollection(IClientService clientService, int chatFolderId)
+        public NewsAddedCollection(IClientService clientService)
             : base(clientService)
         {
-            _chatFolderId = chatFolderId;
         }
-
-        public int ChatFolderId => _chatFolderId;
 
         /// <summary>
         /// Whether there are posts newer than the top row that the list does not hold yet.
@@ -532,11 +527,11 @@ namespace Telegram.ViewModels.News
             if (initial)
             {
                 _fromNewest = false;
-                response = await _clientService.SendAsync(new GetNewsfeed(_chatFolderId, null, !fromNewest, 0, PageSize));
+                response = await _clientService.SendAsync(new GetNewsfeed(null, !fromNewest, 0, PageSize));
             }
             else
             {
-                response = await _clientService.SendAsync(new GetNewsfeed(_chatFolderId, this[last].OldestPosition, false, 0, PageSize));
+                response = await _clientService.SendAsync(new GetNewsfeed(this[last].OldestPosition, false, 0, PageSize));
             }
 
             if (generation != Generation)
@@ -602,7 +597,7 @@ namespace Telegram.ViewModels.News
 
             // A negative offset asks for that many posts newer than the position, ahead of the
             // position itself; anything not newer than the newest held is dropped below.
-            var response = await _clientService.SendAsync(new GetNewsfeed(_chatFolderId, newest, false, -PageSize, PageSize));
+            var response = await _clientService.SendAsync(new GetNewsfeed(newest, false, -PageSize, PageSize));
 
             // Restarted while this was in flight: the list it was loading for is gone.
             if (generation != Generation)
@@ -639,7 +634,7 @@ namespace Telegram.ViewModels.News
             var generation = Generation;
             var newest = first.NewestPosition;
 
-            var response = await _clientService.SendAsync(new GetNewsfeed(_chatFolderId, null, false, 0, PageSize));
+            var response = await _clientService.SendAsync(new GetNewsfeed(null, false, 0, PageSize));
 
             if (generation != Generation)
             {

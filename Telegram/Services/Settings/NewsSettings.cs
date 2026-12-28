@@ -21,11 +21,15 @@ namespace Telegram.Services.Settings
 
         }
 
-        private int? _layout;
-        public NewsLayout Layout
+        /// <summary>
+        /// Whether Expanded was chosen on this device before the account kept the layout. It is sent
+        /// to the account once, then removed.
+        /// </summary>
+        public bool HasExpandedLayout => GetValueOrDefault("Layout", (int)NewsLayout.Compact) == (int)NewsLayout.Expanded;
+
+        public void RemoveLayout()
         {
-            get => (NewsLayout)(_layout ??= GetValueOrDefault("Layout", (int)NewsLayout.Compact));
-            set => AddOrUpdateValue(ref _layout, "Layout", (int)value);
+            _container.Remove("Layout");
         }
     }
 }
