@@ -982,7 +982,7 @@ namespace Telegram.Controls.RichEditor
                 var link = _peer.Document != null ? _peer.GetAttribute(_start, _end, attributeId) : null;
                 return link is RichTextRangeProvider || link == DependencyProperty.UnsetValue
                     ? link
-                    : throw new NotSupportedException();
+                    : throw new WatchDog.HandledNotSupportedException();
             }
 
             if (_peer.Document == null)

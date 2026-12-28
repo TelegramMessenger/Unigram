@@ -306,6 +306,13 @@ namespace Telegram
             Append(stowed, NativeUtils.GetBackTrace("ReportedFrom", string.Empty));
         }
 
+        /// <summary>
+        /// Thrown for the HRESULT it carries, which the caller across the ABI takes for an answer.
+        /// </summary>
+        internal sealed class HandledNotSupportedException : NotSupportedException
+        {
+        }
+
 #if NET9_0_OR_GREATER
         // Re-entrancy: serialising a report throws often enough on its own, and a handler that
         // reports its own failure never returns.
@@ -353,7 +360,7 @@ namespace Telegram
                 return;
             }
 
-            if (IgnoreInvalidCast && e.Exception is InvalidCastException)
+            if (e.Exception is HandledNotSupportedException || (IgnoreInvalidCast && e.Exception is InvalidCastException))
             {
                 return;
             }
