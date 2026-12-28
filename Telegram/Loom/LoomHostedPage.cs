@@ -396,6 +396,8 @@ namespace Telegram.Views
             ("unreadText", "ChatUnreadLabelBrush"),
             ("toast", "AcrylicToastFillColorBaseBrush"),
             ("toastLine", "SurfaceStrokeColorDefaultBrush"),
+            ("tooltip", "ToolTipBackgroundBrush"),
+            ("tooltipLine", "SurfaceStrokeColorFlyoutBrush"),
             ("dialog", "ContentDialogBackground"),
             ("solid", "SolidBackgroundFillColorBaseBrush"),
             // What the engine puts under a row while it is dragged. In dark, "solid" is too close to the page's own color.

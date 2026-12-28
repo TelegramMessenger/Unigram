@@ -45,6 +45,8 @@ extern color accent,
     textSecondary,
     toast,
     toastLine,
+    tooltip,
+    tooltipLine,
     unread,
     unreadText
 extern font balance, body, caption, subtitle, title, toast, toastCaption
@@ -298,6 +300,7 @@ extern string AccDescrMoreOptions,
     FolderShowTags,
     FontFamily,
     FontSizePreviewReply,
+    ForwardedFrom,
     Gift2PeerColorEmptyButton,
     Gift2ResaleFilterCollection,
     GramEarningsTitle,
@@ -493,7 +496,8 @@ type ChatLook {
     incomingTime: color,
     outgoingTime: color,
     incomingEdge: color,
-    outgoingEdge: color
+    outgoingEdge: color,
+    incomingHeader: color
 }
 type ChatName {
     color: color,
@@ -1703,13 +1707,13 @@ component ChatPreviewArea(wallpaper: string = "wallpaper:default") {
 }
 
 // A bubble is as wide as its text, up to 432, and never as wide as the reply needs: a Grid asks for 80 and takes what it gets.
-// The name is shown with the sender's picture, and the link under the text, as in a group.
+// The name is shown with the sender's picture, and the link under the text, as in a group. A page can put a header of its own in the reply's place.
 component ChatPreviewIncoming(
     look: ChatLook?,
-    name: ChatName?,
+    name: ChatName? = nil,
     message: ChatMessage?,
-    title: string,
-    reply: string,
+    title: string = "",
+    reply: string = "",
     radius: number,
     textSize: number,
     sender: string = "",
@@ -1717,7 +1721,8 @@ component ChatPreviewIncoming(
     chat: int = 0,
     site: string = "",
     linkTitle: string = "",
-    linkText: string = ""
+    linkText: string = "",
+    trailing: number = 50
 ) {
     HStack(alignment: .bottom) {
         if user != 0 || chat != 0 {
@@ -1737,18 +1742,20 @@ component ChatPreviewIncoming(
                         .lineLimit(1)
                         .padding(h: 10, v: 2)
                 }
-                Grid(columns: 1, spacing: 8, rowSpacing: 8) {
-                    ChatPreviewQuote(name: name) {
-                        Text(title)
-                            .font(.caption, weight: .semibold)
-                            .foreground(name?.color ?? .text)
-                            .lineLimit(1)
-                        Text(reply)
-                            .font(.caption)
-                            .foreground(look?.incomingText ?? .text)
-                            .lineLimit(1)
-                    }
-                }.padding(h: 10, v: 4).frame(minWidth: 164)
+                slot header {
+                    Grid(columns: 1, spacing: 8, rowSpacing: 8) {
+                        ChatPreviewQuote(name: name) {
+                            Text(title)
+                                .font(.caption, weight: .semibold)
+                                .foreground(name?.color ?? .text)
+                                .lineLimit(1)
+                            Text(reply)
+                                .font(.caption)
+                                .foreground(look?.incomingText ?? .text)
+                                .lineLimit(1)
+                        }
+                    }.padding(h: 10, v: 4).frame(minWidth: 164)
+                }
                 if site != "" {
                     Text(message?.text ?? "")
                         .font(.body, size: textSize)
@@ -1796,8 +1803,8 @@ component ChatPreviewIncoming(
         }
         Spacer()
     }
-    .padding(top: 8, leading: 12, trailing: 50)
-    .frame(maxWidth: user != 0 || chat != 0 ? 532 : 494)
+    .padding(top: 8, leading: 12, trailing: trailing)
+    .frame(maxWidth: (user != 0 || chat != 0 ? 482 : 444) + trailing)
     .alignSelf(.leading)
 }
 

@@ -76,6 +76,118 @@ component PrivacyExceptions(
     }
 }
 
+// Under the pointer the two lines get one shape, as wide as each of them and round where they meet.
+component ForwardHeader(
+    name: string,
+    picture: string,
+    weight: FontWeight,
+    color: color?,
+    $isOver: bool,
+    $isHeld: bool,
+    $first: Frame,
+    $second: Frame
+) {
+    ZStack(alignment: .topLeading) {
+        if isOver || isHeld {
+            let top = first.width + 8
+            let end = second.width + 8
+            let middle = first.height
+            let bottom = first.height + second.height
+            let round = min(4, abs(top - end))
+            let turn = top > end ? 1 : -1
+            Path(
+                "M4 0H\(top - 4)A4 4 0 0 1 \(top) 4V\(middle - round)A\(round) \(round) 0 0 \(top > end ? 1 : 0) \(top - turn * round) \(middle)H\(end + turn * round)A\(round) \(round) 0 0 \(top > end ? 0 : 1) \(end) \(middle + round)V\(bottom - 4)A4 4 0 0 1 \(end - 4) \(bottom)H4A4 4 0 0 1 0 \(bottom - 4)V4A4 4 0 0 1 4 0Z",
+                box: Size(width: max(top, end), height: bottom)
+            )
+                .fill((color ?? .text).opacity(isHeld ? 0.15 : 0.1))
+                .frame(width: max(top, end), height: bottom)
+                .scale(x: env.rightToLeft ? -1 : 1)
+                .margin(h: -4)
+        }
+        VStack {
+            Text(l10n("ForwardedFrom"))
+                .font(.caption)
+                .foreground(color ?? .text)
+                .lineLimit(1)
+                .alignSelf(.leading)
+                .geometry($first)
+            HStack(spacing: 4) {
+                Surface(picture).frame(width: 16, height: 16)
+                Text(name)
+                    .font(.caption, weight: weight)
+                    .foreground(color ?? .text)
+                    .lineLimit(1)
+            }.alignSelf(.leading).geometry($second)
+        }
+    }
+    .fillWidth()
+    .cursor(.hand)
+    .onHover { e => isOver = e.inside }
+    .onPress { e => isHeld = e.down }
+    .margin(h: 10, v: 2)
+}
+
+// The label lies over the end of the bubble on purpose: it is about the name in it.
+component ForwardsPreview(
+    value: PrivacyValue,
+    look: ChatLook?,
+    message: ChatMessage?,
+    name: string,
+    account: int,
+    radius: number,
+    textSize: number,
+    $isOver: bool,
+    $isHeld: bool,
+    $first: Frame,
+    $second: Frame
+) {
+    ZStack(alignment: .bottomLeading) {
+        ChatPreviewArea {
+            ChatPreviewIncoming(
+                look: look,
+                message: message,
+                radius: radius,
+                textSize: textSize,
+                trailing: 12
+            ) {
+                header: {
+                    ForwardHeader(
+                        name: name,
+                        picture: value == .DisallowAll ? "given:1" : "user:\(account)",
+                        weight: value == .DisallowAll ? .regular : .semibold,
+                        color: look?.incomingHeader,
+                        isOver: $isOver,
+                        isHeld: $isHeld,
+                        first: $first,
+                        second: $second
+                    )
+                }
+            }.margin(v: -2)
+        }.cornerRadius(4).clip()
+        Text(
+            l10n(
+                value == .AllowAll
+                    ? "PrivacyForwardsEverybody"
+                    : value == .AllowContacts
+                        ? "PrivacyForwardsContacts"
+                        : "PrivacyForwardsNobody"
+            )
+        )
+            .font(.caption)
+            .padding(h: 10, top: 7, bottom: 9)
+            .frame(maxWidth: 320)
+            .background(.tooltip)
+            .cornerRadius(4)
+            .border(.tooltipLine, background: .inner)
+            .shadow(color(light: #00000024, dark: #00000042), radius: 8, y: 4)
+            .margin(leading: 22, bottom: 4)
+    }
+    .padding(1)
+    .fillWidth()
+    .cornerRadius(4)
+    .border(.cardLine, background: .inner)
+}
+
 component GiftType(title: string, isOn: bool, locked: bool) {
     SettingsCheckBoxItem(
         title: l10n(title),
@@ -122,7 +234,13 @@ component SettingsPrivacyRulesPage(
     maxPrice: string = "",
     priceText: string = "",
     priceInfo: string = "",
-    atMaxPrice: bool = false
+    atMaxPrice: bool = false,
+    look: ChatLook? = nil,
+    forwarded: ChatMessage? = nil,
+    accountName: string = "",
+    account: int = 0,
+    bubbleRadius: number = 0.0,
+    messageSize: number = 14.0
 ) {
     event always()
     event copyPhoneLink()
@@ -136,10 +254,29 @@ component SettingsPrivacyRulesPage(
     event toggleGiftType(value: int)
     event unlockPrice()
 
+    state isNameOver = false
+    state isNameHeld = false
+    state forwardedLine = Frame()
+    state nameLine = Frame()
+
     ScrollView {
         SettingsPage {
             if rule == .Forwards {
-                Section { Surface("forwardsPreview").fillWidth().id("forwardsPreview") }
+                Section {
+                    ForwardsPreview(
+                        value: selectedItem,
+                        look: look,
+                        message: forwarded,
+                        name: accountName,
+                        account: account,
+                        radius: bubbleRadius,
+                        textSize: messageSize,
+                        isOver: $isNameOver,
+                        isHeld: $isNameHeld,
+                        first: $forwardedLine,
+                        second: $nameLine
+                    )
+                }
             }
             if rule == .Gifts {
                 Section(footerSpans: giftButtonInfo) {

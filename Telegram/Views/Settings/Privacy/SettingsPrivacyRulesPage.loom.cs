@@ -26,7 +26,6 @@ using Telegram.ViewModels.Settings;
 using Telegram.Views.Popups;
 using Telegram.Views.Settings.Popups;
 using Telegram.Views.Settings.Privacy;
-using Windows.Foundation;
 using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -219,11 +218,9 @@ namespace Telegram.Views.Settings.Privacy
         private const int PriceStepPositions = 20;
         private int[] _priceSteps = PriceStepValues;
 
-        // Forwards shows a forwarded message as others would see it, in XAML until pages draw chats.
-        private SettingsPrivacyShowForwardedPreview? _forwardsPreview;
-        private StackPanel? _forwardsHost;
-        private double _forwardsHeight;
-        private ulong _forwardsItem;
+        // Forwards shows a message of the account's own as others would see it forwarded.
+        private User? _account;
+        private WindowContext? _window;
 
         private bool _completed;
         private bool _saving;
@@ -237,6 +234,14 @@ namespace Telegram.Views.Settings.Privacy
         internal SettingsPrivacyRulesView Use(UserPrivacySetting setting)
         {
             _setting = setting;
+
+            if (setting is UserPrivacySettingShowLinkInForwardedMessages)
+            {
+                _account = ClientService.GetUser(ClientService.Options.MyId);
+                Look = LoomChatLook.Of(null, null);
+                Forwarded = LoomChatMessage.Of(Strings.PrivacyForwardsMessageLine, DateTime.Now, false);
+            }
+
             return this;
         }
 
@@ -386,7 +391,6 @@ namespace Telegram.Views.Settings.Privacy
                     RaisePropertyChanged(nameof(FooterSpans));
                     RaisePropertyChanged(nameof(ExceptionsFooterSpans));
                     RaisePropertyChanged(nameof(HasPhotoForRest));
-                    _forwardsPreview?.UpdateValue(_rules.Value);
                     ShowDone();
                 }
             }
@@ -670,6 +674,11 @@ namespace Telegram.Views.Settings.Privacy
                 }
             }
 
+            if (_setting is UserPrivacySettingShowLinkInForwardedMessages)
+            {
+                ShowForwarded();
+            }
+
             if (_setting is UserPrivacySettingShowPhoneNumber && ClientService.TryGetUser(ClientService.Options.MyId, out User user))
             {
                 _phoneLink = MeUrlPrefixConverter.Convert(ClientService, $"+{user.PhoneNumber}");
@@ -814,7 +823,6 @@ namespace Telegram.Views.Settings.Privacy
             RaisePropertyChanged(nameof(FooterSpans));
             RaisePropertyChanged(nameof(ExceptionsFooterSpans));
             RaisePropertyChanged(nameof(HasPhotoForRest));
-            _forwardsPreview?.UpdateValue(_rules.Value);
             ShowDone();
         }
 
@@ -885,78 +893,60 @@ namespace Telegram.Views.Settings.Privacy
             RefreshGivenPicture(0);
         }
 
-        protected override unsafe nint MakeContent(LoomItem* item)
+        #region Forwarded message
+
+        private LoomChatLook? Look { get; set; }
+
+        private LoomChatMessage? Forwarded { get; set; }
+
+        private string AccountName => _account?.FullName() ?? string.Empty;
+
+        private long Account => _account?.Id ?? 0;
+
+        private double BubbleRadius => AppSettings.Appearance.BubbleRadius;
+
+        private double MessageSize => AppSettings.Appearance.MessageFontSize;
+
+        private void ShowForwarded()
         {
-            if (!item->Content->Name.Is("forwardsPreview"u8))
+            if (_window == null && Window is WindowContext window)
             {
-                return 0;
+                _window = window;
+                _window.ChatThemeChanged += OnChatThemeChanged;
             }
 
-            EnsureForwardsPreview();
-            _forwardsItem = item->Id;
-
-            return ToNative(_forwardsHost!);
+            RaisePropertyChanged(nameof(BubbleRadius));
+            RaisePropertyChanged(nameof(MessageSize));
+            RefreshLook();
         }
 
-        protected override void DropContent(ulong item)
+        private void OnChatThemeChanged(object? sender, EventArgs e) => RefreshLook();
+
+        private void RefreshLook()
         {
-            if (item == _forwardsItem)
-            {
-                _forwardsItem = 0;
-            }
+            Look = LoomChatLook.Of(_window);
+            RaisePropertyChanged(nameof(Look));
         }
 
-        protected override unsafe bool MeasureContent(LoomMeasure* what, out LoomPoint size)
+        protected override void OnNavigatedFrom(NavigationState suspensionState, bool suspending)
         {
-            if (what->Kind != LoomItemKind.Content || !((LoomContent*)what->As)->Name.Is("forwardsPreview"u8))
+            if (_window != null)
             {
-                size = default;
-                return false;
-            }
-
-            EnsureForwardsPreview();
-            _forwardsPreview!.Measure(new Size((float)what->MaxWidth, float.PositiveInfinity));
-            _forwardsHeight = _forwardsPreview.DesiredSize.Height;
-
-            size = new LoomPoint { X = _forwardsPreview.DesiredSize.Width, Y = _forwardsHeight };
-            return true;
-        }
-
-        // The page gives what it places a fixed size, so the preview is in a panel that lets it have
-        // the height it wants.
-        private void EnsureForwardsPreview()
-        {
-            if (_forwardsPreview != null)
-            {
-                return;
-            }
-
-            _forwardsPreview = new SettingsPrivacyShowForwardedPreview();
-            _forwardsPreview.Update(ClientService, Settings, Aggregator, _rules.Value);
-            _forwardsPreview.SizeChanged += OnForwardsPreviewSizeChanged;
-
-            _forwardsHost = new StackPanel();
-            _forwardsHost.Children.Add(_forwardsPreview);
-        }
-
-        private void OnForwardsPreviewSizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            if (_forwardsItem != 0 && e.NewSize.Height != _forwardsHeight)
-            {
-                SizeChanged(_forwardsItem);
+                _window.ChatThemeChanged -= OnChatThemeChanged;
+                _window = null;
             }
         }
 
-        protected override void OnClosing()
-        {
-            if (_forwardsPreview != null)
-            {
-                _forwardsPreview.SizeChanged -= OnForwardsPreviewSizeChanged;
-            }
-        }
+        #endregion
 
+        // 0 is the public photo, and 1 the letters a forwarded message shows of a name without an account.
         protected override ProfilePictureSource? GetGivenPicture(long key)
         {
+            if (key == 1)
+            {
+                return ProfilePictureSourceText.GetNameForUser(AccountName, long.MinValue);
+            }
+
             if (_publicPhoto != null && ClientService.TryGetUser(ClientService.Options.MyId, out User user))
             {
                 return ProfilePictureSource.ChatPhoto(ClientService, user, _publicPhoto, false);

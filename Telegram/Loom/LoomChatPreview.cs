@@ -22,8 +22,8 @@ namespace Telegram.Views
 {
     // The colors of the prelude's ChatPreview, light|dark, so that switching between the two needs nothing from the app.
     // A page makes it again on WindowContext.ChatThemeChanged, which a new accent or chat theme raises too. The page declares it as
-    // type ChatLook { incoming: string, outgoing: string, outgoingFill: [string], incomingText: string, outgoingText: string, incomingTime: string, outgoingTime: string, incomingEdge: string, outgoingEdge: string }
-    public sealed record LoomChatLook(string Incoming, string Outgoing, IReadOnlyList<string> OutgoingFill, string IncomingText, string OutgoingText, string IncomingTime, string OutgoingTime, string IncomingEdge, string OutgoingEdge)
+    // type ChatLook { incoming: string, outgoing: string, outgoingFill: [string], incomingText: string, outgoingText: string, incomingTime: string, outgoingTime: string, incomingEdge: string, outgoingEdge: string, incomingHeader: string }
+    public sealed record LoomChatLook(string Incoming, string Outgoing, IReadOnlyList<string> OutgoingFill, string IncomingText, string OutgoingText, string IncomingTime, string OutgoingTime, string IncomingEdge, string OutgoingEdge, string IncomingHeader)
     {
         // What the window's own chats look like now.
         public static LoomChatLook Of(WindowContext? window)
@@ -52,7 +52,8 @@ namespace Telegram.Views
                 Pair("MessageSubtleLabel", false),
                 Pair("MessageSubtleLabel", true),
                 Pair("MessageElevation", false),
-                Pair("MessageElevation", true));
+                Pair("MessageElevation", true),
+                Pair("MessageHeaderForeground", false));
         }
 
         private static Color ColorOf(ThemeAccentInfo? info, TelegramTheme requested, string key, bool outgoing)
