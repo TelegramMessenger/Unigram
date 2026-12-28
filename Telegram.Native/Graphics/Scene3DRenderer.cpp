@@ -221,6 +221,17 @@ namespace Graphics3D
 
     bool Scene3DRenderer::AttachSurface(winrt::UIXaml::UIElement const& panel, std::function<void()> notify)
     {
+        return AttachSurface(panel, nullptr, std::move(notify));
+    }
+
+    bool Scene3DRenderer::AttachSurface(ContainerVisual const& parent)
+    {
+        return AttachSurface(nullptr, parent, nullptr);
+    }
+
+    bool Scene3DRenderer::AttachSurface(winrt::UIXaml::UIElement const& panel, ContainerVisual const& parent,
+        std::function<void()> notify)
+    {
         if (m_failed || m_scene == nullptr || m_device != nullptr)
         {
             return false;
@@ -236,6 +247,7 @@ namespace Graphics3D
 
         m_notify = std::move(notify);
         m_panel = panel;
+        m_parent = parent;
         m_surfaceTarget = true;
 
         {
@@ -276,12 +288,20 @@ namespace Graphics3D
         {
             try
             {
-                ElementCompositionPreview::SetElementChildVisual(panel, m_visual);
+                if (m_parent != nullptr)
+                {
+                    m_parent.Children().InsertAtTop(m_visual);
+                }
+                else
+                {
+                    ElementCompositionPreview::SetElementChildVisual(panel, m_visual);
+                }
+
                 return true;
             }
             catch (...)
             {
-                LogException(L"Scene3D: SetElementChildVisual");
+                LogException(L"Scene3D: show surface");
                 m_failed = true;
             }
         }
@@ -305,7 +325,9 @@ namespace Graphics3D
             winrt::com_ptr<IDXGIDevice> dxgiDevice;
             winrt::check_hresult(m_device->Device()->QueryInterface(IID_PPV_ARGS(dxgiDevice.put())));
 
-            const auto compositor = ElementCompositionPreview::GetElementVisual(m_panel).Compositor();
+            const auto compositor = m_parent != nullptr
+                ? m_parent.Compositor()
+                : ElementCompositionPreview::GetElementVisual(m_panel).Compositor();
             const auto interop = compositor.as<winrt::UICompositionInterop::ICompositorInterop>();
 
             // One per renderer rather than one per device: closed with the renderer on the UI
@@ -365,6 +387,20 @@ namespace Graphics3D
             }
 
             m_panel = nullptr;
+        }
+
+        if (m_parent != nullptr)
+        {
+            try
+            {
+                m_parent.Children().RemoveAll();
+            }
+            catch (...)
+            {
+                // Teardown, and the compositor may already be gone with its window.
+            }
+
+            m_parent = nullptr;
         }
 
         // Here, on the UI thread, and before Release: the graphics device holds the D3D device.

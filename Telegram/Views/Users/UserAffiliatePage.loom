@@ -54,7 +54,8 @@ component UserAffiliatePage(
     $scrolled: number,
     rest: number = 0.0,
     span: number = 1.0,
-    banner: number = 0.0
+    banner: number = 0.0,
+    figureFailed: bool = false
 ) {
     event continue()
     event existing()
@@ -67,8 +68,8 @@ component UserAffiliatePage(
     VStack(alignment: .center) {
         ScrollView(offset: $scrolled) {
             VStack(alignment: .center) {
+                Figure(scene: "Deal", failed: figureFailed)
                 HeroHeader(
-                    scene: "Deal",
                     title: l10n("BotAffiliateProgramTitle"),
                     info: l10n("BotAffiliateProgramText"),
                     scrolled: scrolled,

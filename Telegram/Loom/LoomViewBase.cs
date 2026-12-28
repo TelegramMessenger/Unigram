@@ -32,8 +32,8 @@ namespace Telegram.Views
     // theme and RefreshGivenWallpaper shows again. Either is the size the page gives it, and is
     // rounded by the page's .clip(). A gift theme's symbol and model are left out.
     //
-    // A 3D figure is scene:<model>, such as scene:Deal, or scene:<model>:<palette>. It is an element,
-    // so it is shown above everything the page draws.
+    // A 3D figure is scene:<model>, such as scene:Deal, or scene:<model>:<palette>. The Figure component
+    // shows it and tells of the pointer, and the page gives it FigureFailed.
     //
     // thumbnail:given:<key> is a photo that covers a view of any shape, which GetGivenThumbnail answers.
     //
@@ -133,6 +133,16 @@ namespace Telegram.Views
             _thumbnails?.Refresh(key);
         }
 
+        // Whether this PC can't draw the page's figure, which then shows a glyph.
+        public bool FigureFailed { get; private set; }
+
+        protected virtual void OnFigureFailed() => FigureFailed = true;
+
+        // The events of the Figure component, which only a page that has one gets.
+        protected void PressFigure(string scene, bool down, double x, double y) => _scenes?.Press(scene, down, x, y);
+
+        protected void TurnFigure(double x, double y) => _scenes?.Turn(x, y);
+
         protected override void OnUpdateFailed(LoomStatus status, string error) => Logger.Error(error);
 
         protected override void Release()
@@ -170,7 +180,11 @@ namespace Telegram.Views
 
             if (LoomSceneHost.TryParse(content->Name.Span, out var model, out var palette))
             {
-                _scenes ??= new LoomSceneHost();
+                if (_scenes == null || _scenes.IsClosed)
+                {
+                    _scenes = new LoomSceneHost(Presenter!.Element, OnFigureFailed);
+                }
+
                 return _scenes.Make(item, model, palette);
             }
 

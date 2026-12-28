@@ -326,6 +326,9 @@
       <DependentUpon>Graphics\Scene3DPanel.idl</DependentUpon>
     </ClInclude>
     <ClInclude Include="Graphics\Scene3DRenderer.h" />
+    <ClInclude Include="Graphics\Scene3DVisual.h">
+      <DependentUpon>Graphics\Scene3DVisual.idl</DependentUpon>
+    </ClInclude>
     <ClInclude Include="Graphics\StickerCurlEffect.h" />
     <ClInclude Include="Graphics\StickerCurlSurface.h">
       <DependentUpon>Graphics\StickerCurlSurface.idl</DependentUpon>
@@ -1065,6 +1068,9 @@
       <SubType>Code</SubType>
     </ClCompile>
     <ClCompile Include="Graphics\Scene3DRenderer.cpp" />
+    <ClCompile Include="Graphics\Scene3DVisual.cpp">
+      <DependentUpon>Graphics\Scene3DVisual.idl</DependentUpon>
+    </ClCompile>
     <ClCompile Include="Graphics\StickerCurlEffect.cpp" />
     <ClCompile Include="Graphics\StickerCurlSurface.cpp">
       <DependentUpon>Graphics\StickerCurlSurface.idl</DependentUpon>
@@ -1462,6 +1468,7 @@
       <SubType>Designer</SubType>
     </Midl>
     <Midl Include="Graphics\Scene3DPanel.idl" />
+    <Midl Include="Graphics\Scene3DVisual.idl" />
     <Midl Include="Graphics\StickerCurlSurface.idl" />
     <Midl Include="Graphics\WalletCardSurface.idl" />
     <Midl Include="Text\CoreTextEditContext.idl" Condition="'$(TelegramWinUI)' == 'true'" />

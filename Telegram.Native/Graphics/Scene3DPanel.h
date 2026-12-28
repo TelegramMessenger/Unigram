@@ -13,6 +13,8 @@
 
 namespace winrt::Telegram::Native::Graphics::implementation
 {
+    std::unique_ptr<::Graphics3D::IScene3D> CreateScene(Graphics::Scene3DModel model);
+
     /// <summary>
     /// A panel that draws one 3D scene, turns under the pointer and stops dead when it leaves the
     /// tree: a <c>SwapChainPanel</c> on UWP, and on WinUI a <c>Grid</c> drawn into a composition surface.

@@ -36,7 +36,8 @@ component ChatAffiliatePage(
     $scrolled: number,
     rest: number = 0.0,
     span: number = 1.0,
-    banner: number = 0.0
+    banner: number = 0.0,
+    figureFailed: bool = false
 ) {
     event loadPrograms()
     event menu(url: string, rootX: number, rootY: number)
@@ -48,8 +49,8 @@ component ChatAffiliatePage(
 
     ScrollView(offset: $scrolled) {
         VStack(alignment: .center) {
+            Figure(scene: "Deal", failed: figureFailed)
             HeroHeader(
-                scene: "Deal",
                 title: l10n("ChannelAffiliateProgramTitle"),
                 scrolled: scrolled,
                 rest: rest,

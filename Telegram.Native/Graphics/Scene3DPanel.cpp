@@ -27,24 +27,24 @@ using namespace winrt::UIXaml::Input;
 
 namespace winrt::Telegram::Native::Graphics::implementation
 {
+    std::unique_ptr<::Graphics3D::IScene3D> CreateScene(Graphics::Scene3DModel model)
+    {
+        switch (model)
+        {
+        case Graphics::Scene3DModel::Star:
+            return std::make_unique<::Graphics3D::IconScene>(::Graphics3D::IconModel::Star);
+        case Graphics::Scene3DModel::Coin:
+            return std::make_unique<::Graphics3D::IconScene>(::Graphics3D::IconModel::Coin);
+        case Graphics::Scene3DModel::Deal:
+            return std::make_unique<::Graphics3D::IconScene>(::Graphics3D::IconModel::Deal);
+        case Graphics::Scene3DModel::Diamond:
+        default:
+            return std::make_unique<::Graphics3D::DiamondScene>();
+        }
+    }
+
     namespace
     {
-        std::unique_ptr<::Graphics3D::IScene3D> CreateScene(Graphics::Scene3DModel model)
-        {
-            switch (model)
-            {
-            case Graphics::Scene3DModel::Star:
-                return std::make_unique<::Graphics3D::IconScene>(::Graphics3D::IconModel::Star);
-            case Graphics::Scene3DModel::Coin:
-                return std::make_unique<::Graphics3D::IconScene>(::Graphics3D::IconModel::Coin);
-            case Graphics::Scene3DModel::Deal:
-                return std::make_unique<::Graphics3D::IconScene>(::Graphics3D::IconModel::Deal);
-            case Graphics::Scene3DModel::Diamond:
-            default:
-                return std::make_unique<::Graphics3D::DiamondScene>();
-            }
-        }
-
         // The limits for a tap: a touch slop of 8 logical pixels, and the long-press timeout past
         // which a release is no longer one.
         constexpr float TapSlop = 8.0f;

@@ -34,7 +34,8 @@ namespace Graphics3D
     /// path: a swap chain there cuts a hole in whatever is composed beneath the panel, and a
     /// drawing surface updated on a clock of its own keeps every update it is given (#12540), while
     /// one updated in step with XAML's commit does not. The render thread then only loads the scene
-    /// and recovers a lost device.
+    /// and recovers a lost device. A surface shown inside a visual has no such callback, and its host
+    /// has to ask for a commit with each frame and wait for the ones it asked for.
     /// </remarks>
     class Scene3DRenderer
     {
@@ -57,6 +58,10 @@ namespace Graphics3D
         // As Attach, but onto a surface shown as the panel's child visual, drawn by RenderFrame.
         bool AttachSurface(winrt::UIXaml::UIElement const& panel,
             std::function<void()> notify);
+
+        // As above, but shown inside a visual, for a host that has no element of its own to give.
+        // Nobody is notified: the host draws the frames itself, and asks HasFailed and WasReplaced.
+        bool AttachSurface(winrt::UIComposition::ContainerVisual const& parent);
 
         void Detach();
 
@@ -128,6 +133,10 @@ namespace Graphics3D
         void NotifyReplaced();
         void NotifyFailed();
 
+        bool AttachSurface(winrt::UIXaml::UIElement const& panel,
+            winrt::UIComposition::ContainerVisual const& parent,
+            std::function<void()> notify);
+
         FrameResult LoadScene();
         bool CreateSwapChain();
         bool CreateSurface();
@@ -149,7 +158,9 @@ namespace Graphics3D
         // Read once from the scene, which decides it for its whole life.
         bool m_choreographed = false;
 
+        // One of the two, while attached: a swap chain always has a panel.
         winrt::UIXaml::UIElement m_panel{ nullptr };
+        winrt::UIComposition::ContainerVisual m_parent{ nullptr };
 
         std::shared_ptr<Scene3DDevice> m_device;
         std::function<void()> m_notify;

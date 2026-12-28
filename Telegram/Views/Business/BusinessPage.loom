@@ -75,7 +75,8 @@ component BusinessPage(
     $scrolled: number,
     rest: number = 0.0,
     span: number = 1.0,
-    banner: number = 0.0
+    banner: number = 0.0,
+    figureFailed: bool = false
 ) {
     event choose(id: int)
     event open(id: int)
@@ -86,8 +87,8 @@ component BusinessPage(
     ZStack(alignment: .bottom) {
         ScrollView(offset: $scrolled) {
             VStack(alignment: .center) {
+                Figure(scene: "Coin", failed: figureFailed)
                 HeroHeader(
-                    scene: "Coin",
                     title: l10n("TelegramBusiness"),
                     scrolled: scrolled,
                     rest: rest,

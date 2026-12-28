@@ -101,6 +101,12 @@ namespace Telegram.Views
 
         void ILoomHosted.OnBannerHeightChanged() => RaisePropertyChanged(nameof(Banner));
 
+        protected override void OnFigureFailed()
+        {
+            base.OnFigureFailed();
+            RaisePropertyChanged(nameof(FigureFailed));
+        }
+
         // A page names the row that was moved and the one it now stands before, or none at the end. A
         // collection's Move wants places, and counts the second one without the moved row.
         protected static (int From, int To) PlacesOf<T>(IList<T> rows, Func<T, bool> isMoved, Func<T, bool>? isNext)

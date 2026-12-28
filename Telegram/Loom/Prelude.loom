@@ -74,6 +74,7 @@ extern image BoostFilled,
     LockClosed20,
     LockClosedFilled12,
     MoreHorizontal,
+    Premium,
     Premium16,
     PremiumStar,
     ReOrderDotsVertical16,
@@ -83,6 +84,7 @@ extern image BoostFilled,
     Share,
     ShareFilled,
     SpeakerMute16,
+    StarFilled,
     StoriesPinned,
     StoriesPinnedOff,
     TextFont,
@@ -1037,8 +1039,35 @@ component AnimatedAsset(path: string, size: number = 140, plays: int = 0) {
     Surface("asset:\(path):\(plays)").frame(width: size, height: size)
 }
 
-component Figure(scene: string, size: number = 156) {
-    Surface("scene:\(scene)").foreground(.accent).frame(width: size, height: size)
+// Loom counts from the start of the line, and the figure from the left. The page passes failed on from figureFailed.
+component Figure(scene: string, failed: bool, size: number = 156) {
+    event pressFigure(scene: string, down: bool, x: number, y: number)
+    event turnFigure(x: number, y: number)
+
+    ZStack(alignment: .top) {
+        if failed {
+            ZStack {
+                if scene == "Diamond" {
+                    Image(.Ton).foreground(.accent).frame(width: 120, height: 120)
+                } else if scene == "Deal" {
+                    Image(.Premium16).foreground(#a767ff).frame(width: 96, height: 96)
+                } else if scene == "Star:Golden" {
+                    Image(.StarFilled).foreground(#fec846).frame(width: 96, height: 96)
+                } else {
+                    Image(.Premium).foreground(#a767ff).frame(width: 96, height: 96)
+                }
+            }.frame(width: size, height: size).accessibility(hidden: true)
+        } else {
+            Surface("scene:\(scene)")
+                .frame(width: size, height: size)
+                .onPress { e =>
+                    emit pressFigure(scene, e.down, env.rightToLeft ? size - e.x : e.x, e.y)
+                }
+                .onDrag { e =>
+                    if !e.ended { emit turnFigure(env.rightToLeft ? -e.dx : e.dx, e.dy) }
+                }
+        }
+    }.frame(height: size - 20)
 }
 
 component HeroHeader(
@@ -1048,8 +1077,6 @@ component HeroHeader(
     span: number,
     $geometry: Frame,
     asset: string = "",
-    scene: string = "",
-    sceneSize: number = 156,
     info: string = "",
     infoSpans: [Span] = [],
     line: int = 1,
@@ -1058,10 +1085,7 @@ component HeroHeader(
     let collapsed = clamp((scrolled - rest) / span, 0, 1)
     let shown = clamp((scrolled - rest - span / 2) / (span / 2), 0, 1)
 
-    if scene != "" {
-        ZStack(alignment: .top) { Figure(scene: scene, size: sceneSize) }
-            .frame(height: sceneSize - 20)
-    } else {
+    if asset != "" {
         ZStack(alignment: .top) { AnimatedAsset(path: asset, plays: 1) }
             .frame(height: 120)
             .margin(top: 16)

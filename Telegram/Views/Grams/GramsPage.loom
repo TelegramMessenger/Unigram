@@ -47,7 +47,8 @@ component GramsPage(
     $scrolled: number,
     rest: number = 0.0,
     span: number = 1.0,
-    banner: number = 0.0
+    banner: number = 0.0,
+    figureFailed: bool = false
 ) {
     event loadTransactions()
     event openTransaction(id: string)
@@ -61,8 +62,8 @@ component GramsPage(
     VStack(alignment: .center) {
         ScrollView(offset: $scrolled) {
             VStack(alignment: .center) {
+                Figure(scene: "Diamond", failed: figureFailed)
                 HeroHeader(
-                    scene: "Diamond",
                     title: l10n("GramEarningsTitle"),
                     scrolled: scrolled,
                     rest: rest,

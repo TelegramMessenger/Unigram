@@ -1,0 +1,48 @@
+import "Graphics/Scene3DPanel.idl";
+
+namespace Telegram.Native.Graphics
+{
+    enum Scene3DFrame
+    {
+        // Nothing to commit.
+        None,
+        Drawn,
+
+        // For good: this machine can't draw the scene, and Render is not to be called again.
+        Failed
+    };
+
+    // A Scene3DPanel's scene without the panel: a visual, for a host that draws its frames from a clock
+    // of its own and takes the pointer itself. UI thread only.
+    [default_interface]
+    runtimeclass Scene3DVisual : Windows.Foundation.IClosable
+    {
+        Scene3DVisual(UIComposition.Compositor compositor, Scene3DModel model, Scene3DPalette palette);
+
+        // The host's to place and to size. The scene is drawn at SetSize's.
+        UIComposition.Visual Visual{ get; };
+
+        // The scene's own answer until it is set.
+        Boolean IsSpinning;
+
+        // Whether it is shown on a dark surface.
+        Boolean IsDark;
+
+        // In logical pixels, and the scale they are shown at.
+        void SetSize(Single width, Single height, Single scale);
+
+        // One frame. The first one starts to load the scene, which is drawn some frames later.
+        Scene3DFrame Render();
+
+        // Gives the scene and its device back. The next Render starts over.
+        void Stop();
+
+        // Horizontal and vertical are the pointer's previous position minus the current one.
+        void BeginDrag();
+        void Drag(Single horizontal, Single vertical);
+        void EndDrag();
+
+        // From the center in halves of the width, positive to the left and up.
+        void Tap(Single x, Single y);
+    }
+}

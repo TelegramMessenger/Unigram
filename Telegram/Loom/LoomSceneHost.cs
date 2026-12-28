@@ -10,38 +10,77 @@
 using Loom;
 using System;
 using System.Collections.Generic;
-using Telegram.Controls.Media;
+using System.Text;
+using Telegram.Controls;
 using Telegram.Native.Graphics;
 using Telegram.Navigation;
-using Windows.UI;
-using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml;
 
 namespace Telegram.Views
 {
     // The 3D figures of one open page, scene:<model> or scene:<model>:<palette>, by the names of
-    // Scene3DModel and Scene3DPalette. Each is an element, since it takes a drag and a tap itself.
-    public sealed unsafe class LoomSceneHost
+    // Scene3DModel and Scene3DPalette. The page tells of the pointer, and the window's frame clock draws them
+    // while they are on screen.
+    public sealed unsafe class LoomSceneHost : AnimatedImageLoader.IFrameTarget
     {
+        // What still is a tap: a release this soon, in milliseconds, and this near, in points.
+        private const ulong TapTimeout = 400;
+        private const double TapSlop = 8;
+
+        private readonly FrameworkElement _element;
+        private readonly Action _failed;
+
         private readonly Dictionary<ulong, Scene> _scenes = new();
+        private readonly List<Scene> _playing = new();
+
+        // The clock of the window the figures play in, while one does.
+        private AnimatedImageLoader.FrameFlusher? _flusher;
+
+        private XamlRoot? _xamlRoot;
+        private double _scale = 1;
+        private bool _dark;
+        private bool _closed;
+
+        private Scene? _pressed;
+        private ulong _pressedAt;
+        private bool _moved;
+        private double _turnedX;
+        private double _turnedY;
 
         private sealed class Scene
         {
-            public Scene(Scene3DPanel panel, Scene3DModel model, Scene3DPalette palette, uint tint)
+            public Scene(Scene3DVisual visual, string name, Scene3DModel model, Scene3DPalette palette)
             {
-                Panel = panel;
+                Visual = visual;
+                Name = name;
                 Model = model;
                 Palette = palette;
-                Tint = tint;
             }
 
-            public Scene3DPanel Panel { get; }
+            public Scene3DVisual Visual { get; }
+
+            public string Name { get; }
 
             public Scene3DModel Model { get; }
 
             public Scene3DPalette Palette { get; }
 
-            public uint Tint { get; set; }
+            public double Width { get; set; }
+
+            public double Height { get; set; }
         }
+
+        // failed is called once a figure can't be drawn on this PC, for the page to show something else.
+        public LoomSceneHost(FrameworkElement element, Action failed)
+        {
+            _element = element;
+            _failed = failed;
+
+            _dark = element.ActualTheme == ElementTheme.Dark;
+            element.ActualThemeChanged += OnActualThemeChanged;
+        }
+
+        public bool IsClosed => _closed;
 
         public static bool TryParse(ReadOnlySpan<byte> name, out Scene3DModel model, out Scene3DPalette palette)
         {
@@ -106,32 +145,39 @@ namespace Telegram.Views
 
         public nint Make(LoomItem* item, Scene3DModel model, Scene3DPalette palette)
         {
-            var tint = item->Content->Tint;
-            var panel = new Scene3DPanel
+            if (_closed)
             {
-                Model = model,
-                Palette = palette,
-                // The page scrolls on the compositor, which the panel can't see, so Playable runs it instead.
-                IsPaused = true,
-                FallbackText = GlyphOf(model, palette),
-                FallbackFontSize = model == Scene3DModel.Diamond ? 120 : 96,
-                FallbackFontFamily = BootStrapper.Current.Resources["SymbolThemeFontFamily"] as FontFamily,
-                FallbackForeground = new SolidColorBrush(ColorOf(model, palette, tint))
+                return 0;
+            }
+
+            if (_xamlRoot == null && _element.XamlRoot != null)
+            {
+                _xamlRoot = _element.XamlRoot;
+                _xamlRoot.Changed += OnXamlRootChanged;
+                _scale = _xamlRoot.RasterizationScale;
+            }
+
+            var visual = new Scene3DVisual(BootStrapper.Current.Compositor, model, palette)
+            {
+                IsDark = _dark
             };
 
             if (model == Scene3DModel.Diamond)
             {
-                panel.IsSpinning = true;
+                visual.IsSpinning = true;
             }
 
-            _scenes[item->Id] = new Scene(panel, model, palette, tint);
+            var scene = new Scene(visual, Encoding.UTF8.GetString(item->Content->Name.Span.Slice(6)), model, palette);
+            _scenes[item->Id] = scene;
 
-            return LoomView.ToNative(panel);
+            Arrange(scene, item);
+            return LoomView.ToNative(visual.Visual);
         }
 
         public bool Change(LoomItem* item)
         {
             if (!_scenes.TryGetValue(item->Id, out var scene)
+                || item->Content == null
                 || !TryParse(item->Content->Name.Span, out var model, out var palette)
                 || model != scene.Model
                 || palette != scene.Palette)
@@ -139,62 +185,216 @@ namespace Telegram.Views
                 return false;
             }
 
-            var tint = item->Content->Tint;
-            if (tint != scene.Tint)
-            {
-                scene.Tint = tint;
-                scene.Panel.FallbackForeground = new SolidColorBrush(ColorOf(model, palette, tint));
-            }
-
+            Arrange(scene, item);
             return true;
+        }
+
+        private void Arrange(Scene scene, LoomItem* item)
+        {
+            var bounds = item->Content->Bounds;
+            if (bounds.Width != scene.Width || bounds.Height != scene.Height)
+            {
+                scene.Width = bounds.Width;
+                scene.Height = bounds.Height;
+                scene.Visual.SetSize((float)scene.Width, (float)scene.Height, (float)_scale);
+            }
         }
 
         public bool Drop(ulong item)
         {
-            if (_scenes.TryGetValue(item, out var scene))
+            if (_scenes.Remove(item, out var scene))
             {
-                _scenes.Remove(item);
-                scene.Panel.IsPaused = true;
+                Stop(scene);
+                scene.Visual.Dispose();
                 return true;
             }
 
             return false;
         }
 
-        // A paused panel gives its device back, and builds the scene again when it returns.
+        // A figure out of view gives its device back, and builds the scene again when it returns.
         public void Playable(ulong item, bool playable)
         {
-            if (_scenes.TryGetValue(item, out var scene))
+            if (_closed || !_scenes.TryGetValue(item, out var scene))
             {
-                scene.Panel.IsPaused = !playable;
+                return;
+            }
+
+            if (!playable)
+            {
+                Stop(scene);
+            }
+            else if (!_playing.Contains(scene))
+            {
+                _playing.Add(scene);
+
+                if (_flusher == null)
+                {
+                    _flusher = AnimatedImageLoader.GetFlusher(_element.XamlRoot);
+                    _flusher?.Subscribe(this);
+                }
             }
         }
 
-        // The page is closing. It may open again, and make its figures anew.
+        private void Stop(Scene scene)
+        {
+            if (_pressed == scene)
+            {
+                _pressed = null;
+            }
+
+            _playing.Remove(scene);
+            scene.Visual.Stop();
+
+            if (_playing.Count == 0)
+            {
+                StopFrames();
+            }
+        }
+
+        private void StopFrames()
+        {
+            _flusher?.Unsubscribe(this);
+            _flusher = null;
+        }
+
+        bool AnimatedImageLoader.IFrameTarget.OnFrame(long time)
+        {
+            var drawn = false;
+            var failed = false;
+
+            for (int i = _playing.Count - 1; i >= 0; i--)
+            {
+                switch (_playing[i].Visual.Render())
+                {
+                    case Scene3DFrame.Drawn:
+                        drawn = true;
+                        break;
+                    case Scene3DFrame.Failed:
+                        failed = true;
+                        _playing.RemoveAt(i);
+                        break;
+                }
+            }
+
+            if (_playing.Count == 0)
+            {
+                StopFrames();
+            }
+
+            if (failed)
+            {
+                _failed();
+            }
+
+            return drawn;
+        }
+
+        // x and y are from the figure's top left corner, also in a page read from the right.
+        public void Press(string name, bool down, double x, double y)
+        {
+            if (down)
+            {
+                foreach (var scene in _scenes.Values)
+                {
+                    if (scene.Name == name)
+                    {
+                        _pressed = scene;
+                        _pressedAt = Logger.TickCount;
+                        _moved = false;
+                        _turnedX = 0;
+                        _turnedY = 0;
+
+                        scene.Visual.BeginDrag();
+                        break;
+                    }
+                }
+            }
+            else if (_pressed != null)
+            {
+                var radius = _pressed.Width / 2;
+                if (!_moved && radius > 0 && Logger.TickCount - _pressedAt < TapTimeout)
+                {
+                    _pressed.Visual.Tap((float)((radius - x) / radius), (float)((radius - y) / radius));
+                }
+
+                _pressed.Visual.EndDrag();
+                _pressed = null;
+            }
+        }
+
+        // How far the pointer is from where it was pressed.
+        public void Turn(double x, double y)
+        {
+            if (_pressed == null)
+            {
+                return;
+            }
+
+            _pressed.Visual.Drag((float)(_turnedX - x), (float)(_turnedY - y));
+            _turnedX = x;
+            _turnedY = y;
+
+            if (x * x + y * y > TapSlop * TapSlop)
+            {
+                _moved = true;
+            }
+        }
+
+        // The page is closing. It may open again, with a new host.
         public void Dispose()
         {
+            if (_closed)
+            {
+                return;
+            }
+
+            _closed = true;
+            _pressed = null;
+            _playing.Clear();
+            StopFrames();
+
+            _element.ActualThemeChanged -= OnActualThemeChanged;
+
+            if (_xamlRoot != null)
+            {
+                _xamlRoot.Changed -= OnXamlRootChanged;
+                _xamlRoot = null;
+            }
+
             foreach (var scene in _scenes.Values)
             {
-                scene.Panel.IsPaused = true;
+                scene.Visual.Dispose();
             }
 
             _scenes.Clear();
         }
 
-        private static string GlyphOf(Scene3DModel model, Scene3DPalette palette) => model switch
+        private void OnActualThemeChanged(FrameworkElement sender, object args)
         {
-            Scene3DModel.Deal => Icons.Premium16,
-            Scene3DModel.Diamond => Icons.Ton,
-            Scene3DModel.Star when palette == Scene3DPalette.Golden => Icons.StarFilled,
-            _ => Icons.Premium
-        };
+            var dark = sender.ActualTheme == ElementTheme.Dark;
+            if (dark != _dark)
+            {
+                _dark = dark;
 
-        // The diamond's is the page's .foreground, which follows the theme.
-        private static Color ColorOf(Scene3DModel model, Scene3DPalette palette, uint tint) => model switch
+                foreach (var scene in _scenes.Values)
+                {
+                    scene.Visual.IsDark = dark;
+                }
+            }
+        }
+
+        private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
         {
-            Scene3DModel.Diamond => Color.FromArgb((byte)(tint >> 24), (byte)(tint >> 16), (byte)(tint >> 8), (byte)tint),
-            Scene3DModel.Star when palette == Scene3DPalette.Golden => Color.FromArgb(0xFF, 0xFE, 0xC8, 0x46),
-            _ => Color.FromArgb(0xFF, 0xA7, 0x67, 0xFF)
-        };
+            if (sender.RasterizationScale != _scale)
+            {
+                _scale = sender.RasterizationScale;
+
+                foreach (var scene in _scenes.Values)
+                {
+                    scene.Visual.SetSize((float)scene.Width, (float)scene.Height, (float)_scale);
+                }
+            }
+        }
     }
 }

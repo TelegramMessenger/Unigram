@@ -616,6 +616,9 @@
     <ClCompile Include="Graphics\Scene3DRenderer.cpp">
       <Filter>Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="Graphics\Scene3DVisual.cpp">
+      <Filter>Graphics</Filter>
+    </ClCompile>
     <ClCompile Include="Graphics\StickerCurlEffect.cpp">
       <Filter>Graphics</Filter>
     </ClCompile>
@@ -1122,6 +1125,9 @@
     <ClInclude Include="Graphics\Scene3DRenderer.h">
       <Filter>Graphics</Filter>
     </ClInclude>
+    <ClInclude Include="Graphics\Scene3DVisual.h">
+      <Filter>Graphics</Filter>
+    </ClInclude>
     <ClInclude Include="Graphics\StickerCurlEffect.h">
       <Filter>Graphics</Filter>
     </ClInclude>
@@ -1308,6 +1314,9 @@
       <Filter>Composition</Filter>
     </Midl>
     <Midl Include="Graphics\Scene3DPanel.idl">
+      <Filter>Graphics</Filter>
+    </Midl>
+    <Midl Include="Graphics\Scene3DVisual.idl">
       <Filter>Graphics</Filter>
     </Midl>
     <Midl Include="Graphics\StickerCurlSurface.idl">
