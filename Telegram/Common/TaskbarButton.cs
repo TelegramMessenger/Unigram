@@ -744,7 +744,16 @@ namespace Telegram.Common
         /// </summary>
         private static bool IsInstalled(string family)
         {
-            _systemFamilies ??= CanvasTextFormat.GetSystemFontFamilies();
+            try
+            {
+                _systemFamilies ??= CanvasTextFormat.GetSystemFontFamilies();
+            }
+            catch (Exception ex)
+            {
+                // DirectWrite can't always build the collection, and the older font is always there.
+                Logger.Error(ex);
+                _systemFamilies = Array.Empty<string>();
+            }
 
             foreach (var name in _systemFamilies)
             {
