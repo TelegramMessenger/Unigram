@@ -11,6 +11,7 @@ using System.Linq;
 using Telegram.Common;
 using Telegram.Converters;
 using Telegram.Native.Controls;
+using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.ViewModels;
 using Telegram.ViewModels.Delegates;
@@ -24,6 +25,11 @@ namespace Telegram.Controls.Messages.Content
     public sealed partial class PollContent : ControlEx, IContent, IContentWithPlayback, IContentWithWrap
     {
         private MessageViewModel _message;
+
+        // Outlives Recycle: the voters' heads ask for their pictures from their first measure, which
+        // can come after it.
+        private IClientService _clientService;
+
         public MessageViewModel Message => _message;
 
         private DispatcherTimer _timeoutTimer;
@@ -139,6 +145,7 @@ namespace Telegram.Controls.Messages.Content
             var recycled = _message?.Id == message.Id;
 
             _message = message;
+            _clientService = message.ClientService;
 
             var poll = message.Content as MessagePoll;
             if (poll == null | !_templateApplied)
@@ -653,7 +660,7 @@ namespace Telegram.Controls.Messages.Content
 
         private void RecentVoters_RecentUserHeadChanged(ProfilePicture photo, MessageSender sender)
         {
-            photo.Source = ProfilePictureSource.MessageSender(_message.ClientService, sender);
+            photo.Source = ProfilePictureSource.MessageSender(_clientService, sender);
         }
 
         private void TimeoutTimer_Tick(object sender, object e)

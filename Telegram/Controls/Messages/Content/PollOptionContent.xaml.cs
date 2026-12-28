@@ -13,6 +13,7 @@ using Telegram.Composition;
 using Telegram.Converters;
 using Telegram.Native.Controls;
 using Telegram.Navigation;
+using Telegram.Services;
 using Telegram.Streams;
 using Telegram.Td.Api;
 using Telegram.ViewModels;
@@ -35,6 +36,11 @@ namespace Telegram.Controls.Messages.Content
         private bool _allowToggle;
 
         private MessageViewModel _message;
+
+        // Outlives Recycle: the voters' heads ask for their pictures from their first measure, which
+        // can come after it.
+        private IClientService _clientService;
+
         private Poll _poll;
         private PollOption _option;
         private PollMedia _media;
@@ -124,6 +130,7 @@ namespace Telegram.Controls.Messages.Content
         public void UpdatePollOption(MessageViewModel message, Poll poll, PollOption option, bool canVote, bool showResults, int maximum)
         {
             _message = message;
+            _clientService = message.ClientService;
             _poll = poll;
             _option = option;
             _canVote = canVote;
@@ -318,7 +325,7 @@ namespace Telegram.Controls.Messages.Content
 
         private void RecentVoters_RecentUserHeadChanged(ProfilePicture photo, MessageSender sender)
         {
-            photo.Source = ProfilePictureSource.MessageSender(_message.ClientService, sender);
+            photo.Source = ProfilePictureSource.MessageSender(_clientService, sender);
         }
 
         private void UpdatePollOptionMedia(MessageViewModel message, PollOption option)
