@@ -403,6 +403,7 @@ namespace Telegram.Views
             ("placeholder", "TextControlPlaceholderForeground"),
             ("badge", "ControlAltFillColorTertiaryBrush"),
             ("fieldLine", "TextControlBorderBrush"),
+            ("fieldLineFocused", "TextControlBorderBrushFocused"),
             ("buttonDisabled", "ButtonBackgroundDisabled"),
             ("buttonTextDisabled", "ButtonForegroundDisabled"),
             ("lineOver", "SystemControlHighlightBaseMediumLowBrush"),

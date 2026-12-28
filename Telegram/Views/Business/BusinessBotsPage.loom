@@ -215,6 +215,7 @@ component BusinessBotsPage(
     event add(id: int)
     event removeBot()
     event selectRecipients(value: bool)
+    state editing = false
     state expanded = [false, false, false]
     state title = Frame(height: 38.0)
 
@@ -241,13 +242,15 @@ component BusinessBotsPage(
                                     .onTap { emit removeBot() }
                             }
                         } else {
-                            TextField($query, placeholder: l10n("BusinessBotLink"))
+                            SettingsField(
+                                text: $query,
+                                placeholder: l10n("BusinessBotLink"),
+                                isFocused: editing
+                            )
                                 .font(.body)
                                 .padding(top: 11, bottom: 12, leading: 12, trailing: 6)
                                 .fillWidth()
-                                .background(.surface)
-                                .cornerRadius(4)
-                                .border(.stroke, background: .inner)
+                                .onFocus { e => editing = e.focused }
                                 .id("query")
                         }
                     }

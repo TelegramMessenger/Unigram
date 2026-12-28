@@ -41,6 +41,7 @@ component SettingsLanguagePage(
     event changeDoNotTranslate()
     event changeTranslateChat()
     event menu(id: string, rootX: number, rootY: number)
+    state isOverSearch = false
     state isSearching = false
     state skeleton = Frame(width: 0.0, height: 0.0)
 
@@ -63,7 +64,13 @@ component SettingsLanguagePage(
                 }
             }
             Section(header: "Language") {
-                SearchField(text: $query, isFocused: $isSearching, placeholder: l10n("Search"), id: "search")
+                SearchField(
+                    text: $query,
+                    isFocused: $isSearching,
+                    isOver: $isOverSearch,
+                    placeholder: l10n("Search"),
+                    id: "search"
+                )
                     .frame(maxWidth: 280)
                     .alignSelf(.leading)
                 if loadingLanguages {

@@ -40,32 +40,23 @@ component BusinessLocationPage(
             )
             VStack(spacing: 16, alignment: .center) {
                 Section {
-                    ZStack(alignment: .bottom) {
-                        TextField($address, placeholder: l10n("BusinessLocationAddress"))
-                            .lineLimit(0)
-                            .limit(96)
-                            .padding(top: 12, bottom: 13, leading: 13, trailing: 7)
-                            .fillWidth()
-                            .background(.surface)
-                            .cornerRadius(4)
-                            .border(.cardLine)
-                            .accessibility(l10n("BusinessLocationAddress"))
-                            .onFocus { e => editing = e.focused }
-                            .id("address")
-                        Rectangle()
-                            .fill(.accent)
-                            .frame(height: 2)
-                            .fillWidth()
-                            .opacity(editing ? 1 : 0)
-                    }
-                    .fillWidth()
-                    .cornerRadius(4)
-                    .clip()
-                    .keyframes(
-                        x: shakes == 0 ? [0, 0] : [0, -2, 2, -2, 2, 0],
-                        duration: 0.3,
-                        restart: shakes
+                    SettingsField(
+                        text: $address,
+                        placeholder: l10n("BusinessLocationAddress"),
+                        isFocused: editing
                     )
+                        .lineLimit(0)
+                        .limit(96)
+                        .padding(top: 12, bottom: 13, leading: 13, trailing: 7)
+                        .fillWidth()
+                        .accessibility(l10n("BusinessLocationAddress"))
+                        .onFocus { e => editing = e.focused }
+                        .id("address")
+                        .keyframes(
+                            x: shakes == 0 ? [0, 0] : [0, -2, 2, -2, 2, 0],
+                            duration: 0.3,
+                            restart: shakes
+                        )
                 }
                 Section {
                     SettingsCheckBoxItem(

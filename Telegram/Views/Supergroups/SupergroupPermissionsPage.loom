@@ -104,6 +104,7 @@ component SupergroupPermissionsPage(
     event menu(key: int, rootX: number, rootY: number)
     event openRemoved()
     event setMedia(value: bool)
+    state isOverSearch = false
     state isSearching = false
     state expanded = false
     func loadMore(id: string) { emit loadMembers() }
@@ -235,7 +236,13 @@ component SupergroupPermissionsPage(
                     .onTap { emit openRemoved() }
             }
             VStack(alignment: .center) {
-                SearchField(text: $query, isFocused: $isSearching, placeholder: l10n("Search"), id: "search")
+                SearchField(
+                    text: $query,
+                    isFocused: $isSearching,
+                    isOver: $isOverSearch,
+                    placeholder: l10n("Search"),
+                    id: "search"
+                )
                     .frame(maxWidth: 280)
                     .alignSelf(.leading)
                     .margin(top: 16)

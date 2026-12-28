@@ -44,24 +44,19 @@ component CommunityEditPage(
                 HStack {
                     CommunityAvatar(community: communityId, size: 96)
                         .margin(leading: 24, trailing: 12)
-                    ZStack(alignment: .bottom) {
-                        TextField($name, placeholder: l10n("CommunitySectionCommunityName"))
-                            .limit(128)
-                            .padding(top: 6, bottom: 7, leading: 11, trailing: 7)
-                            .frame(height: 32)
-                            .background(.surface)
-                            .cornerRadius(4)
-                            .border(.stroke)
-                            .disabled(!canChangeInfo)
-                            .accessibility(l10n("CommunitySectionCommunityName"))
-                            .onFocus { e => editing = e.focused }
-                            .id("name")
-                        Rectangle()
-                            .fill(.accent)
-                            .frame(height: 2)
-                            .fillWidth()
-                            .opacity(editing ? 1 : 0)
-                    }.fillWidth().cornerRadius(4).clip()
+                    SettingsField(
+                        text: $name,
+                        placeholder: l10n("CommunitySectionCommunityName"),
+                        isFocused: editing
+                    )
+                        .limit(128)
+                        .padding(top: 6, bottom: 7, leading: 11, trailing: 7)
+                        .fillWidth()
+                        .frame(height: 32)
+                        .disabled(!canChangeInfo)
+                        .accessibility(l10n("CommunitySectionCommunityName"))
+                        .onFocus { e => editing = e.focused }
+                        .id("name")
                 }
                 .padding(h: 13, v: 9)
                 .fillWidth()

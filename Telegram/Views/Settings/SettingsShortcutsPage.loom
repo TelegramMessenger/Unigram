@@ -30,6 +30,7 @@ component SettingsShortcutsPage($query: string, shortcuts: [Shortcut] = [], isEm
     event menu(key: int, rootX: number, rootY: number)
     event record(key: int)
     event resetAll()
+    state isOverSearch = false
     state isSearching = false
     public func search() { ui.focus("search") }
     public func focusShortcut(key: int) { ui.focus("shortcut-\(key)") }
@@ -37,7 +38,13 @@ component SettingsShortcutsPage($query: string, shortcuts: [Shortcut] = [], isEm
     ScrollView {
         SettingsPage {
             VStack(alignment: .center) {
-                SearchField(text: $query, isFocused: $isSearching, placeholder: l10n("ShortcutsSearchHint"), id: "search")
+                SearchField(
+                    text: $query,
+                    isFocused: $isSearching,
+                    isOver: $isOverSearch,
+                    placeholder: l10n("ShortcutsSearchHint"),
+                    id: "search"
+                )
                     .frame(maxWidth: 280)
                     .alignSelf(.leading)
                     .margin(top: 16)

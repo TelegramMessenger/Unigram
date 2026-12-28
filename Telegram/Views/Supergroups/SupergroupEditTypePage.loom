@@ -62,6 +62,7 @@ component SupergroupEditTypePage(
     event openGuardBot()
     event openInviteLinks()
     state editing = false
+    state isOver = false
 
     ScrollView {
         SettingsPage {
@@ -85,34 +86,22 @@ component SupergroupEditTypePage(
                     header: "ChannelLinkTitle",
                     footer: isChannel ? "ChannelUsernameHelp" : "MegaUsernameHelp"
                 ) {
-                    ZStack(alignment: .bottom) {
+                    FieldBox(isFocused: editing, isOver: $isOver) {
                         HStack {
-                            HStack {
-                                Text(linkPrefix)
-                                    .lineLimit(1)
-                                    .padding(top: 12, bottom: 13, leading: 13)
-                                    .cursor(.text)
-                                    .onTap { ui.focus("username") }
-                            }.accessibility(hidden: true)
-                            TextField($username)
-                                .padding(top: 12, bottom: 13, trailing: 7)
-                                .fillWidth()
-                                .background(.clear)
-                                .accessibility("\(l10n("ChannelLinkTitle")), \(linkPrefix)")
-                                .onFocus { e => editing = e.focused }
-                                .id("username")
-                        }
-                        .fillWidth()
-                        .background(.surface)
-                        .cornerRadius(4)
-                        .border(.stroke)
-                        .direction(.leftToRight)
-                        Rectangle()
-                            .fill(.accent)
-                            .frame(height: 2)
+                            Text(linkPrefix)
+                                .lineLimit(1)
+                                .padding(top: 12, bottom: 13, leading: 13)
+                                .cursor(.text)
+                                .onTap { ui.focus("username") }
+                        }.accessibility(hidden: true)
+                        TextField($username)
+                            .padding(top: 12, bottom: 13, trailing: 7)
                             .fillWidth()
-                            .opacity(editing ? 1 : 0)
-                    }.fillWidth().cornerRadius(4).clip()
+                            .background(.clear)
+                            .accessibility("\(l10n("ChannelLinkTitle")), \(linkPrefix)")
+                            .onFocus { e => editing = e.focused }
+                            .id("username")
+                    }.fillWidth().direction(.leftToRight)
                     if isChecking {
                         Text(l10n("LinkChecking"))
                             .foreground(.secondary)
@@ -142,9 +131,9 @@ component SupergroupEditTypePage(
                             .padding(h: 11)
                             .fillWidth()
                             .frame(height: 32)
-                            .background(.surface)
+                            .background(.surface, hover: .surfaceOver)
                             .cornerRadius(4)
-                            .border(.stroke, background: .inner)
+                            .border(.fieldLine, background: .inner)
                         AccentIconButton(
                             icon: .CopyFilled,
                             label: l10n("CopyLink"),

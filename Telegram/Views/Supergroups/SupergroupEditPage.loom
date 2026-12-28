@@ -20,10 +20,6 @@ type DirectChat {
     description: string
 }
 
-component FieldLine(shown: bool) {
-    Rectangle().fill(.accent).frame(height: 2).fillWidth().opacity(shown ? 1 : 0)
-}
-
 component DirectChatCell(chat: DirectChat) {
     HStack {
         ProfilePicture(chat: chat.id, size: 48).margin(v: 7, leading: 7, trailing: 12)
@@ -173,23 +169,19 @@ component SupergroupEditPage(
             Section {
                 HStack(spacing: 12) {
                     ProfilePicture(chat: chatId, size: 96)
-                    ZStack(alignment: .bottom) {
-                        TextField(
-                            $name,
-                            placeholder: l10n(isChannel ? "EnterChannelName" : "GroupName")
-                        )
-                            .limit(128)
-                            .padding(top: 6, bottom: 7, leading: 11, trailing: 7)
-                            .frame(height: 32)
-                            .background(.surface)
-                            .cornerRadius(4)
-                            .border(.stroke)
-                            .disabled(!canChangeInfo)
-                            .accessibility(l10n(isChannel ? "EnterChannelName" : "GroupName"))
-                            .onFocus { e => editing = e.focused ? "name" : "" }
-                            .id("name")
-                        FieldLine(shown: editing == "name")
-                    }.fillWidth().cornerRadius(4).clip()
+                    SettingsField(
+                        text: $name,
+                        placeholder: l10n(isChannel ? "EnterChannelName" : "GroupName"),
+                        isFocused: editing == "name"
+                    )
+                        .limit(128)
+                        .padding(top: 6, bottom: 7, leading: 11, trailing: 7)
+                        .fillWidth()
+                        .frame(height: 32)
+                        .disabled(!canChangeInfo)
+                        .accessibility(l10n(isChannel ? "EnterChannelName" : "GroupName"))
+                        .onFocus { e => editing = e.focused ? "name" : "" }
+                        .id("name")
                 }
                 .padding(h: 13, v: 9)
                 .fillWidth()
@@ -203,21 +195,19 @@ component SupergroupEditPage(
                         chevron: false
                     ).id("photo").onTap { emit setPhoto() }
                 }
-                ZStack(alignment: .bottom) {
-                    TextField($about, placeholder: l10n("DescriptionOptionalPlaceholder"))
-                        .lineLimit(0)
-                        .limit(255)
-                        .padding(top: 12, bottom: 13, leading: 13, trailing: 7)
-                        .fillWidth()
-                        .background(.surface)
-                        .cornerRadius(4)
-                        .border(.stroke)
-                        .disabled(!canChangeAbout)
-                        .accessibility(l10n("DescriptionOptionalPlaceholder"))
-                        .onFocus { e => editing = e.focused ? "about" : "" }
-                        .id("about")
-                    FieldLine(shown: editing == "about")
-                }.fillWidth().cornerRadius(4).clip()
+                SettingsField(
+                    text: $about,
+                    placeholder: l10n("DescriptionOptionalPlaceholder"),
+                    isFocused: editing == "about"
+                )
+                    .lineLimit(0)
+                    .limit(255)
+                    .padding(top: 12, bottom: 13, leading: 13, trailing: 7)
+                    .fillWidth()
+                    .disabled(!canChangeAbout)
+                    .accessibility(l10n("DescriptionOptionalPlaceholder"))
+                    .onFocus { e => editing = e.focused ? "about" : "" }
+                    .id("about")
             }
             if hasType || hasLinkedChat || hasHistory || hasColor || canTranslate || hasTopics
                 || hasDirectMessages {

@@ -1,8 +1,4 @@
 // converted
-component FieldLine(shown: bool) {
-    Rectangle().fill(.accent).frame(height: 2).fillWidth().opacity(shown ? 1 : 0)
-}
-
 component SettingsProfilePage(
     userId: int = 0,
     $firstName: string,
@@ -41,32 +37,30 @@ component SettingsProfilePage(
                 HStack(spacing: 12) {
                     ProfilePicture(user: userId, size: 96)
                     VStack(spacing: 4, alignment: .center) {
-                        ZStack(alignment: .bottom) {
-                            TextField($firstName, placeholder: l10n("FirstNameSmall"))
-                                .limit(64)
-                                .padding(top: 6, bottom: 7, leading: 11, trailing: 7)
-                                .frame(height: 32)
-                                .background(.surface)
-                                .cornerRadius(4)
-                                .border(.stroke)
-                                .accessibility(l10n("FirstNameSmall"))
-                                .onFocus { e => editing = e.focused ? "firstName" : "" }
-                                .id("firstName")
-                            FieldLine(shown: editing == "firstName")
-                        }.fillWidth().cornerRadius(4).clip()
-                        ZStack(alignment: .bottom) {
-                            TextField($lastName, placeholder: l10n("LastNameSmall"))
-                                .limit(64)
-                                .padding(top: 6, bottom: 7, leading: 11, trailing: 7)
-                                .frame(height: 32)
-                                .background(.surface)
-                                .cornerRadius(4)
-                                .border(.stroke)
-                                .accessibility(l10n("LastNameSmall"))
-                                .onFocus { e => editing = e.focused ? "lastName" : "" }
-                                .id("lastName")
-                            FieldLine(shown: editing == "lastName")
-                        }.fillWidth().cornerRadius(4).clip()
+                        SettingsField(
+                            text: $firstName,
+                            placeholder: l10n("FirstNameSmall"),
+                            isFocused: editing == "firstName"
+                        )
+                            .limit(64)
+                            .padding(top: 6, bottom: 7, leading: 11, trailing: 7)
+                            .fillWidth()
+                            .frame(height: 32)
+                            .accessibility(l10n("FirstNameSmall"))
+                            .onFocus { e => editing = e.focused ? "firstName" : "" }
+                            .id("firstName")
+                        SettingsField(
+                            text: $lastName,
+                            placeholder: l10n("LastNameSmall"),
+                            isFocused: editing == "lastName"
+                        )
+                            .limit(64)
+                            .padding(top: 6, bottom: 7, leading: 11, trailing: 7)
+                            .fillWidth()
+                            .frame(height: 32)
+                            .accessibility(l10n("LastNameSmall"))
+                            .onFocus { e => editing = e.focused ? "lastName" : "" }
+                            .id("lastName")
                     }.fillWidth()
                 }
                 .padding(h: 13, v: 9)
@@ -81,21 +75,19 @@ component SettingsProfilePage(
                 ).id("photo").onTap { emit setPhoto() }
             }
             Section(header: "EditProfileBio", footerSpans: bioInfo) {
-                ZStack(alignment: .bottom) {
-                    TextField($bio, placeholder: l10n("EditProfileBioHint"))
-                        .lineLimit(0)
-                        .limit(bioMaxLength)
-                        .padding(top: 12, bottom: 13, leading: 13, trailing: 7)
-                        .fillWidth()
-                        .background(.surface)
-                        .cornerRadius(4)
-                        .border(.stroke)
-                        .accessibility(l10n("EditProfileBio"))
-                        .onFocus { e => editing = e.focused ? "bio" : "" }
-                        .onChange { now => bio = now.replace("\n", " ") }
-                        .id("bio")
-                    FieldLine(shown: editing == "bio")
-                }.fillWidth().cornerRadius(4).clip()
+                SettingsField(
+                    text: $bio,
+                    placeholder: l10n("EditProfileBioHint"),
+                    isFocused: editing == "bio"
+                )
+                    .lineLimit(0)
+                    .limit(bioMaxLength)
+                    .padding(top: 12, bottom: 13, leading: 13, trailing: 7)
+                    .fillWidth()
+                    .accessibility(l10n("EditProfileBio"))
+                    .onFocus { e => editing = e.focused ? "bio" : "" }
+                    .onChange { now => bio = now.replace("\n", " ") }
+                    .id("bio")
             }.onLink { emit openBioPrivacy() }
             Section(header: "EditAccountInfoHeader", footerSpans: birthdateInfo) {
                 SettingsButton(

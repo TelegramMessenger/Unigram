@@ -711,9 +711,9 @@ namespace Telegram.Common
 
             // MUXC's, which XAML controls keep using. Their stops are MUXC's default colours, not the
             // theme's, as XAML draws them.
-            UpdateElevationBorderBrush(brushes, lookup, "ControlElevationBorderBrush", "ControlStrokeColorSecondaryBrush", "ControlStrokeColorDefaultBrush", light);
-            UpdateElevationBorderBrush(brushes, lookup, "AccentControlElevationBorderBrush", "ControlStrokeColorOnAccentSecondaryBrush", "ControlStrokeColorOnAccentDefaultBrush", true);
-            UpdateElevationBorderBrush(brushes, lookup, "TextControlBorderBrush", "ControlStrongStrokeColorDefaultBrush", "ControlStrokeColorDefaultBrush", true);
+            UpdateElevationBorderBrush(brushes, lookup, "ControlElevationBorderBrush", "ControlStrokeColorSecondaryBrush", "ControlStrokeColorDefaultBrush", 3, 0.33, light);
+            UpdateElevationBorderBrush(brushes, lookup, "AccentControlElevationBorderBrush", "ControlStrokeColorOnAccentSecondaryBrush", "ControlStrokeColorOnAccentDefaultBrush", 3, 0.33, true);
+            UpdateElevationBorderBrush(brushes, lookup, "TextControlBorderBrush", "ControlStrongStrokeColorDefaultBrush", "ControlStrokeColorDefaultBrush", 2, 0.5, true);
 
             // App.xaml's and Accent.xaml's, which hold one value per theme.
             if (!brushes.ContainsKey("PageSubHeaderBackgroundBrush2"))
@@ -756,7 +756,7 @@ namespace Telegram.Common
             }
         }
 
-        private static void UpdateElevationBorderBrush(Dictionary<string, Brush> brushes, ThemeLookup lookup, string key, string secondary, string primary, bool flipped)
+        private static void UpdateElevationBorderBrush(Dictionary<string, Brush> brushes, ThemeLookup lookup, string key, string secondary, string primary, float length, double offset, bool flipped)
         {
             if (!brushes.TryGetValue(key, out Brush value) || value is not LinearGradientBrush brush)
             {
@@ -764,12 +764,12 @@ namespace Telegram.Common
                 {
                     MappingMode = BrushMappingMode.Absolute,
                     StartPoint = new Windows.Foundation.Point(0, 0),
-                    EndPoint = new Windows.Foundation.Point(0, 3),
+                    EndPoint = new Windows.Foundation.Point(0, length),
                     GradientStops = new GradientStopCollection
                     {
                         new GradientStop
                         {
-                            Offset = 0.33
+                            Offset = offset
                         },
                         new GradientStop
                         {

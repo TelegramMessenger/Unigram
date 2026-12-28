@@ -59,6 +59,7 @@ component MemberListPage(
     event open(key: int)
     event openEventLog()
     event toggleAntiSpam()
+    state isOverSearch = false
     state isSearching = false
     func loadMore(id: string) { emit loadMembers() }
     public func search() { ui.focus("search") }
@@ -70,7 +71,13 @@ component MemberListPage(
                     VStack(spacing: 16, alignment: .center) {
                         if section == .Banned || section == .Members
                             || section == .CommunityBanned {
-                            SearchField(text: $query, isFocused: $isSearching, placeholder: l10n("Search"), id: "search")
+                            SearchField(
+                                text: $query,
+                                isFocused: $isSearching,
+                                isOver: $isOverSearch,
+                                placeholder: l10n("Search"),
+                                id: "search"
+                            )
                                 .frame(maxWidth: 280)
                                 .alignSelf(.leading)
                                 .margin(top: 16)

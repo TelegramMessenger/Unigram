@@ -22,6 +22,7 @@ extern color accent,
     dialog,
     disabled,
     fieldLine,
+    fieldLineFocused,
     header,
     headerLine,
     lineOver,
@@ -1279,46 +1280,61 @@ component QuickReplyMore(text: string) {
 
 extern image Search
 
-component SearchField($text: string, $isFocused: bool, placeholder: string, id: string) {
-    ZStack(alignment: .bottom) {
-        HStack(spacing: 0) {
-            ZStack(alignment: .leading) {
-                TextField($text, placeholder: placeholder)
-                    .padding(top: 6, bottom: 7, leading: 35, trailing: 7)
-                    .fillWidth()
-                    .frame(height: 32)
-                    .accessibility(placeholder)
-                    .onFocus { e => isFocused = e.focused }
-                    .onKey("Escape", when: text != "") { text = "" }
-                    .id(id)
-                Image(.Search).foreground(.secondary).frame(width: 16, height: 16).margin(leading: 11)
-            }.fillWidth()
-            if isFocused && text != "" {
-                ZStack { Image(.Dismiss).foreground(.textSecondary).frame(width: 12, height: 12) }
-                    .frame(width: 26, height: 24)
-                    .background(.clear, hover: .subtleOver, press: .subtlePressed)
-                    .cornerRadius(4)
-                    .margin(trailing: 4)
-                    .focusable(false)
-                    .onPress { e =>
-                        if !e.down {
-                            text = ""
-                            ui.focus(id)
-                        }
-                    }
-                    .accessibility(l10n("Clear"), role: .button)
-                    .onAccessibilityPress {
+component SettingsField($text: string, placeholder: string, isFocused: bool) {
+    TextField($text, placeholder: placeholder)
+        .background(isFocused ? .surfaceFocused : .surface, hover: isFocused ? .surfaceFocused : .surfaceOver)
+        .cornerRadius(4)
+        .border(isFocused ? .fieldLineFocused : .fieldLine, 1, bottom: isFocused ? 2 : 1, background: .inner)
+}
+
+component FieldBox(isFocused: bool, $isOver: bool) {
+    HStack(spacing: 0) { content }
+        .background(isFocused ? .surfaceFocused : isOver ? .surfaceOver : .surface)
+        .cornerRadius(4)
+        .border(isFocused ? .fieldLineFocused : .fieldLine, 1, bottom: isFocused ? 2 : 1, background: .inner)
+        .onHover { e => isOver = e.inside }
+}
+
+component SearchField(
+    $text: string,
+    $isFocused: bool,
+    $isOver: bool,
+    placeholder: string,
+    id: string
+) {
+    FieldBox(isFocused: isFocused, isOver: $isOver) {
+        ZStack(alignment: .leading) {
+            TextField($text, placeholder: placeholder)
+                .padding(top: 6, bottom: 7, leading: 35, trailing: 7)
+                .fillWidth()
+                .frame(height: 32)
+                .background(.clear)
+                .accessibility(placeholder)
+                .onFocus { e => isFocused = e.focused }
+                .onKey("Escape", when: text != "") { text = "" }
+                .id(id)
+            Image(.Search).foreground(.secondary).frame(width: 16, height: 16).margin(leading: 11)
+        }.fillWidth()
+        if isFocused && text != "" {
+            ZStack { Image(.Dismiss).foreground(.textSecondary).frame(width: 12, height: 12) }
+                .frame(width: 26, height: 24)
+                .background(.clear, hover: .subtleOver, press: .subtlePressed)
+                .cornerRadius(4)
+                .margin(trailing: 4)
+                .focusable(false)
+                .onPress { e =>
+                    if !e.down {
                         text = ""
                         ui.focus(id)
                     }
-            }
-        }.fillWidth()
-        Rectangle().fill(.accent).frame(height: 2).fillWidth().opacity(isFocused ? 1 : 0)
+                }
+                .accessibility(l10n("Clear"), role: .button)
+                .onAccessibilityPress {
+                    text = ""
+                    ui.focus(id)
+                }
+        }
     }
-    .background(isFocused ? .surfaceFocused : .surface, hover: isFocused ? .surfaceFocused : .surfaceOver)
-    .cornerRadius(4)
-    .clip()
-    .border(.stroke)
 }
 
 component QuickReplyThumbnail(key: int) {
