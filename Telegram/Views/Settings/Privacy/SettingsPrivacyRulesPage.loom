@@ -25,7 +25,7 @@ component PrivacyChoices(
     event unlock()
 
     SettingsRadioButton(title: l10n(everybody), selected: value == .AllowAll)
-        .onTap { value = .AllowAll }
+        .onTap { withAnimation(.ease(0.167)) { value = .AllowAll } }
     SettingsRadioButton(
         title: l10n(contacts),
         selected: !lockedContacts && value == .AllowContacts,
@@ -34,7 +34,7 @@ component PrivacyChoices(
         if lockedContacts {
             emit unlock()
         } else {
-            value = .AllowContacts
+            withAnimation(.ease(0.167)) { value = .AllowContacts }
         }
     }
     if showNobody {
@@ -500,5 +500,5 @@ component SettingsPrivacyRulesPage(
                 }
             }
         }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

@@ -49,7 +49,7 @@ component SupergroupTopicsPage(
             VStack(spacing: 16, alignment: .center) {
                 Section {
                     SettingsCheckBoxItem(title: l10n("TopicsEnable"), selected: isEnabled)
-                        .onTap { withAnimation(.ease(0.167)) { isEnabled = !isEnabled } }
+                        .onTap { isEnabled = !isEnabled }
                 }
                 if isEnabled {
                     Section(header: "TopicsLayout", footer: "TopicsLayoutInfo") {

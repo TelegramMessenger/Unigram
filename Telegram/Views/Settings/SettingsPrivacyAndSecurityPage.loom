@@ -98,5 +98,5 @@ component SettingsPrivacyAndSecurityPage(
                 SettingsCheckBox(title: l10n("SecretWebPage"), isOn: $isSecretPreviewsEnabled)
             }
         }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

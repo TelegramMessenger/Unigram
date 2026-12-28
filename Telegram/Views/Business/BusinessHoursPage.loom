@@ -50,7 +50,7 @@ component BusinessHoursPage(
             VStack(spacing: 16, alignment: .center) {
                 Section {
                     SettingsCheckBoxItem(title: l10n("BusinessHoursShow"), selected: isEnabled)
-                        .onTap { withAnimation(.ease(0.167)) { isEnabled = !isEnabled } }
+                        .onTap { isEnabled = !isEnabled }
                 }
                 if isEnabled {
                     VStack(spacing: 16, alignment: .center) {

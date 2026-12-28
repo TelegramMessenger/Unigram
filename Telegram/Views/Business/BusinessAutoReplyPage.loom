@@ -78,7 +78,7 @@ component BusinessAutoReplyPage(
                     SettingsCheckBoxItem(
                         title: l10n(isAway ? "BusinessAwaySend" : "BusinessGreetSend"),
                         selected: isEnabled
-                    ).onTap { withAnimation(.ease(0.167)) { isEnabled = !isEnabled } }
+                    ).onTap { isEnabled = !isEnabled }
                 }
                 if isEnabled {
                     Section {
@@ -107,20 +107,15 @@ component BusinessAutoReplyPage(
                             SettingsRadioButton(
                                 title: l10n("BusinessAwayScheduleAlways"),
                                 selected: schedule == .Always
-                            ).onTap { withAnimation(.ease(0.167)) { emit selectSchedule(.Always) } }
+                            ).onTap { emit selectSchedule(.Always) }
                             SettingsRadioButton(
                                 title: l10n("BusinessAwayScheduleOutsideHours"),
                                 selected: schedule == .OutsideHours
-                            )
-                                .onTap {
-                                    withAnimation(.ease(0.167)) {
-                                        emit selectSchedule(.OutsideHours)
-                                    }
-                                }
+                            ).onTap { emit selectSchedule(.OutsideHours) }
                             SettingsRadioButton(
                                 title: l10n("BusinessAwayScheduleCustom"),
                                 selected: schedule == .Custom
-                            ).onTap { withAnimation(.ease(0.167)) { emit selectSchedule(.Custom) } }
+                            ).onTap { emit selectSchedule(.Custom) }
                         }
                         if schedule == .Custom {
                             Section(header: "BusinessAwaySchedule") {
@@ -147,11 +142,11 @@ component BusinessAutoReplyPage(
                         SettingsRadioButton(
                             title: l10n("BusinessChatsAllPrivateExcept"),
                             selected: !isInclude
-                        ).onTap { withAnimation(.ease(0.167)) { emit selectRecipients(false) } }
+                        ).onTap { emit selectRecipients(false) }
                         SettingsRadioButton(
                             title: l10n("BusinessChatsOnlySelected"),
                             selected: isInclude
-                        ).onTap { withAnimation(.ease(0.167)) { emit selectRecipients(true) } }
+                        ).onTap { emit selectRecipients(true) }
                     }
                     if isInclude {
                         RecipientList(

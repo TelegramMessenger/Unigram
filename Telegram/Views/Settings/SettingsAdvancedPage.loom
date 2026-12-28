@@ -57,5 +57,5 @@ component SettingsAdvancedPage(
                 SettingsCheckBox(title: l10n("DiagnosticsShowPeerIds"), isOn: $showIds)
             }
         }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

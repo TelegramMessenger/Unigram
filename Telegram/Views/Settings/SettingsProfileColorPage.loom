@@ -47,7 +47,7 @@ component PartTab(title: string, index: int, $chosen: int) {
     }
     .frame(height: 40)
     .opacity(1, press: 1)
-    .onTap { withAnimation(.ease(0.167)) { chosen = index } }
+    .onTap { chosen = index }
     .accessibility(title, role: .radioButton, selected: chosen == index)
 }
 

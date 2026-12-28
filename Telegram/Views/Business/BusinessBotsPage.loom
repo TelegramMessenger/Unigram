@@ -287,11 +287,11 @@ component BusinessBotsPage(
                     SettingsRadioButton(
                         title: l10n("BusinessChatsAllPrivateExcept"),
                         selected: !isInclude
-                    ).onTap { withAnimation(.ease(0.167)) { emit selectRecipients(false) } }
+                    ).onTap { emit selectRecipients(false) }
                     SettingsRadioButton(
                         title: l10n("BusinessChatsOnlySelected"),
                         selected: isInclude
-                    ).onTap { withAnimation(.ease(0.167)) { emit selectRecipients(true) } }
+                    ).onTap { emit selectRecipients(true) }
                 }
                 if isInclude { RecipientList(recipients: includedChats, included: true) }
                 RecipientList(

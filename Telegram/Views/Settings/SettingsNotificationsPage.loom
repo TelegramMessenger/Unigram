@@ -117,9 +117,10 @@ component PreviewToast(
     .background(.toast)
     .cornerRadius(8)
     .border(.toastLine, background: .inner)
+    .clip()
 }
 
-component PreviewCheckBox(title: string, $isOn: bool) {
+component PreviewCheckBox(title: string, $isOn: bool, height: number, $tallest: number) {
     HStack(spacing: 8, alignment: .top) {
         CheckBox(isOn).padding(v: 6)
         Text(title).foreground(#fff).lineLimit(1).padding(top: 5, bottom: 6)
@@ -128,19 +129,31 @@ component PreviewCheckBox(title: string, $isOn: bool) {
     .background(.service)
     .cornerRadius(8)
     .opacity(1, press: 1)
-    .onTap { isOn = !isOn }
+    .onTap {
+        tallest = max(tallest, height)
+        isOn = !isOn
+    }
 }
 
+// The app's drawing takes a new size at once, so the wallpaper stays as tall as the area has been, or a shrinking area would show its end.
 component NotificationPreview(
     isAllAccountsAvailable: bool,
     isAllAccountsNotifications: bool,
     $showName: bool,
     $showText: bool,
     $showReply: bool,
-    ownName: string
+    ownName: string,
+    $area: Frame,
+    $tallest: number
 ) {
     ZStack(alignment: .bottom) {
-        Surface("wallpaper:default").fillWidth().fillHeight().cornerRadius(3).clip()
+        VStack {
+            let height = max(tallest, area.height)
+            Surface("wallpaper:default")
+                .fillWidth()
+                .frame(height: height)
+                .margin(bottom: -height)
+        }.fillWidth().fillHeight().cornerRadius(3).clip().geometry($area)
         HStack {
             Spacer()
             PreviewToast(
@@ -153,10 +166,24 @@ component NotificationPreview(
             )
         }.padding(h: 12, top: 8, bottom: 48).fillWidth()
         HStack(spacing: 8) {
-            PreviewCheckBox(title: l10n("NotificationPreviewName"), isOn: $showName).id("showName")
-            PreviewCheckBox(title: l10n("NotificationPreviewText"), isOn: $showText).id("showText")
-            PreviewCheckBox(title: l10n("NotificationPreviewReply"), isOn: $showReply)
-                .id("showReply")
+            PreviewCheckBox(
+                title: l10n("NotificationPreviewName"),
+                isOn: $showName,
+                height: area.height,
+                tallest: $tallest
+            ).id("showName")
+            PreviewCheckBox(
+                title: l10n("NotificationPreviewText"),
+                isOn: $showText,
+                height: area.height,
+                tallest: $tallest
+            ).id("showText")
+            PreviewCheckBox(
+                title: l10n("NotificationPreviewReply"),
+                isOn: $showReply,
+                height: area.height,
+                tallest: $tallest
+            ).id("showReply")
         }.padding(bottom: 8)
     }.padding(1).fillWidth().cornerRadius(4).border(.cardLine).clip()
 }
@@ -180,11 +207,22 @@ component SettingsNotificationsPage(
     event openExceptions(i: int)
     event reset()
 
+    state previewArea = Frame()
+    state tallestPreview = 0.0
+
     ScrollView {
         SettingsPage {
             if isAllAccountsAvailable {
                 Section(header: "ShowNotificationsFor", footer: "ShowNotificationsForInfo") {
-                    SettingsCheckBox(title: l10n("AllAccounts"), isOn: $isAllAccountsNotifications)
+                    SettingsCheckBoxItem(
+                        title: l10n("AllAccounts"),
+                        selected: isAllAccountsNotifications
+                    ).onTap {
+                        tallestPreview = max(tallestPreview, previewArea.height)
+                        withAnimation(.ease(0.167)) {
+                            isAllAccountsNotifications = !isAllAccountsNotifications
+                        }
+                    }
                 }
             }
             Section {
@@ -194,7 +232,9 @@ component SettingsNotificationsPage(
                     showName: $showName,
                     showText: $showText,
                     showReply: $showReply,
-                    ownName: ownName
+                    ownName: ownName,
+                    area: $previewArea,
+                    tallest: $tallestPreview
                 )
             }
             Section {
@@ -231,5 +271,5 @@ component SettingsNotificationsPage(
                 ).onTap { emit reset() }
             }
         }
-    }
+    }.contentAnimation(.easeOut(0.167))
 }

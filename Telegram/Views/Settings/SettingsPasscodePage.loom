@@ -58,5 +58,5 @@ component SettingsPasscodePage(
                 }
             }.padding(h: 24, top: 16, bottom: 32).frame(maxWidth: 1048)
         }
-    }.contentInsets(top: banner)
+    }.contentInsets(top: banner).contentAnimation(.easeOut(0.167))
 }

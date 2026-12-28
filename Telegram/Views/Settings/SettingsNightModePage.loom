@@ -20,20 +20,20 @@ component SettingsNightModePage(
         SettingsPage {
             Section {
                 SettingsRadioButton(title: l10n("AutoNightDisabled"), selected: mode == .Disabled)
-                    .onTap { withAnimation(.ease(0.167)) { mode = .Disabled } }
+                    .onTap { mode = .Disabled }
                 SettingsRadioButton(title: l10n("AutoNightScheduled"), selected: mode == .Scheduled)
-                    .onTap { withAnimation(.ease(0.167)) { mode = .Scheduled } }
+                    .onTap { mode = .Scheduled }
                 SettingsRadioButton(
                     title: l10n("AutoNightSystemDefault"),
                     selected: mode == .System
-                ).onTap { withAnimation(.ease(0.167)) { mode = .System } }
+                ).onTap { mode = .System }
             }
             if mode == .Scheduled {
                 Section(header: "AutoNightSchedule", footerText: sunTimes) {
                     SettingsCheckBoxItem(
                         title: l10n("AutoNightLocation").trim(),
                         selected: isLocationBased
-                    ).onTap { withAnimation(.ease(0.167)) { isLocationBased = !isLocationBased } }
+                    ).onTap { isLocationBased = !isLocationBased }
                     if isLocationBased {
                         SettingsButton(
                             title: l10n("AutoNightUpdateLocation"),

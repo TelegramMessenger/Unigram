@@ -116,7 +116,7 @@ component BusinessIntroPage(
             if isNotDefault {
                 Section {
                     SettingsButton(title: l10n("BusinessIntroReset"), tint: .danger, chevron: false)
-                        .onTap { withAnimation(.ease(0.167)) { emit reset() } }
+                        .onTap { emit reset() }
                 }
             }
         }

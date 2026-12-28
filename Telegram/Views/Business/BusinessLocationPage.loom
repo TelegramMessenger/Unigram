@@ -62,7 +62,7 @@ component BusinessLocationPage(
                     SettingsCheckBoxItem(
                         title: l10n("BusinessLocationMap"),
                         selected: isLocationValid
-                    ).onTap { withAnimation(.ease(0.167)) { emit toggleMap() } }
+                    ).onTap { emit toggleMap() }
                     if isLocationValid {
                         ZStack {
                             ZStack {

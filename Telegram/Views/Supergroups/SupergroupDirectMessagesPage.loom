@@ -31,7 +31,7 @@ component SupergroupDirectMessagesPage(
             VStack(spacing: 16, alignment: .center) {
                 Section {
                     SettingsCheckBoxItem(title: l10n("AllowPostSuggestions"), selected: isEnabled)
-                        .onTap { withAnimation(.ease(0.167)) { isEnabled = !isEnabled } }
+                        .onTap { isEnabled = !isEnabled }
                 }
                 if isEnabled {
                     Section(header: "PriceForEachSuggestion", footerText: priceInfo) {
