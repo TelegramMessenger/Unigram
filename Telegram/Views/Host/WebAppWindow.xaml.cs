@@ -2398,15 +2398,53 @@ namespace Telegram.Views.Host
 
         public override bool Navigate(Type page, object parameter = null, NavigationState state = null, PageTransition transition = PageTransition.Default)
         {
-            _source.Dispatcher.Dispatch(() => _source.Navigate(page, parameter, state, transition));
-            _ = _source.Window.SwitchToAsync();
-
+            SwitchToSource(service => service.Navigate(page, parameter, state, transition));
             return true;
         }
 
         public void Switch()
         {
-            _ = _source.Window.SwitchToAsync();
+            SwitchToSource(null);
+        }
+
+        private async void SwitchToSource(Action<INavigationService> action)
+        {
+            if (_source.Window.IsClosed is false)
+            {
+                if (action != null)
+                {
+                    _source.Dispatcher.Dispatch(() => action(_source));
+                }
+
+                _ = _source.Window.SwitchToAsync();
+                return;
+            }
+
+            // Closing the main window to the notification area icon destroys it, its navigation
+            // service included, and a mini app outlives it.
+            if (WindowContext.Main == null)
+            {
+                LifetimeService.Current.ActiveItem = Session;
+            }
+
+            var window = await WindowContext.SwitchToMainAsync();
+            if (window == null)
+            {
+                return;
+            }
+
+            window.Dispatcher.Dispatch(() =>
+            {
+                if (window.Content is RootWindow root && LifetimeService.Current.ActiveItem != Session)
+                {
+                    root.Switch(Session);
+                }
+
+                if (action != null && window.GetNavigationService() is INavigationService service)
+                {
+                    action(service);
+                }
+            });
         }
     }
 }
