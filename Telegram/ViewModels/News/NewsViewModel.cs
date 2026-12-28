@@ -8,6 +8,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Controls;
@@ -73,6 +74,8 @@ namespace Telegram.ViewModels.News
             Search = new NewsSearchCollection(clientService);
 
             Reads = new NewsReadTracker(clientService);
+
+            _sources = clientService.NewsfeedSettings;
 
             // Only as News opens: another device changing it must not move the tab under the reader.
             if (clientService.NewsfeedSettings is { IsRecommendedNewsfeedSelected: false })
@@ -733,15 +736,37 @@ namespace Telegram.ViewModels.News
             });
         }
 
+        // The settings Added was last loaded with.
+        private NewsfeedSettings _sources;
+
         public void Handle(UpdateNewsfeedSettings update)
         {
-            BeginOnUIThread(() => AccountLayoutChanged?.Invoke(this, EventArgs.Empty));
+            BeginOnUIThread(() =>
+            {
+                AccountLayoutChanged?.Invoke(this, EventArgs.Empty);
+
+                var changed = !AreSameSources(_sources, update.Settings);
+                _sources = update.Settings;
+
+                if (changed)
+                {
+                    Added.Restart();
+                }
+            });
+        }
+
+        // Null is before TDLib has sent any, when every joined channel is in.
+        private static bool AreSameSources(NewsfeedSettings x, NewsfeedSettings y)
+        {
+            var folders = x?.ChatFolderIds ?? Vector<int>.Empty;
+            return (x?.ExcludeArchivedChats ?? false) == y.ExcludeArchivedChats
+                && folders.SequenceEqual(y.ChatFolderIds);
         }
 
         public void Handle(UpdateNewMessage update)
         {
             var message = update.Message;
-            if (message.SchedulingState != null || message.SendingState != null || !IsJoinedChannel(message.ChatId))
+            if (message.SchedulingState != null || message.SendingState != null || !IsInAdded(message.ChatId))
             {
                 return;
             }
@@ -822,10 +847,7 @@ namespace Telegram.ViewModels.News
                 // Left: its posts go. Joined: they belong all through the feed, not only on top.
                 if (update.IsMember)
                 {
-                    if (Added.Count > 0)
-                    {
-                        Added.Restart();
-                    }
+                    Added.Restart();
                 }
                 else
                 {
@@ -840,12 +862,40 @@ namespace Telegram.ViewModels.News
                 && chat.Type is ChatTypeSupergroup { IsChannel: true };
         }
 
-        private bool IsJoinedChannel(long chatId)
+        // The server picks the channels of what is loaded; this is the same choice for a post that has
+        // just arrived.
+        private bool IsInAdded(long chatId)
         {
-            return ClientService.TryGetChat(chatId, out Chat chat)
-                && chat.Type is ChatTypeSupergroup { IsChannel: true }
-                && ClientService.TryGetSupergroup(chat, out Supergroup supergroup)
-                && supergroup.IsMember();
+            if (!ClientService.TryGetChat(chatId, out Chat chat)
+                || chat.Type is not ChatTypeSupergroup { IsChannel: true }
+                || !ClientService.TryGetSupergroup(chat, out Supergroup supergroup)
+                || !supergroup.IsMember())
+            {
+                return false;
+            }
+
+            var settings = ClientService.NewsfeedSettings;
+            if (settings == null || supergroup.IsHiddenFromChatLists)
+            {
+                return true;
+            }
+
+            var included = settings.ChatFolderIds.Count == 0;
+
+            // Not Positions, which lack the lists that aren't loaded as far as the chat.
+            foreach (var chatList in chat.ChatLists)
+            {
+                if (chatList is ChatListArchive && settings.ExcludeArchivedChats)
+                {
+                    return false;
+                }
+                else if (chatList is ChatListFolder folder && settings.ChatFolderIds.Contains(folder.ChatFolderId))
+                {
+                    included = true;
+                }
+            }
+
+            return included;
         }
 
         #endregion
