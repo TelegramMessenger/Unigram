@@ -90,40 +90,43 @@ namespace winrt::Telegram::Native::implementation
 
     bool CachedVideoAnimation::EnsureProducer()
     {
-        if (m_producer)
+        if (m_producer == nullptr)
+        {
+            if (m_file == nullptr)
+            {
+                return false;
+            }
+
+            // What the caller was told at load time, and sized its bitmap from.
+            auto width = m_pixelWidth;
+            auto height = m_pixelHeight;
+
+            m_file.SeekCallback(0);
+
+            if (!Load(m_file, m_requestedWidth, m_requestedHeight, m_fit, m_limitFps))
+            {
+                return false;
+            }
+
+            if (width != 0)
+            {
+                m_pixelWidth = width;
+                m_pixelHeight = height;
+            }
+        }
+
+        if (m_producer->PixelWidth() == static_cast<uint32_t>(m_pixelWidth)
+            && m_producer->PixelHeight() == static_cast<uint32_t>(m_pixelHeight))
         {
             return true;
         }
 
-        if (m_file == nullptr)
-        {
-            return false;
-        }
-
-        // What the caller was told at load time, and sized its bitmap from.
-        auto width = m_pixelWidth;
-        auto height = m_pixelHeight;
-
-        m_file.SeekCallback(0);
-
-        if (!Load(m_file, m_requestedWidth, m_requestedHeight, m_fit, m_limitFps))
-        {
-            return false;
-        }
-
         // Only reachable when a cache file was adopted and then failed to read: the decoder should
         // agree with the header, and if it does not, the frames it produces do not fit the buffer
-        // the caller allocated. Stopping is survivable, overrunning it is not.
-        if (width != 0 && (m_pixelWidth != width || m_pixelHeight != height))
-        {
-            m_pixelWidth = width;
-            m_pixelHeight = height;
-            m_producer = nullptr;
-
-            return false;
-        }
-
-        return true;
+        // the caller allocated. Stopping is survivable, overrunning it is not. The build knows the
+        // right size, so the next animation to load this file finds a good one.
+        RequestCache();
+        return false;
     }
 
     bool CachedVideoAnimation::Load(IVideoAnimationSource file, int32_t width, int32_t height, bool fit, bool limitFps)
@@ -225,11 +228,16 @@ namespace winrt::Telegram::Native::implementation
 
         // Adopted only at a loop boundary. The reader restarts at frame 0, so switching
         // part-way would jump the picture backwards; waiting for the wrap makes it invisible.
-        if (m_building && !m_building->load(std::memory_order_relaxed) && m_atLoopBoundary && !m_reader.IsOpen())
+        if (m_building && !IsCaching() && m_atLoopBoundary && !m_reader.IsOpen())
         {
+            if (m_building->load(std::memory_order_relaxed) == Cache::FrameCacheService::BuildState::Finished)
+            {
+                m_precache = false;
+                m_frameIndex = 0;
+                m_reader.Open(m_cachePath, m_pixelWidth, m_pixelHeight);
+            }
+
             m_building = nullptr;
-            m_frameIndex = 0;
-            m_reader.Open(m_cachePath, m_pixelWidth, m_pixelHeight);
         }
 
         if (m_reader.IsOpen())
@@ -275,6 +283,7 @@ namespace winrt::Telegram::Native::implementation
             // A cache file that stops reading is a cache file we should not be holding. Dropping
             // it falls through to the decoder rather than freezing the animation.
             m_reader.Close();
+            m_unreadable = true;
         }
 
         // Opened here rather than at load, so an animation served entirely from its cache never
@@ -327,12 +336,12 @@ namespace winrt::Telegram::Native::implementation
 
         // Null when refused; the first caller's token when this key is already queued.
         m_building = Cache::FrameCacheService::Instance().Enqueue(
-            m_cachePath, std::weak_ptr<Cache::IFrameProducer>(m_producer));
+            m_cachePath, std::weak_ptr<Cache::IFrameProducer>(m_producer), m_unreadable);
     }
 
     bool CachedVideoAnimation::IsCaching()
     {
-        return m_building && m_building->load(std::memory_order_relaxed);
+        return m_building && m_building->load(std::memory_order_relaxed) == Cache::FrameCacheService::BuildState::Pending;
     }
 
     double CachedVideoAnimation::FrameRate()

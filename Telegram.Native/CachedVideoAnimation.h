@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Cache/FrameCacheReader.h"
+#include "Cache/FrameCacheService.h"
 #include "VideoAnimation.h"
 #include "VideoFrameProducer.h"
 
@@ -111,11 +112,16 @@ namespace winrt::Telegram::Native::implementation
         int32_t m_pixelWidth{ 0 };
         int32_t m_pixelHeight{ 0 };
         int32_t m_rotation{ 0 };
+        // Cleared once a build has finished, so an animation asks for one build at most.
         bool m_precache{ false };
 
         // Set while this animation's build is queued or running; cleared by the service. An atomic
         // load rather than asking the service, which took a global mutex per animation per frame.
-        std::shared_ptr<std::atomic<bool>> m_building;
+        Cache::FrameCacheService::BuildToken m_building;
+
+        // The cache opened but a frame of it did not read, so the build has to check the file
+        // rather than trust its header.
+        bool m_unreadable{ false };
 
         // The direct path has just wrapped, so a cache can be adopted without the picture
         // jumping backwards.

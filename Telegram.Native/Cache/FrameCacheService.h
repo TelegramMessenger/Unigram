@@ -31,6 +31,19 @@ namespace winrt::Telegram::Native::Cache
     class FrameCacheService
     {
     public:
+        enum class BuildState : uint8_t
+        {
+            Pending,
+
+            // Never started, because the animation that queued it had gone. Another one watching
+            // the same token has to ask again.
+            Dropped,
+
+            // Ran to its end, whether or not that left a usable file. An animation that asked again
+            // after this would build on every frame while the file can't be written or replaced.
+            Finished,
+        };
+
         static FrameCacheService& Instance() noexcept;
 
         /// <summary>
@@ -45,8 +58,7 @@ namespace winrt::Telegram::Native::Cache
         /// is the common path, not the rare one.
         /// </remarks>
         /// <summary>
-        /// The token an animation watches instead of asking. True while the build is queued or
-        /// running, false once it has finished or been dropped; null when nothing was queued.
+        /// The token an animation watches instead of asking. Null when nothing was queued.
         /// </summary>
         /// <remarks>
         /// A token rather than a query because the question is asked once per animation per frame -
@@ -54,9 +66,13 @@ namespace winrt::Telegram::Native::Cache
         /// mutex and hashes the whole path, which put a global lock on the render worker; an atomic
         /// load costs nothing and cannot contend with the build thread.
         /// </remarks>
-        using BuildToken = std::shared_ptr<std::atomic<bool>>;
+        using BuildToken = std::shared_ptr<std::atomic<BuildState>>;
 
-        BuildToken Enqueue(std::wstring path, std::weak_ptr<IFrameProducer> producer);
+        /// <param name="unreadable">
+        /// The caller has opened this file and could not read a frame, so a valid header is not
+        /// enough for the build to leave it alone.
+        /// </param>
+        BuildToken Enqueue(std::wstring path, std::weak_ptr<IFrameProducer> producer, bool unreadable);
 
         bool IsBuilding(const std::wstring& path) const;
 
@@ -74,10 +90,11 @@ namespace winrt::Telegram::Native::Cache
             std::wstring path;
             std::weak_ptr<IFrameProducer> producer;
             BuildToken token;
+            bool unreadable{ false };
         };
 
         void ThreadProc();
-        void Build(const Item& item);
+        BuildState Build(const Item& item);
         void Trim();
 
         mutable std::mutex m_lock;

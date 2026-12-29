@@ -83,6 +83,12 @@ namespace winrt::Telegram::Native::Cache
         /// </summary>
         bool ReadFrame(uint32_t frame, uint8_t* pixels, size_t pixelsCapacity, uint8_t* scratch, size_t scratchCapacity) noexcept;
 
+        /// <summary>
+        /// Whether every frame can be read, which <see cref="Open"/> does not tell. Decompresses
+        /// the whole file, so it is for the build thread only.
+        /// </summary>
+        bool ReadAllFrames(uint8_t* pixels, size_t pixelsCapacity, uint8_t* scratch, size_t scratchCapacity) noexcept;
+
     private:
         void* m_handle{ nullptr };
         FrameCacheHeader m_header{};

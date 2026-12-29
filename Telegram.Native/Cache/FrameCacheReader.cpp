@@ -52,8 +52,11 @@ namespace winrt::Telegram::Native::Cache
             return false;
         }
 
+        auto rawSize = static_cast<size_t>(header.width) * header.height * 4;
+
         // A stale file with the right name is the one thing the format cannot rule out, so the
-        // dimensions are checked rather than trusted.
+        // dimensions are checked rather than trusted. A caller with no size to expect allocates its
+        // bitmap from these, so a damaged one must not pass either.
         auto valid = header.magic == FrameCacheMagic
             && header.version == FrameCacheVersion
             && header.codec == static_cast<uint16_t>(FrameCodec::Id)
@@ -62,7 +65,9 @@ namespace winrt::Telegram::Native::Cache
             && header.width > 0
             && header.height > 0
             && header.frameCount > 0
-            && header.maxCompressedSize > 0;
+            && header.maxCompressedSize > 0
+            && header.maxCompressedSize >= FrameCodec::Floor(rawSize)
+            && header.maxCompressedSize <= FrameCodec::Bound(rawSize);
 
         if (!valid)
         {
@@ -70,11 +75,23 @@ namespace winrt::Telegram::Native::Cache
             return false;
         }
 
+        // The index is the last thing written, so it ends the file. Checked before anything is
+        // allocated: a damaged count can ask for 64 GB, and a failed allocation ends the process.
+        LARGE_INTEGER fileSize{};
+        auto indexBytes = static_cast<uint64_t>(header.frameCount) * sizeof(FrameCacheEntry);
+
+        if (!GetFileSizeEx(handle, &fileSize)
+            || indexBytes > MAXDWORD
+            || header.indexOffset > static_cast<uint64_t>(fileSize.QuadPart)
+            || indexBytes != static_cast<uint64_t>(fileSize.QuadPart) - header.indexOffset)
+        {
+            CloseHandle(handle);
+            return false;
+        }
+
         std::vector<FrameCacheEntry> index(header.frameCount);
 
-        auto indexBytes = static_cast<uint64_t>(header.frameCount) * sizeof(FrameCacheEntry);
-        if (indexBytes > MAXDWORD
-            || !SeekTo(handle, header.indexOffset)
+        if (!SeekTo(handle, header.indexOffset)
             || !ReadExact(handle, index.data(), static_cast<DWORD>(indexBytes)))
         {
             CloseHandle(handle);
@@ -138,5 +155,18 @@ namespace winrt::Telegram::Native::Cache
         }
 
         return FrameCodec::Decompress(scratch, entry.size, pixels, pixelsCapacity);
+    }
+
+    bool FrameCacheReader::ReadAllFrames(uint8_t* pixels, size_t pixelsCapacity, uint8_t* scratch, size_t scratchCapacity) noexcept
+    {
+        for (uint32_t frame = 0; frame < FrameCount(); frame++)
+        {
+            if (!ReadFrame(frame, pixels, pixelsCapacity, scratch, scratchCapacity))
+            {
+                return false;
+            }
+        }
+
+        return IsOpen();
     }
 }

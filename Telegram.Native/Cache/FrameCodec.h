@@ -27,6 +27,12 @@ namespace winrt::Telegram::Native::Cache
             return static_cast<size_t>(LZ4_compressBound(static_cast<int>(rawSize)));
         }
 
+        /// <summary>No frame compresses below this: LZ4 packs 255 to 1 at the very best.</summary>
+        static size_t Floor(size_t rawSize) noexcept
+        {
+            return rawSize / 255;
+        }
+
         /// <returns>Compressed size, or 0 on failure.</returns>
         static size_t Compress(const uint8_t* source, size_t sourceSize, uint8_t* destination, size_t destinationCapacity) noexcept
         {

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Cache/FrameCacheReader.h"
+#include "Cache/FrameCacheService.h"
 #include "Cache/FrameProducer.h"
 
 using namespace winrt::Windows::Storage::Streams;
@@ -91,12 +92,17 @@ namespace winrt::Telegram::Native::implementation
         int32_t m_pixelHeight{ 0 };
         Telegram::Native::FitzModifier m_modifier{ Telegram::Native::FitzModifier::None };
 
+        // Cleared once a build has finished, so an animation asks for one build at most.
         bool m_precache{ false };
 
         // Set while this animation's build is queued or running, and cleared by the service when it
         // finishes or is dropped. An atomic load, because the alternative - asking the service - put
         // a global mutex and a path hash on the render worker, once per animation per frame.
-        std::shared_ptr<std::atomic<bool>> m_building;
+        Cache::FrameCacheService::BuildToken m_building;
+
+        // The cache opened but a frame of it did not read, so the build has to check the file
+        // rather than trust its header.
+        bool m_unreadable{ false };
         bool m_failed{ false };
 
         Color m_color{};

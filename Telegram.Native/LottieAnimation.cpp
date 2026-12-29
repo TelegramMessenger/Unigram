@@ -211,10 +211,15 @@ namespace winrt::Telegram::Native::implementation
 
         // The build this animation asked for may have finished. Adopting it here is what stops
         // the instance that did the caching from rendering every remaining frame by hand.
-        if (m_building && !m_building->load(std::memory_order_relaxed) && !m_reader.IsOpen())
+        if (m_building && !IsCaching() && !m_reader.IsOpen())
         {
+            if (m_building->load(std::memory_order_relaxed) == Cache::FrameCacheService::BuildState::Finished)
+            {
+                m_precache = false;
+                m_reader.Open(m_cachePath, m_pixelWidth, m_pixelHeight);
+            }
+
             m_building = nullptr;
-            m_reader.Open(m_cachePath, m_pixelWidth, m_pixelHeight);
         }
 
         // A cached frame arrives as one decompressed span over the whole buffer, so there is
@@ -237,6 +242,7 @@ namespace winrt::Telegram::Native::implementation
             // A cache that stops reading is one we should not be holding: fall through to the
             // renderer rather than freezing the sticker.
             m_reader.Close();
+            m_unreadable = true;
         }
 
         if (!EnsureProducer())
@@ -280,7 +286,7 @@ namespace winrt::Telegram::Native::implementation
 
     bool LottieAnimation::IsCaching() noexcept
     {
-        return m_building && m_building->load(std::memory_order_relaxed);
+        return m_building && m_building->load(std::memory_order_relaxed) == Cache::FrameCacheService::BuildState::Pending;
     }
 
     void LottieAnimation::RequestCache() noexcept
@@ -295,7 +301,7 @@ namespace winrt::Telegram::Native::implementation
         // Null when the service refuses outright; the token of whoever got there first when this
         // key is already queued, so both animations watch the same flag.
         m_building = Cache::FrameCacheService::Instance().Enqueue(
-            m_cachePath, std::weak_ptr<Cache::IFrameProducer>(m_producer));
+            m_cachePath, std::weak_ptr<Cache::IFrameProducer>(m_producer), m_unreadable);
     }
 
     double LottieAnimation::FrameRate() noexcept

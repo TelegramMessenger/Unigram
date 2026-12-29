@@ -17,7 +17,7 @@ namespace winrt::Telegram::Native::Cache
         Shutdown();
     }
 
-    FrameCacheService::BuildToken FrameCacheService::Enqueue(std::wstring path, std::weak_ptr<IFrameProducer> producer)
+    FrameCacheService::BuildToken FrameCacheService::Enqueue(std::wstring path, std::weak_ptr<IFrameProducer> producer, bool unreadable)
     {
         if (path.empty() || producer.expired())
         {
@@ -39,10 +39,10 @@ namespace winrt::Telegram::Native::Cache
             return existing->second;
         }
 
-        auto token = std::make_shared<std::atomic<bool>>(true);
+        auto token = std::make_shared<std::atomic<BuildState>>(BuildState::Pending);
         m_pending.emplace(path, token);
 
-        m_queue.push_back({ std::move(path), std::move(producer), token });
+        m_queue.push_back({ std::move(path), std::move(producer), token, unreadable });
 
         if (!m_started)
         {
@@ -77,7 +77,7 @@ namespace winrt::Telegram::Native::Cache
             // Nothing more will be built, so nobody should still be waiting on a token.
             for (auto& pending : m_pending)
             {
-                pending.second->store(false, std::memory_order_relaxed);
+                pending.second->store(BuildState::Dropped, std::memory_order_relaxed);
             }
 
             m_pending.clear();
@@ -121,11 +121,11 @@ namespace winrt::Telegram::Native::Cache
                 m_queue.pop_back();
             }
 
-            Build(item);
+            auto state = Build(item);
 
             if (item.token)
             {
-                item.token->store(false, std::memory_order_relaxed);
+                item.token->store(state, std::memory_order_relaxed);
             }
 
             {
@@ -143,7 +143,7 @@ namespace winrt::Telegram::Native::Cache
         }
     }
 
-    void FrameCacheService::Build(const Item& item)
+    FrameCacheService::BuildState FrameCacheService::Build(const Item& item)
     {
         // The cancellation. A queued build whose animation has gone has rendered nothing, so
         // dropping it costs nothing - which is why cancellation only ever happens here and never
@@ -151,39 +151,28 @@ namespace winrt::Telegram::Native::Cache
         auto producer = item.producer.lock();
         if (producer == nullptr)
         {
-            return;
+            return BuildState::Dropped;
         }
 
         auto width = producer->PixelWidth();
         auto height = producer->PixelHeight();
 
-        if (width == 0 || height == 0)
+        auto pixels = static_cast<size_t>(width) * height * 4;
+        auto scratch = FrameCacheWriter::ScratchSize(width, height);
+
+        if (width == 0 || height == 0 || scratch == 0)
         {
-            return;
+            return BuildState::Finished;
         }
 
         // Someone else - another process, or a previous session - may have finished it since this
         // was queued. Opening is the cheapest way to ask, and it is the same check the reader does.
-        {
-            FrameCacheReader existing;
-            if (existing.Open(item.path, width, height))
-            {
-                return;
-            }
-        }
+        FrameCacheReader existing;
+        auto exists = existing.Open(item.path, width, height);
 
-        if (!producer->Prepare())
+        if (exists && !item.unreadable)
         {
-            return;
-        }
-
-        auto pixels = static_cast<size_t>(width) * height * 4;
-        auto scratch = FrameCacheWriter::ScratchSize(width, height);
-
-        if (scratch == 0)
-        {
-            producer->Release();
-            return;
+            return BuildState::Finished;
         }
 
         if (m_pixels.size() < pixels)
@@ -196,11 +185,33 @@ namespace winrt::Telegram::Native::Cache
             m_scratch.resize(scratch);
         }
 
+        // Read again rather than taken on the caller's word: it may hold a file that another
+        // animation has had replaced since. With the scratch size an animation would use, which is
+        // the header's and can be what is wrong.
+        if (exists && existing.ReadAllFrames(m_pixels.data(), pixels, m_scratch.data(), existing.MaxCompressedSize()))
+        {
+            return BuildState::Finished;
+        }
+
+        existing.Close();
+
+        // Commit doesn't replace a file, so one that can't be used has to go first. If it can't be
+        // deleted, stopping here saves rendering every frame for a file that would be dropped.
+        if (!FileHelper::DeleteFileW(item.path.c_str()) && GetLastError() != ERROR_FILE_NOT_FOUND)
+        {
+            return BuildState::Finished;
+        }
+
+        if (!producer->Prepare())
+        {
+            return BuildState::Finished;
+        }
+
         FrameCacheWriter writer;
         if (!writer.Begin(item.path, width, height, producer->FrameRate(), producer->Rotation()))
         {
             producer->Release();
-            return;
+            return BuildState::Finished;
         }
 
         producer->Reset();
@@ -228,6 +239,8 @@ namespace winrt::Telegram::Native::Cache
         {
             writer.Cancel();
         }
+
+        return BuildState::Finished;
     }
 
     void FrameCacheService::Trim()
