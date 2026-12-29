@@ -965,17 +965,15 @@ namespace Telegram.Services
                 var photo = chat.Photo;
                 if (photo != null && photo.Small.Local.IsDownloadingCompleted)
                 {
-#if UNPACKAGED
-                    // ms-appdata resolves only for a package. Escaped because it goes into an
-                    // attribute as is, and a path can hold an apostrophe or an ampersand.
-                    if (!ApiInfo.HasPackageIdentity)
-                    {
-                        return SecurityElement.Escape(new Uri(photo.Small.Local.Path).AbsoluteUri);
-                    }
-#endif
-
+#if WINUI3
+                    // FullTrustApplication toasts drop ms-appdata:///local/ images on Windows 11,
+                    // while file:/// URIs resolve for both packaged and unpackaged WinUI builds.
+                    // Escaped because it goes into an attribute as is.
+                    return SecurityElement.Escape(new Uri(photo.Small.Local.Path).AbsoluteUri);
+#else
                     var relative = Path.GetRelativePath(AppPaths.LocalPath, photo.Small.Local.Path);
                     return "ms-appdata:///local/" + relative.Replace('\\', '/');
+#endif
                 }
             }
             catch
