@@ -934,6 +934,31 @@ namespace Telegram.Views
             }
         }
 
+        public void UpdateFontFamily()
+        {
+            if (_closed || _loader == null)
+            {
+                return;
+            }
+
+            var family = GetFontFamily();
+            if (_loader.FontFamily == family)
+            {
+                return;
+            }
+
+            _loader.FontFamily = family;
+
+            foreach (var picture in _pictures.Values)
+            {
+                // Emoji and stickers have no source, and no text.
+                if (picture.Source != null)
+                {
+                    Apply(picture, true);
+                }
+            }
+        }
+
         // The control's own family, as its template names it.
         private static string GetFontFamily()
         {

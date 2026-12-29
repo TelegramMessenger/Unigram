@@ -123,6 +123,12 @@ namespace Telegram.Views
             _pictures?.Changed(new LoomPictureKey(LoomPictureOwner.StickerSet, id));
         }
 
+        // The initials in pictures are the app's own drawing, which the engine doesn't renew with its texts.
+        internal void RefreshPictureFont()
+        {
+            _pictures?.UpdateFontFamily();
+        }
+
         public void RefreshGivenWallpaper(long key)
         {
             _wallpapers?.Refresh(key);

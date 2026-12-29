@@ -372,7 +372,7 @@ namespace Telegram.Views
                 _emojiFont = emojiFont;
                 LoomPages.UseFonts(emojiFont, "Assets/Fonts/Telegram.ttf", "Assets/Fonts/Nunito.ttf");
 
-                // While any page is open, a new one would get the fonts from before.
+                // Open pages draw their texts again, and a new one beside them would get the fonts from before.
                 LoomView.AssetsChanged();
             }
         }
@@ -382,9 +382,13 @@ namespace Telegram.Views
             UpdateTheme();
         }
 
+        // Another emoji set or text font comes as an update of the theme too.
         private void OnThemeUpdated(object? sender, EventArgs e)
         {
+            UseFonts();
             UpdateTheme();
+
+            (DataContext as LoomViewBase)?.RefreshPictureFont();
         }
 
         // The page's colors by name, and the app's brushes they are.

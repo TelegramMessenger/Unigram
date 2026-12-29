@@ -87,7 +87,7 @@ component SettingsStickersPage(
                             SettingsRow {
                                 HStack(spacing: 8) {
                                     Text(emojiStyleIcon).font(size: 18).accessibility(hidden: true)
-                                }.justify(.center).padding(leading: 16).frame(width: 56)
+                                }.justify(.center).frame(width: 56).margin(trailing: 2)
                                 SettingsText(title: l10n("EmojiSet"))
                                 Spacer()
                                 ComboBox($emojiStyle) {
