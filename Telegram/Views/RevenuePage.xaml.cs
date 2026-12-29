@@ -32,6 +32,7 @@ namespace Telegram.Views
         {
             InitializeComponent();
             Transition = PageTransition.Entrance;
+            MediaFrame.Preparing += OnPreparing;
             MediaFrame.Released += OnReleased;
 
             Title = Strings.Monetization;
@@ -78,15 +79,20 @@ namespace Telegram.Views
         {
         }
 
+        // Not in OnNavigated: a Loom page needs its presenter before it is in the tree.
+        private void OnPreparing(object sender, NavigatedEventArgs e)
+        {
+            if (e.Content is ChatBoostsPage boosts)
+            {
+                boosts.Show(ViewModel.Boosts, ViewModel.NavigationService.Window);
+            }
+        }
+
         private void OnNavigated(object sender, NavigatedEventArgs e)
         {
             if (e.Content is ChatStatisticsPage statistics)
             {
                 statistics.DataContext = ViewModel.Statistics;
-            }
-            else if (e.Content is ChatBoostsPage boosts)
-            {
-                boosts.Show(ViewModel.Boosts);
             }
             else if (e.Content is ChatRevenuePage revenue)
             {

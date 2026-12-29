@@ -83,8 +83,8 @@ namespace Telegram.Views
 
         void ILoomHosted.OnAction() => OnAction();
 
-        // An update that brings a new theme doesn't animate, so a change that comes with one, on either side of it,
-        // is left to the frame after.
+        // An update that brings a new theme animates only what has an .animation of its own, so a change that comes
+        // with one, on either side of it, is left to the frame after.
         protected static void AfterNextFrame(Action action)
         {
             VisualUtilities.QueueCallbackForCompositionRendered(action);

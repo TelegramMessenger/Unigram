@@ -34,15 +34,16 @@ namespace Telegram.Views
     public abstract partial class LoomHostedPage : HostedPage, IActivablePage
     {
         private static string? _emojiFont;
+        private static int _localeVersion;
 
-        private readonly LoomPresenter _presenter = new();
+        // From MakePresenter, before the page is in the tree.
+        private LoomPresenter _presenter = null!;
         private readonly Grid _root = new();
         private Theme? _theme;
         private double _position;
 
         protected LoomHostedPage()
         {
-            _root.Children.Add(_presenter.Element);
             Content = _root;
 
             ActualThemeChanged += OnActualThemeChanged;
@@ -180,6 +181,15 @@ namespace Telegram.Views
             if (DataContext is LoomView view)
             {
                 _presenter.Open(view);
+
+                // The pages of all windows share the strings they asked for, and the page before this one is still
+                // open. Only an open page can have them asked for again.
+                var version = LocaleService.Current.Version;
+                if (_localeVersion != version)
+                {
+                    _localeVersion = version;
+                    view.LocaleChanged();
+                }
             }
 
             if (_position > 0)
@@ -192,6 +202,8 @@ namespace Telegram.Views
         // Before the navigation service reads the DataContext, which it then drives as a view model.
         public void Activate(INavigationService navigationService)
         {
+            MakePresenter(navigationService.Window);
+
             if (DataContext is not LoomView)
             {
                 var view = CreateView(navigationService.Session);
@@ -206,14 +218,26 @@ namespace Telegram.Views
 
         // In place of Activate, for a page in a frame with no navigation service, whose owner makes the view and
         // drives it. The frame's Released has to call Deactivate.
-        internal void Show(LoomView view)
+        internal void Show(LoomView view, WindowContext window)
         {
+            MakePresenter(window);
+
             if (view is ILoomHosted hosted)
             {
                 hosted.Host = this;
             }
 
             DataContext = view;
+        }
+
+        // Not in the constructor, which doesn't know the window.
+        private void MakePresenter(WindowContext window)
+        {
+            if (_presenter == null)
+            {
+                _presenter = new LoomPresenter(LoomWindows.Of(window));
+                _root.Children.Insert(0, _presenter.Element);
+            }
         }
 
         // Not in OnNavigatedFrom, which comes before the exit animation: the page would play it empty.
@@ -347,6 +371,9 @@ namespace Telegram.Views
             {
                 _emojiFont = emojiFont;
                 LoomPages.UseFonts(emojiFont, "Assets/Fonts/Telegram.ttf", "Assets/Fonts/Nunito.ttf");
+
+                // While any page is open, a new one would get the fonts from before.
+                LoomView.AssetsChanged();
             }
         }
 

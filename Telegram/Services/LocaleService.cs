@@ -9,6 +9,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Td;
@@ -26,6 +27,9 @@ namespace Telegram.Services
         string Id { get; }
 
         FlowDirection FlowDirection { get; }
+
+        // Another number whenever a string may have changed, for who keeps them.
+        int Version { get; }
 
         string GetString(string key);
         string GetString(string key, int quantity);
@@ -68,6 +72,8 @@ namespace Telegram.Services
         private string _languagePlural;
 
         private CultureInfo _currentCulture;
+
+        private int _version;
 
         private readonly string _languagePath;
 
@@ -142,6 +148,8 @@ namespace Telegram.Services
 
         public string Id => CurrentCulture.TwoLetterISOLanguageName;
 
+        public int Version => Volatile.Read(ref _version);
+
         public FlowDirection FlowDirection => _currentCulture.TextInfo.IsRightToLeft && AppSettings.Diagnostics.AllowRightToLeft
             ? FlowDirection.RightToLeft
             : FlowDirection.LeftToRight;
@@ -158,6 +166,7 @@ namespace Telegram.Services
             AppSettings.LanguagePluralId = info.PluralCode;
 
             LoadCurrentCulture();
+            Interlocked.Increment(ref _version);
 
             foreach (var clientService in LifetimeService.Current.ResolveAll<IClientService>())
             {
@@ -299,6 +308,7 @@ namespace Telegram.Services
                 pack.Pluralized.Clear();
             }
 
+            Interlocked.Increment(ref _version);
             Changed?.Invoke(this, new LocaleChangedEventArgs(update.Strings));
         }
 

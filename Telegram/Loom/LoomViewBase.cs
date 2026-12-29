@@ -59,7 +59,7 @@ namespace Telegram.Views
         {
         }
 
-        protected virtual bool MeasureContent(LoomMeasure* what, out LoomPoint size)
+        protected virtual bool MeasureContent(LoomMeasure* what, out LoomTextSize size)
         {
             size = default;
             return false;
@@ -252,7 +252,7 @@ namespace Telegram.Views
         }
 
         // A picture, a wallpaper, a figure or a thumbnail is the size the page gives it.
-        bool ILoomContents.Measure(LoomMeasure* what, out LoomPoint size)
+        bool ILoomContents.Measure(LoomMeasure* what, out LoomTextSize size)
         {
             if (what->Kind == LoomItemKind.Content && (LoomPictureHost.TryParse(((LoomContent*)what->As)->Name.Span, out _) || LoomWallpaperHost.TryParse(((LoomContent*)what->As)->Name.Span, out _, out _) || LoomSceneHost.TryParse(((LoomContent*)what->As)->Name.Span, out _, out _) || LoomThumbnailHost.TryParse(((LoomContent*)what->As)->Name.Span, out _)))
             {
