@@ -1105,6 +1105,9 @@
       <DependentUpon>NewsInterestsCell.xaml</DependentUpon>
     </Compile>
     <Compile Include="Controls\Cells\NewsMessagePanel.cs" />
+    <Compile Include="Controls\Cells\NewsQuestionCell.xaml.cs">
+      <DependentUpon>NewsQuestionCell.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Controls\Cells\NewsShowMoreButton.cs" />
     <Compile Include="Controls\Cells\NewsThumbnailPanel.cs" />
     <Compile Include="Controls\Cells\NewsMessageCell.xaml.cs">
@@ -1416,8 +1419,11 @@
     <Compile Include="ViewModels\News\NewsMessageDelegate.cs" />
     <Compile Include="ViewModels\News\NewsReadTracker.cs" />
     <Compile Include="ViewModels\News\NewsHiddenChannelsViewModel.cs" />
+    <Compile Include="ViewModels\News\NewsLanguages.cs" />
     <Compile Include="ViewModels\News\NewsSettingsViewModel.cs" />
+    <Compile Include="ViewModels\News\NewsSourcesQuestion.cs" />
     <Compile Include="ViewModels\News\NewsSponsoredQueue.cs" />
+    <Compile Include="ViewModels\News\NewsTranslationQuestion.cs" />
     <Compile Include="ViewModels\News\NewsTranslator.cs" />
     <Compile Include="ViewModels\Stars\BuyViewModel.cs" />
     <Compile Include="ViewModels\Chats\ChatInviteLinksViewModel.cs" />
@@ -3579,6 +3585,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Controls\Cells\NewsInterestsCell.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Controls\Cells\NewsQuestionCell.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>

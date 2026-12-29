@@ -290,7 +290,7 @@ namespace Telegram.ViewModels.News
 
         private NewsTranslation GetTranslation(NewsFeedEntry entry)
         {
-            if (entry.IsInterests || entry.IsSponsored)
+            if (!entry.IsPost)
             {
                 return null;
             }

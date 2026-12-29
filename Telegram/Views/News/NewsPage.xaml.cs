@@ -14,6 +14,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Composition;
+using Telegram.Controls;
 using Telegram.Controls.Cells;
 using Telegram.Controls.Messages;
 using Telegram.Controls.Media;
@@ -81,7 +82,7 @@ namespace Telegram.Views.News
         private bool _anchoredToEnd;
 
         private readonly ThemeShadowEx _newPostsShadow;
-        private readonly ThemeShadowEx _saveInterestsShadow;
+        private readonly ThemeShadowEx _saveShadow;
 
         public NewsPage()
         {
@@ -90,7 +91,7 @@ namespace Telegram.Views.News
             Title = Strings.NewsTitle;
 
             _newPostsShadow = new ThemeShadowEx(NewPostsShadow, Constants.BubbleElevation);
-            _saveInterestsShadow = new ThemeShadowEx(SaveInterestsShadow, Constants.BubbleElevation);
+            _saveShadow = new ThemeShadowEx(SaveShadow, Constants.BubbleElevation);
 
             // Kept while a post is open, so that coming back finds the feed where it was.
             Retention = PageRetention.Cache;
@@ -123,6 +124,9 @@ namespace Telegram.Views.News
             ViewModel.PropertyChanged += OnViewModelPropertyChanged;
             ViewModel.Added.InsertingAtTop += OnInsertingAtTop;
             ViewModel.InterestsChanged += OnInterestsChanged;
+            ViewModel.SourcesQuestion.Changed += OnSourcesQuestionChanged;
+            ViewModel.TranslationQuestion.Changed += OnTranslationQuestionChanged;
+            ViewModel.SettingsSaved += OnSettingsSaved;
             ViewModel.AccountLayoutChanged += OnAccountLayoutChanged;
             ViewModel.AdsLoaded += OnAdsLoaded;
             ViewModel.Translator.Changed += OnTranslationsChanged;
@@ -185,10 +189,10 @@ namespace Telegram.Views.News
             NewPostsShadow.RadiusX = NewPostsShadow.RadiusY = newPosts;
             _newPostsShadow.Invalidate();
 
-            SaveInterestsCard.CornerRadius = new CornerRadius(radius);
-            SaveInterestsButton.CornerRadius = new CornerRadius(Math.Max(0, radius - 4));
-            SaveInterestsShadow.RadiusX = SaveInterestsShadow.RadiusY = radius;
-            _saveInterestsShadow.Invalidate();
+            SaveCard.CornerRadius = new CornerRadius(radius);
+            SaveButton.CornerRadius = new CornerRadius(Math.Max(0, radius - 4));
+            SaveShadow.RadiusX = SaveShadow.RadiusY = radius;
+            _saveShadow.Invalidate();
         }
 
         #region Header
@@ -449,6 +453,9 @@ namespace Telegram.Views.News
                 ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
                 ViewModel.Added.InsertingAtTop -= OnInsertingAtTop;
                 ViewModel.InterestsChanged -= OnInterestsChanged;
+                ViewModel.SourcesQuestion.Changed -= OnSourcesQuestionChanged;
+                ViewModel.TranslationQuestion.Changed -= OnTranslationQuestionChanged;
+                ViewModel.SettingsSaved -= OnSettingsSaved;
                 ViewModel.AccountLayoutChanged -= OnAccountLayoutChanged;
                 ViewModel.AdsLoaded -= OnAdsLoaded;
                 ViewModel.Translator.Changed -= OnTranslationsChanged;
@@ -548,7 +555,7 @@ namespace Telegram.Views.News
                 UpdateNewPosts();
                 SchedulePlaceAds();
             }
-            else if (e.PropertyName == nameof(NewsForYouCollection.HasNewPosts))
+            else if (e.PropertyName is nameof(NewsForYouCollection.HasNewPosts) or nameof(NewsAddedCollection.HasNewer))
             {
                 UpdateNewPosts();
             }
@@ -582,17 +589,20 @@ namespace Telegram.Views.News
                 ShowHideSkeleton(false, false);
             }
 
-            var showsSearch = ViewModel.IsSearching;
-            if (_showsSearch && !showsSearch)
+            var searchEnded = _showsSearch && !ViewModel.IsSearching;
+            _showsSearch = ViewModel.IsSearching;
+
+            // Before the position, which counts from below it.
+            UpdateSources(false);
+
+            if (searchEnded)
             {
                 RestorePosition(ViewModel.SelectedTab);
             }
 
-            _showsSearch = showsSearch;
-
             UpdateState();
             UpdateNewPosts();
-            UpdateSaveInterests();
+            UpdateSave();
             SchedulePlaceAds();
         }
 
@@ -609,6 +619,8 @@ namespace Telegram.Views.News
             }
 
             _wasEmpty = empty;
+
+            UpdateSources(true);
 
             var loading = state == NewsFeedState.Loading && _items.Count == 0;
             ShowHideSkeleton(loading, true);
@@ -776,6 +788,8 @@ namespace Telegram.Views.News
                 return;
             }
 
+            Skeleton.Margin = new Thickness(Skeleton.Margin.Left, SourcesHeight, Skeleton.Margin.Right, 0);
+
             var expanded = ViewModel.Layout == NewsLayout.Expanded;
             var style = Resources["SkeletonRowStyle"] as Style;
 
@@ -931,7 +945,9 @@ namespace Telegram.Views.News
                     ViewModel.SetTopEntry(ViewModel.Added[panel.FirstVisibleIndex]);
                 }
 
-                if (_scrollViewer.VerticalOffset < NewerThreshold)
+                UpdateHoldsNewer();
+
+                if (_scrollViewer.VerticalOffset < NewerThreshold && !ViewModel.Added.HoldsNewer)
                 {
                     _ = ViewModel.Added.LoadNewerAsync();
                 }
@@ -1074,7 +1090,10 @@ namespace Telegram.Views.News
         {
             ViewModel.SetTopEntry(entry);
 
-            if (ViewModel.Items == ViewModel.Added)
+            UpdateHoldsNewer();
+
+            // It is the first row, so that a card over it is in view too without scrolling.
+            if (ViewModel.Items == ViewModel.Added && !ViewModel.Added.HoldsNewer)
             {
                 ScrollingHost.ScrollIntoView(entry, ScrollIntoViewAlignment.Leading);
             }
@@ -1098,6 +1117,25 @@ namespace Telegram.Views.News
                 if (!args.InRecycleQueue)
                 {
                     UpdateInterests(args.ItemContainer, interests);
+
+                    if (_reveal && args.ItemIndex < RevealRows)
+                    {
+                        Reveal(args.ItemContainer, args.ItemIndex);
+                    }
+                }
+
+                args.Handled = true;
+                return;
+            }
+
+            if (args.ItemContainer.ContentTemplateRoot is NewsQuestionCell question)
+            {
+                if (!args.InRecycleQueue)
+                {
+                    args.ItemContainer.Visibility = Visibility.Visible;
+
+                    _translationStep = ViewModel.TranslationQuestion.Step;
+                    question.UpdateTranslation(ViewModel);
 
                     if (_reveal && args.ItemIndex < RevealRows)
                     {
@@ -1185,7 +1223,7 @@ namespace Telegram.Views.News
 
         private void OnItemClick(object sender, ItemClickEventArgs e)
         {
-            if (e.ClickedItem is not NewsFeedEntry { IsInterests: false } entry)
+            if (e.ClickedItem is not NewsFeedEntry { Message: not null } entry)
             {
                 return;
             }
@@ -1233,7 +1271,7 @@ namespace Telegram.Views.News
 
             var index = ScrollingHost.IndexFromContainer(container);
             var height = (double)container.ActualSize.Y;
-            var top = container.ActualOffset.Y - _scrollViewer.VerticalOffset;
+            var top = container.ActualOffset.Y - ListOffset;
 
             if (index < 0 || !cell.ShowMore())
             {
@@ -1242,7 +1280,7 @@ namespace Telegram.Views.News
 
             ScrollingHost.UpdateLayout();
 
-            var offset = _scrollViewer.VerticalOffset;
+            var offset = ListOffset;
             var viewport = _scrollViewer.ViewportHeight;
 
             var newTop = container.ActualOffset.Y - offset;
@@ -1376,12 +1414,9 @@ namespace Telegram.Views.News
                 return;
             }
 
-            var offset = _scrollViewer.VerticalOffset;
+            var offset = ListOffset;
             var viewport = _scrollViewer.ViewportHeight;
-
-            var caughtUpTop = CaughtUp.Visibility == Visibility.Visible
-                ? CaughtUp.TransformToPoint(panel).Y - offset
-                : 0;
+            var caughtUpTop = GetCaughtUpTop(panel, offset);
 
             CaptureRows(panel, offset, viewport);
 
@@ -1403,13 +1438,26 @@ namespace Telegram.Views.News
             }
 
             ScrollingHost.UpdateLayout();
-            offset = _scrollViewer.VerticalOffset;
+            offset = ListOffset;
 
             if (anchor >= 0 && _switchRows[anchor].Top < viewport)
             {
                 offset = HoldAnchor(_switchRows[anchor], _switchRows[anchor].Top, offset);
             }
 
+            AnimateResize(panel, offset, viewport, caughtUpTop);
+        }
+
+        private double GetCaughtUpTop(ItemsStackPanel panel, double offset)
+        {
+            return CaughtUp.Visibility == Visibility.Visible
+                ? CaughtUp.TransformToPoint(panel).Y - offset
+                : 0;
+        }
+
+        // Moves the captured rows from where they were to where they now are.
+        private void AnimateResize(ItemsStackPanel panel, double offset, double viewport, double caughtUpTop)
+        {
             var batch = ElementComposition.GetElementVisual(panel).Compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
 
             AnimateRows(panel, offset, viewport);
@@ -1477,7 +1525,7 @@ namespace Telegram.Views.News
         private void OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
         {
             var container = (args.OriginalSource as DependencyObject)?.GetParentOrSelf<SelectorItem>();
-            if (container == null || ScrollingHost.ItemFromContainer(container) is not NewsFeedEntry entry || entry.IsInterests)
+            if (container == null || ScrollingHost.ItemFromContainer(container) is not NewsFeedEntry { Message: not null } entry)
             {
                 return;
             }
@@ -1592,7 +1640,7 @@ namespace Telegram.Views.News
             for (int i = 0; i < items.Count; i++)
             {
                 var entry = items[i];
-                if (entry.IsInterests || entry.IsSponsored)
+                if (!entry.IsPost)
                 {
                     continue;
                 }
@@ -1932,7 +1980,7 @@ namespace Telegram.Views.News
             }
 
             var items = ViewModel.Items;
-            var offset = _scrollViewer.VerticalOffset;
+            var offset = ListOffset;
             var viewport = _scrollViewer.ViewportHeight;
 
             reads.BeginUpdate();
@@ -1946,7 +1994,7 @@ namespace Telegram.Views.News
                     var entry = items[i];
                     entry.IsSeen = true;
 
-                    if (entry.IsInterests || entry.IsSponsored)
+                    if (!entry.IsPost)
                     {
                         continue;
                     }
@@ -1977,12 +2025,12 @@ namespace Telegram.Views.News
 
         // Under the list's last row, and the Save button's height and gap over it while it shows.
         private const double ListSpacing = 16;
-        private const double SaveInterestsHeight = 48 + 16;
+        private const double SaveHeight = 48 + 16;
 
-        private double ListBottom => ListSpacing + (_saveInterestsShown ? SaveInterestsHeight : 0);
+        private double ListBottom => ListSpacing + (_saveShown ? SaveHeight : 0);
 
-        private bool _saveInterestsShown;
-        private CompositionScopedBatch _saveInterestsBatch;
+        private bool _saveShown;
+        private CompositionScopedBatch _saveBatch;
 
         private void OnInterestsChanged(object sender, EventArgs e)
         {
@@ -1992,7 +2040,7 @@ namespace Telegram.Views.News
                 UpdateInterests(container, cell);
             }
 
-            UpdateSaveInterests();
+            UpdateSave();
         }
 
         // The block takes no room until there is something in it: the categories, or Retry.
@@ -2007,7 +2055,7 @@ namespace Telegram.Views.News
             cell.UpdateInterests(viewModel);
         }
 
-        private void UpdateSaveInterests()
+        private void UpdateSave()
         {
             var viewModel = ViewModel;
             if (viewModel == null)
@@ -2015,33 +2063,62 @@ namespace Telegram.Views.News
                 return;
             }
 
-            var saving = viewModel.IsSavingInterests;
+            var choice = viewModel.Choice;
+            if (choice == NewsChoice.None)
+            {
+                // What it says stays while it goes.
+                ShowHideSave(false);
+                return;
+            }
 
-            SaveInterestsCount.Text = viewModel.SelectedInterestCount.ToString();
-            SaveInterestsContent.Opacity = saving ? 0 : 1;
-            SaveInterestsRing.IsActive = saving;
-            SaveInterestsRing.Visibility = saving ? Visibility.Visible : Visibility.Collapsed;
+            var saving = choice switch
+            {
+                NewsChoice.Interests => viewModel.IsSavingInterests,
+                NewsChoice.Languages => viewModel.TranslationQuestion.IsSaving,
+                _ => viewModel.SourcesQuestion.IsSaving
+            };
 
-            AutomationProperties.SetName(SaveInterestsButton, string.Format("{0}, {1}", Strings.NewsSaveInterests, viewModel.SelectedInterestCount));
+            var count = choice switch
+            {
+                NewsChoice.Interests => viewModel.SelectedInterestCount,
+                NewsChoice.Languages => viewModel.TranslationQuestion.Languages.SkippedCount,
+                _ => viewModel.SourcesQuestion.SelectedCount
+            };
 
-            ShowHideSaveInterests(viewModel.CanSaveInterests);
+            var text = choice switch
+            {
+                NewsChoice.Interests => Strings.NewsSaveInterests,
+                NewsChoice.Languages => Strings.NewsTranslateSave,
+                _ => Strings.NewsSourcesFoldersSave
+            };
+
+            SaveText.Text = text;
+            SaveCount.Text = count.ToString();
+            SaveBadge.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            SaveContent.Opacity = saving ? 0 : 1;
+            SaveRing.IsActive = saving;
+            SaveRing.Visibility = saving ? Visibility.Visible : Visibility.Collapsed;
+
+            AutomationProperties.SetName(SaveButton, count > 0 ? string.Format("{0}, {1}", text, count) : text);
+
+            ShowHideSave(true);
         }
 
-        private void ShowHideSaveInterests(bool show)
+        private void ShowHideSave(bool show)
         {
-            if (_saveInterestsShown == show)
+            if (_saveShown == show)
             {
                 return;
             }
 
-            _saveInterestsShown = show;
-            SaveInterestsIsland.Visibility = Visibility.Visible;
-            SaveInterestsIsland.IsHitTestVisible = show;
+            _saveShown = show;
+            SaveIsland.Visibility = Visibility.Visible;
+            SaveIsland.IsHitTestVisible = show;
 
             var padding = ScrollingHost.Padding;
             ScrollingHost.Padding = new Thickness(padding.Left, padding.Top, padding.Right, ListBottom);
 
-            var visual = ElementComposition.GetElementVisual(SaveInterestsIsland);
+            var visual = ElementComposition.GetElementVisual(SaveIsland);
             var compositor = visual.Compositor;
 
             var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
@@ -2060,38 +2137,226 @@ namespace Telegram.Views.News
             visual.StartAnimation("Opacity", opacity);
 
             batch.End();
-            batch.Completed += OnSaveInterestsAnimationCompleted;
+            batch.Completed += OnSaveAnimationCompleted;
 
-            _saveInterestsBatch = batch;
+            _saveBatch = batch;
         }
 
-        private void OnSaveInterestsAnimationCompleted(object sender, CompositionBatchCompletedEventArgs args)
+        private void OnSaveAnimationCompleted(object sender, CompositionBatchCompletedEventArgs args)
         {
             if (sender is CompositionScopedBatch batch)
             {
-                batch.Completed -= OnSaveInterestsAnimationCompleted;
+                batch.Completed -= OnSaveAnimationCompleted;
             }
 
-            if (sender == _saveInterestsBatch)
+            if (sender == _saveBatch)
             {
-                _saveInterestsBatch = null;
+                _saveBatch = null;
 
-                if (!_saveInterestsShown)
+                if (!_saveShown)
                 {
-                    SaveInterestsIsland.Visibility = Visibility.Collapsed;
+                    SaveIsland.Visibility = Visibility.Collapsed;
                 }
             }
         }
 
-        private void SaveInterestsIsland_SizeChanged(object sender, SizeChangedEventArgs e)
+        private void SaveIsland_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            var visual = ElementComposition.GetElementVisual(SaveInterestsIsland);
+            var visual = ElementComposition.GetElementVisual(SaveIsland);
             visual.CenterPoint = new Vector3((float)e.NewSize.Width / 2, (float)e.NewSize.Height / 2, 0);
         }
 
-        private void SaveInterests_Click(object sender, RoutedEventArgs e)
+        private void Save_Click(object sender, RoutedEventArgs e)
         {
-            ViewModel.SaveInterests();
+            ViewModel.SaveChoice();
+        }
+
+        #endregion
+
+        #region Questions
+
+        private NewsQuestionCell _sourcesCell;
+        private NewsSourcesStep _sourcesStep;
+        private NewsTranslationStep _translationStep;
+
+        private bool _sourcesShown;
+
+        // The rows are placed from below the card over them, while the list scrolls from its top.
+        private double SourcesHeight => _sourcesShown ? SourcesRoot.ActualSize.Y : 0;
+
+        private double ListOffset => _scrollViewer.VerticalOffset - SourcesHeight;
+
+        private void OnSourcesQuestionChanged(object sender, EventArgs e)
+        {
+            UpdateSources(true);
+            UpdateHoldsNewer();
+            UpdateSave();
+        }
+
+        /// <summary>
+        /// Shows the question about the sources over the posts of Added, once there are some. It
+        /// stays while they load again, as an answer has them do.
+        /// </summary>
+        private void UpdateSources(bool animate)
+        {
+            if (ViewModel is not NewsViewModel viewModel || _items == null)
+            {
+                return;
+            }
+
+            var step = viewModel.SourcesQuestion.Step;
+            var show = step != NewsSourcesStep.None
+                && _items == viewModel.Added
+                && (_items.Count > 0 || (_sourcesShown && _items.State == NewsFeedState.Loading));
+
+            if (show != _sourcesShown || (show && step != _sourcesStep))
+            {
+                _sourcesStep = step;
+
+                if (animate && BeginResize(out ItemsStackPanel panel, out double offset, out double caughtUpTop))
+                {
+                    var below = _scrollViewer.VerticalOffset >= Math.Max(1, SourcesHeight);
+
+                    ShowHideSources(show);
+                    EndResize(panel, offset, caughtUpTop, below);
+                }
+                else
+                {
+                    ShowHideSources(show);
+                }
+
+                if (_skeletonShown)
+                {
+                    ScrollingHost.UpdateLayout();
+                    UpdateSkeleton();
+                }
+            }
+            else if (show)
+            {
+                _sourcesCell.UpdateSources(viewModel);
+            }
+        }
+
+        private void ShowHideSources(bool show)
+        {
+            _sourcesShown = show;
+            SourcesRoot.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+
+            if (show)
+            {
+                SourcesCard.Child = _sourcesCell ??= new NewsQuestionCell();
+                _sourcesCell.UpdateSources(ViewModel);
+            }
+        }
+
+        // Added opens at the read post, and the newer ones coming in above it would take the card out
+        // of sight: they wait until it is answered or scrolled past, or known not to come.
+        private void UpdateHoldsNewer()
+        {
+            if (_scrollViewer == null || ViewModel is not NewsViewModel viewModel || _items != viewModel.Added)
+            {
+                return;
+            }
+
+            var offset = _scrollViewer.VerticalOffset;
+            var held = viewModel.Added.HoldsNewer;
+
+            viewModel.Added.HoldsNewer = _sourcesShown
+                ? offset < Math.Max(1, SourcesHeight)
+                : viewModel.SourcesQuestion.IsLoading && offset < 1;
+
+            if (held && !viewModel.Added.HoldsNewer && offset < NewerThreshold)
+            {
+                _ = viewModel.Added.LoadNewerAsync();
+            }
+        }
+
+        private void OnTranslationQuestionChanged(object sender, EventArgs e)
+        {
+            var step = ViewModel.TranslationQuestion.Step;
+            var entry = ViewModel.ForYou.TranslationQuestion;
+
+            if (entry != null && ScrollingHost.ContainerFromItem(entry) is SelectorItem { ContentTemplateRoot: NewsQuestionCell cell })
+            {
+                if (step != _translationStep && BeginResize(out ItemsStackPanel panel, out double offset, out double caughtUpTop))
+                {
+                    cell.UpdateTranslation(ViewModel);
+                    EndResize(panel, offset, caughtUpTop, true);
+                }
+                else
+                {
+                    cell.UpdateTranslation(ViewModel);
+                }
+
+                _translationStep = step;
+            }
+
+            UpdateSave();
+        }
+
+        // Around a change of height of something among the rows or over them. False when there are no
+        // rows to move.
+        private bool BeginResize(out ItemsStackPanel panel, out double offset, out double caughtUpTop)
+        {
+            panel = ScrollingHost.ItemsPanelRoot as ItemsStackPanel;
+            offset = 0;
+            caughtUpTop = 0;
+
+            if (panel == null || _scrollViewer == null || panel.FirstCacheIndex < 0)
+            {
+                return false;
+            }
+
+            if (EndSwitch())
+            {
+                ScrollingHost.UpdateLayout();
+            }
+
+            offset = ListOffset;
+            caughtUpTop = GetCaughtUpTop(panel, offset);
+
+            CaptureRows(panel, offset, _scrollViewer.ViewportHeight);
+            return _switchRows.Count > 0;
+        }
+
+        // Holds the first row whose top is on screen, or else lets the rows move: under a card in
+        // view they do.
+        private void EndResize(ItemsStackPanel panel, double offset, double caughtUpTop, bool hold)
+        {
+            ScrollingHost.UpdateLayout();
+
+            var viewport = _scrollViewer.ViewportHeight;
+            offset = ListOffset;
+
+            if (hold)
+            {
+                foreach (var row in _switchRows)
+                {
+                    if (row.Top >= 0)
+                    {
+                        if (row.Top < viewport)
+                        {
+                            offset = HoldAnchor(row, row.Top, offset);
+                        }
+
+                        break;
+                    }
+                }
+            }
+            else if (!_sourcesShown && offset > 0)
+            {
+                // The card went while partly scrolled away: the first row takes its place.
+                _scrollViewer.ChangeView(null, 0, null, true);
+                offset = 0;
+            }
+
+            AnimateResize(panel, offset, viewport, caughtUpTop);
+        }
+
+        private void OnSettingsSaved(object sender, EventArgs e)
+        {
+            var text = string.Format("**{0}**\n{1}", Strings.NewsSettingsSaved, Strings.NewsSettingsSavedText);
+            ToastPopup.Show(SettingsButton, text, ToastPlacementMode.BottomLeft, dismissAfter: TimeSpan.FromSeconds(3.5));
         }
 
         #endregion
@@ -2549,7 +2814,7 @@ namespace Telegram.Views.News
             public SelectorItem Container;
             public NewsFeedEntry Entry;
 
-            // Null for the interests block, which looks the same in both layouts.
+            // Null for the interests block and a question, which look the same in both layouts.
             public NewsMessageCell Cell;
 
             public double Top;
@@ -2583,15 +2848,13 @@ namespace Telegram.Views.News
                 return;
             }
 
-            var offset = _scrollViewer.VerticalOffset;
+            var offset = ListOffset;
             var viewport = _scrollViewer.ViewportHeight;
 
             var anchor = CaptureRows(panel, offset, viewport);
 
             // What follows the last row only moves along with it.
-            var caughtUpTop = CaughtUp.Visibility == Visibility.Visible
-                ? CaughtUp.TransformToPoint(panel).Y - offset
-                : 0;
+            var caughtUpTop = GetCaughtUpTop(panel, offset);
 
             ViewModel.Layout = layout;
 
@@ -2606,7 +2869,7 @@ namespace Telegram.Views.News
             panel.InvalidateMeasure();
             ScrollingHost.UpdateLayout();
 
-            offset = HoldAnchor(_switchRows[anchor], anchorTop, _scrollViewer.VerticalOffset);
+            offset = HoldAnchor(_switchRows[anchor], anchorTop, ListOffset);
 
             // A list resting at either end can't hold the anchor where it was asked to, and other
             // rows are on screen then.
@@ -2735,13 +2998,14 @@ namespace Telegram.Views.News
                 return offset;
             }
 
-            var target = Math.Clamp(row.Container.ActualOffset.Y - top, 0, Math.Max(0, _scrollViewer.ScrollableHeight));
+            var header = SourcesHeight;
+            var target = Math.Clamp(row.Container.ActualOffset.Y + header - top, 0, Math.Max(0, _scrollViewer.ScrollableHeight)) - header;
             if (Math.Abs(target - offset) < 0.5)
             {
                 return offset;
             }
 
-            _scrollViewer.ChangeView(null, target, null, true);
+            _scrollViewer.ChangeView(null, target + header, null, true);
             ScrollingHost.UpdateLayout();
 
             return target;

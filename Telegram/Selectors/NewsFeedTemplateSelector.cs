@@ -15,12 +15,16 @@ namespace Telegram.Selectors
     {
         public DataTemplate MessageTemplate { get; set; }
         public DataTemplate InterestsTemplate { get; set; }
+        public DataTemplate QuestionTemplate { get; set; }
 
         protected override DataTemplate SelectTemplateCore(object item, DependencyObject container)
         {
-            return item is NewsFeedEntry { IsInterests: true }
-                ? InterestsTemplate
-                : MessageTemplate;
+            return item switch
+            {
+                NewsFeedEntry { IsInterests: true } => InterestsTemplate,
+                NewsFeedEntry { IsTranslationQuestion: true } => QuestionTemplate,
+                _ => MessageTemplate
+            };
         }
     }
 }

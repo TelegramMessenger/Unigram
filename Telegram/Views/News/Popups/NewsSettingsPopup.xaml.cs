@@ -28,9 +28,6 @@ namespace Telegram.Views.News.Popups
         private IReadOnlyList<ChatFolderInfo> _folders;
         private IReadOnlyList<string> _languages;
 
-        // The chip after the languages, which opens the list of them all.
-        private const int MoreLanguages = -1;
-
         public NewsSettingsPopup()
         {
             InitializeComponent();
@@ -143,12 +140,12 @@ namespace Telegram.Views.News.Popups
                     AddLanguage(i, NewsTranslator.GetLanguageName(_languages[i]));
                 }
 
-                AddLanguage(MoreLanguages, Strings.NewsTranslateMore);
+                AddLanguage(NewsLanguages.More, Strings.NewsTranslateMore);
             }
 
             foreach (var child in Languages.Children)
             {
-                if (child is NewsChip chip && chip.Id != MoreLanguages)
+                if (child is NewsChip chip && chip.Id != NewsLanguages.More)
                 {
                     chip.SetChecked(ViewModel.IsLanguageSkipped(chip.Id), animated);
                 }
@@ -165,7 +162,7 @@ namespace Telegram.Views.News.Popups
 
         private void Language_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is NewsChip { Id: MoreLanguages })
+            if (sender is NewsChip { Id: NewsLanguages.More })
             {
                 ViewModel.ChooseLanguages();
             }

@@ -14040,6 +14040,17 @@
     <string name="NewsTranslated">Translated.</string>
     <string name="NewsTranslatedFromOther">Translated from {0}.</string>
     <string name="NewsShowTranslation">Show Translation</string>
+    <string name="NewsSourcesArchive_one">Include {0} archived channel here?</string>
+    <string name="NewsSourcesArchive_other">Include {0} archived channels here?</string>
+    <string name="NewsSourcesYes">Yes</string>
+    <string name="NewsSourcesNo">No</string>
+    <string name="NewsSourcesFolders">Show channels from these folders:</string>
+    <string name="NewsSourcesFoldersSave">Save</string>
+    <string name="NewsTranslatePrompt">Translate posts in other languages into {0}?</string>
+    <string name="NewsTranslateYes">Translate</string>
+    <string name="NewsTranslateNotNow">Not now</string>
+    <string name="NewsTranslateSave">Save</string>
+    <string name="NewsSettingsSavedText">You can change them here anytime.</string>
     <string name="NewsNewPosts">New posts</string>
     <string name="NewsNewPostsCount">{0} new</string>
     <string name="ChannelAddToNews">Add to News</string>

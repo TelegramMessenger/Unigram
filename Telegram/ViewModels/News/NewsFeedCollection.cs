@@ -263,6 +263,12 @@ namespace Telegram.ViewModels.News
         private NewsFeedEntry _interests;
         private bool _interestsSaved;
 
+        // The posts above the question about translating.
+        private const int PostsBeforeQuestion = 3;
+
+        private NewsFeedEntry _translationQuestion;
+        private bool _asksTranslation;
+
         public NewsForYouCollection(IClientService clientService)
             : base(clientService)
         {
@@ -314,10 +320,74 @@ namespace Telegram.ViewModels.News
             InterestsChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>
+        /// The row of the question about translating, or null while the list has none.
+        /// </summary>
+        public NewsFeedEntry TranslationQuestion => _translationQuestion;
+
+        /// <summary>
+        /// Whether the question about translating has a row, which it gets once there are posts
+        /// enough to go above it.
+        /// </summary>
+        public bool AsksTranslation
+        {
+            get => _asksTranslation;
+            set
+            {
+                if (_asksTranslation == value)
+                {
+                    return;
+                }
+
+                _asksTranslation = value;
+
+                if (value)
+                {
+                    PlaceTranslationQuestion();
+                }
+                else if (_translationQuestion != null)
+                {
+                    var question = _translationQuestion;
+
+                    _translationQuestion = null;
+                    Remove(question);
+                }
+            }
+        }
+
+        // Only between two posts, or at the end: not beside the interests block or an ad.
+        private void PlaceTranslationQuestion()
+        {
+            if (!_asksTranslation || _translationQuestion != null)
+            {
+                return;
+            }
+
+            var posts = 0;
+
+            for (int i = 0; i < Count; i++)
+            {
+                if (!this[i].IsPost)
+                {
+                    continue;
+                }
+
+                posts++;
+
+                if (posts >= PostsBeforeQuestion && (i == Count - 1 || this[i + 1].IsPost))
+                {
+                    _translationQuestion = NewsFeedEntry.CreateTranslationQuestion();
+                    Insert(i + 1, _translationQuestion);
+                    return;
+                }
+            }
+        }
+
         public override void Restart()
         {
             _listed.Clear();
             _interests = null;
+            _translationQuestion = null;
             HasNewPosts = false;
             base.Restart();
         }
@@ -353,6 +423,10 @@ namespace Telegram.ViewModels.News
                 {
                     _interests = null;
                     interests = true;
+                }
+                else if (entry.IsTranslationQuestion)
+                {
+                    _translationQuestion = null;
                 }
                 else
                 {
@@ -414,6 +488,8 @@ namespace Telegram.ViewModels.News
                     added++;
                 }
             }
+
+            PlaceTranslationQuestion();
 
             if (interests || initial)
             {
@@ -511,7 +587,17 @@ namespace Telegram.ViewModels.News
         /// <summary>
         /// Whether there are posts newer than the top row that the list does not hold yet.
         /// </summary>
-        public bool HasNewer => _hasNewer;
+        public bool HasNewer
+        {
+            get => _hasNewer;
+            private set => Set(ref _hasNewer, value);
+        }
+
+        /// <summary>
+        /// Set while newer posts must not go in above the top row, which would push what is over it
+        /// out of sight: the list only tells that there are some.
+        /// </summary>
+        public bool HoldsNewer { get; set; }
 
         /// <summary>
         /// Raised with the entry at the read position once the first page holds it.
@@ -530,7 +616,7 @@ namespace Telegram.ViewModels.News
 
         public override void Restart()
         {
-            _hasNewer = false;
+            HasNewer = false;
             _loadingNewer = false;
             base.Restart();
         }
@@ -598,7 +684,7 @@ namespace Telegram.ViewModels.News
 
             if (initial && FirstPost is NewsFeedEntry first)
             {
-                _hasNewer = !fromNewest;
+                HasNewer = !fromNewest;
                 ReadPositionLoaded?.Invoke(this, first);
             }
 
@@ -632,11 +718,15 @@ namespace Telegram.ViewModels.News
 
             if (response is not Td.Api.Messages messages)
             {
-                _hasNewer = false;
+                HasNewer = false;
                 return;
             }
 
-            _hasNewer = InsertNewer(messages.MessagesValue, FirstPost?.NewestPosition ?? newest) > 0;
+            newest = FirstPost?.NewestPosition ?? newest;
+
+            HasNewer = HoldsNewer
+                ? ContainsNewer(messages.MessagesValue, newest)
+                : InsertNewer(messages.MessagesValue, newest) > 0;
         }
 
         /// <summary>
@@ -671,6 +761,12 @@ namespace Telegram.ViewModels.News
                 return;
             }
 
+            if (HoldsNewer)
+            {
+                HasNewer |= ContainsNewer(messages.MessagesValue, FirstPost?.NewestPosition ?? newest);
+                return;
+            }
+
             var reached = false;
 
             foreach (var message in messages.MessagesValue)
@@ -685,11 +781,11 @@ namespace Telegram.ViewModels.News
             if (reached || messages.MessagesValue.Count < PageSize)
             {
                 InsertNewer(messages.MessagesValue, FirstPost?.NewestPosition ?? newest);
-                _hasNewer = false;
+                HasNewer = false;
             }
             else
             {
-                _hasNewer = true;
+                HasNewer = true;
             }
         }
 
@@ -702,6 +798,12 @@ namespace Telegram.ViewModels.News
             var first = FirstPost;
             if (_hasNewer || _loadingNewer || first == null || Compare(message, first.NewestPosition) >= 0)
             {
+                return;
+            }
+
+            if (HoldsNewer)
+            {
+                HasNewer = true;
                 return;
             }
 
@@ -727,6 +829,19 @@ namespace Telegram.ViewModels.News
                     RemoveAt(i);
                 }
             }
+        }
+
+        private static bool ContainsNewer(IReadOnlyList<Message> messages, NewsfeedPosition newest)
+        {
+            foreach (var message in messages)
+            {
+                if (message != null && Compare(message, newest) < 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Returns how many of the messages were newer than the position.

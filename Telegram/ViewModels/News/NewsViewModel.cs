@@ -31,6 +31,17 @@ namespace Telegram.ViewModels.News
         Added
     }
 
+    /// <summary>
+    /// What the floating Save button saves.
+    /// </summary>
+    public enum NewsChoice
+    {
+        None,
+        Interests,
+        Languages,
+        Folders
+    }
+
     public partial class NewsViewModel : ViewModelBase, IHandle
     {
         private readonly IStorageService _storageService;
@@ -80,6 +91,10 @@ namespace Telegram.ViewModels.News
             Translator = new NewsTranslator(clientService);
 
             _sources = clientService.NewsfeedSettings;
+
+            SourcesQuestion = new NewsSourcesQuestion(clientService, settingsService);
+            TranslationQuestion = new NewsTranslationQuestion(clientService, settingsService);
+            TranslationQuestion.Changed += OnTranslationQuestionChanged;
 
             // Only as News opens: another device changing it must not move the tab under the reader.
             if (clientService.NewsfeedSettings is { IsRecommendedNewsfeedSelected: false })
@@ -225,6 +240,8 @@ namespace Telegram.ViewModels.News
                 LoadInterests();
             }
 
+            TranslationQuestion.Update();
+
             // The page is cached, so coming back, or opening News again, finds the lists as they
             // were left.
             ShowTab();
@@ -348,6 +365,7 @@ namespace Telegram.ViewModels.News
         {
             if (_selectedTab == NewsFeedTab.Added)
             {
+                _ = SourcesQuestion.LoadAsync();
                 _ = Added.RefreshTopAsync();
                 return;
             }
@@ -634,6 +652,10 @@ namespace Telegram.ViewModels.News
             }
 
             var saved = await popup.ViewModel.SaveAsync();
+
+            SourcesQuestion.Update();
+            TranslationQuestion.Update();
+
             if (saved != null)
             {
                 _selectedInterests.Clear();
@@ -655,6 +677,98 @@ namespace Telegram.ViewModels.News
             }
 
             InterestsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        #endregion
+
+        #region Questions
+
+        public NewsSourcesQuestion SourcesQuestion { get; }
+
+        public NewsTranslationQuestion TranslationQuestion { get; }
+
+        /// <summary>
+        /// Raised once the server has an answer given in the feed.
+        /// </summary>
+        public event EventHandler SettingsSaved;
+
+        private void OnTranslationQuestionChanged(object sender, EventArgs e)
+        {
+            ForYou.AsksTranslation = TranslationQuestion.Step != NewsTranslationStep.None;
+        }
+
+        public async void AnswerArchive(bool include)
+        {
+            var response = await SourcesQuestion.AnswerArchiveAsync(include);
+            OnAnswered(response);
+        }
+
+        public async void AnswerTranslation(bool translate)
+        {
+            var response = await TranslationQuestion.AnswerAsync(translate);
+            OnAnswered(response);
+        }
+
+        private async void SaveFolders()
+        {
+            var response = await SourcesQuestion.SaveFoldersAsync();
+            OnAnswered(response);
+        }
+
+        private void OnAnswered(Td.Api.Object response)
+        {
+            if (response is Error error)
+            {
+                ShowToast(error);
+            }
+            else if (response is Ok)
+            {
+                SettingsSaved?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>
+        /// The choice the list shown has to save. In For you the interests come first.
+        /// </summary>
+        public NewsChoice Choice
+        {
+            get
+            {
+                if (_searching)
+                {
+                    return NewsChoice.None;
+                }
+                else if (_selectedTab == NewsFeedTab.Added)
+                {
+                    return SourcesQuestion.Step == NewsSourcesStep.Folders && SourcesQuestion.SelectedCount > 0
+                        ? NewsChoice.Folders
+                        : NewsChoice.None;
+                }
+                else if (CanSaveInterests)
+                {
+                    return NewsChoice.Interests;
+                }
+
+                return TranslationQuestion.Step == NewsTranslationStep.Languages && ForYou.TranslationQuestion != null
+                    ? NewsChoice.Languages
+                    : NewsChoice.None;
+            }
+        }
+
+        public void SaveChoice()
+        {
+            switch (Choice)
+            {
+                case NewsChoice.Interests:
+                    SaveInterests();
+                    break;
+                case NewsChoice.Languages:
+                    AnswerTranslation(true);
+                    break;
+                case NewsChoice.Folders:
+                    SaveFolders();
+                    break;
+            }
         }
 
         #endregion
@@ -791,13 +905,21 @@ namespace Telegram.ViewModels.News
                 {
                     Added.Restart();
                 }
+
+                // After the list: a card that goes with its posts has none to move.
+                SourcesQuestion.Update();
+                TranslationQuestion.Update();
             });
         }
 
         // Posts are translated for Premium only.
         public void Handle(UpdatePremiumState update)
         {
-            BeginOnUIThread(() => Translator.UpdateSettings(ClientService.NewsfeedSettings));
+            BeginOnUIThread(() =>
+            {
+                Translator.UpdateSettings(ClientService.NewsfeedSettings);
+                TranslationQuestion.Update();
+            });
         }
 
         // Null is before TDLib has sent any, when every joined channel is in.

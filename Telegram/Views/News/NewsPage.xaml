@@ -173,7 +173,8 @@
                                   Margin="0,0,-8,0"
                                   Grid.Column="4" />
 
-            <controls:GlyphButton Click="Settings_Click"
+            <controls:GlyphButton x:Name="SettingsButton"
+                                  Click="Settings_Click"
                                   Glyph="&#xE713;"
                                   AutomationProperties.Name="{CustomResource NewsSettings}"
                                   ToolTipService.ToolTip="{CustomResource NewsSettings}"
@@ -229,8 +230,23 @@
                                         <cells:NewsInterestsCell />
                                     </DataTemplate>
                                 </selectors:NewsFeedTemplateSelector.InterestsTemplate>
+                                <selectors:NewsFeedTemplateSelector.QuestionTemplate>
+                                    <DataTemplate>
+                                        <cells:NewsQuestionCell />
+                                    </DataTemplate>
+                                </selectors:NewsFeedTemplateSelector.QuestionTemplate>
                             </selectors:NewsFeedTemplateSelector>
                         </ListView.ItemTemplateSelector>
+                        <!-- What Added asks about its sources. Its margin is inside: the rows are placed below its height. -->
+                        <ListView.Header>
+                            <Grid x:Name="SourcesRoot"
+                                  Visibility="Collapsed">
+                                <Border x:Name="SourcesCard"
+                                        Style="{StaticResource SkeletonRowStyle}"
+                                        MaxWidth="1000"
+                                        Margin="24,2" />
+                            </Grid>
+                        </ListView.Header>
                         <ListView.Footer>
                             <StackPanel x:Name="CaughtUp"
                                         Visibility="Collapsed"
@@ -302,22 +318,22 @@
             </Border>
         </Grid>
 
-        <Grid x:Name="SaveInterestsIsland"
-              SizeChanged="SaveInterestsIsland_SizeChanged"
+        <Grid x:Name="SaveIsland"
+              SizeChanged="SaveIsland_SizeChanged"
               HorizontalAlignment="Center"
               VerticalAlignment="Bottom"
               Visibility="Collapsed"
               Margin="0,0,0,16"
               Grid.Row="1">
-            <Rectangle x:Name="SaveInterestsShadow"
+            <Rectangle x:Name="SaveShadow"
                        RadiusX="24"
                        RadiusY="24" />
-            <Border x:Name="SaveInterestsCard"
+            <Border x:Name="SaveCard"
                     Background="{ThemeResource PageSubHeaderBackgroundBrush2}"
                     CornerRadius="24"
                     Padding="4">
-                <Button x:Name="SaveInterestsButton"
-                        Click="SaveInterests_Click"
+                <Button x:Name="SaveButton"
+                        Click="Save_Click"
                         Style="{StaticResource AccentButtonStyle}"
                         BorderThickness="0"
                         FontWeight="SemiBold"
@@ -325,19 +341,20 @@
                         Height="40"
                         Padding="20,0,12,0">
                     <Grid>
-                        <StackPanel x:Name="SaveInterestsContent"
+                        <StackPanel x:Name="SaveContent"
                                     Orientation="Horizontal">
-                            <TextBlock Text="{CustomResource NewsSaveInterests}"
+                            <TextBlock x:Name="SaveText"
                                        VerticalAlignment="Center"
                                        Margin="0,0,0,2" />
-                            <Border Background="{ThemeResource AccentButtonForeground}"
+                            <Border x:Name="SaveBadge"
+                                    Background="{ThemeResource AccentButtonForeground}"
                                     CornerRadius="10"
                                     MinWidth="20"
                                     Height="20"
                                     Padding="6,0"
                                     VerticalAlignment="Center"
                                     Margin="8,0,0,0">
-                                <controls:AnimatedTextBlock x:Name="SaveInterestsCount"
+                                <controls:AnimatedTextBlock x:Name="SaveCount"
                                                             Foreground="{ThemeResource AccentButtonBackground}"
                                                             TextStyle="{StaticResource CaptionTextBlockStyle}"
                                                             TextWrapping="NoWrap"
@@ -345,7 +362,7 @@
                                                             VerticalAlignment="Center" />
                             </Border>
                         </StackPanel>
-                        <muxc:ProgressRing x:Name="SaveInterestsRing"
+                        <muxc:ProgressRing x:Name="SaveRing"
                                            Foreground="{ThemeResource AccentButtonForeground}"
                                            IsActive="False"
                                            Visibility="Collapsed"

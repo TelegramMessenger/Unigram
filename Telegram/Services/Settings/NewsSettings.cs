@@ -31,5 +31,24 @@ namespace Telegram.Services.Settings
         {
             _container.Remove("Layout");
         }
+
+        // The questions in the feed that need no more asking on this device.
+        public bool IsArchiveAnswered
+        {
+            get => GetValueOrDefault("ArchiveAnswered", false);
+            set => AddOrUpdateValue("ArchiveAnswered", value);
+        }
+
+        public bool AreFoldersAnswered
+        {
+            get => GetValueOrDefault("FoldersAnswered", false);
+            set => AddOrUpdateValue("FoldersAnswered", value);
+        }
+
+        public bool IsTranslationAnswered
+        {
+            get => GetValueOrDefault("TranslationAnswered", false);
+            set => AddOrUpdateValue("TranslationAnswered", value);
+        }
     }
 }

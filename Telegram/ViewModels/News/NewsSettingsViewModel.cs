@@ -7,7 +7,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Telegram.Controls;
@@ -17,7 +16,6 @@ using Telegram.Services;
 using Telegram.Td.Api;
 using Telegram.Views.News.Popups;
 using Telegram.Views.Popups;
-using Windows.System.UserProfile;
 using Windows.UI.Xaml.Navigation;
 
 namespace Telegram.ViewModels.News
@@ -41,6 +39,7 @@ namespace Telegram.ViewModels.News
         public NewsSettingsViewModel(IClientService clientService, ISettingsService settingsService, IEventAggregator aggregator)
             : base(clientService, settingsService, aggregator)
         {
+            _languages = new NewsLanguages(settingsService);
         }
 
         public event EventHandler InterestsChanged;
@@ -188,10 +187,7 @@ namespace Telegram.ViewModels.News
 
         #region Translation
 
-        // Normalized codes, apart from the target, which is sent as it was picked. The target is
-        // never translated and is not among the skipped ones.
-        private readonly HashSet<string> _skippedLanguages = new();
-        private string _translationTarget;
+        private readonly NewsLanguages _languages;
 
         /// <summary>
         /// Translating is part of Premium, and is not offered without it.
@@ -221,7 +217,7 @@ namespace Telegram.ViewModels.News
         /// <summary>
         /// The languages to pick from as not to translate, the target first.
         /// </summary>
-        public IReadOnlyList<string> Languages { get; private set; } = Array.Empty<string>();
+        public IReadOnlyList<string> Languages => _languages.Items;
 
         private void UpdateTranslation()
         {
@@ -231,109 +227,31 @@ namespace Telegram.ViewModels.News
             }
 
             var settings = ClientService.NewsfeedSettings;
-            var languageCode = settings?.RecommendedNewsfeedTranslationLanguageCode ?? string.Empty;
-            var skipped = settings?.RecommendedNewsfeedDoNotTranslateLanguageCodes ?? Vector<string>.Empty;
 
-            _translationTarget = languageCode.Length > 0
-                ? languageCode
-                : Settings.Translate.To;
+            _languages.Load(settings);
 
-            _skippedLanguages.Clear();
-
-            foreach (var language in skipped)
-            {
-                _skippedLanguages.Add(NewsTranslator.Normalize(language));
-            }
-
-            // Never turned on: whoever types in a language most likely reads it.
-            if (languageCode.Length == 0 && skipped.Count == 0)
-            {
-                foreach (var language in GetSystemLanguages())
-                {
-                    _skippedLanguages.Add(NewsTranslator.Normalize(language));
-                }
-            }
-
-            Set(ref _isTranslationEnabled, languageCode.Length > 0, nameof(IsTranslationEnabled));
+            Set(ref _isTranslationEnabled, settings?.RecommendedNewsfeedTranslationLanguageCode.Length > 0, nameof(IsTranslationEnabled));
             UpdateLanguages();
-        }
-
-        private static IReadOnlyList<string> GetSystemLanguages()
-        {
-            try
-            {
-                return GlobalizationPreferences.Languages;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Windows can refuse to read the user's language preferences.
-                return Array.Empty<string>();
-            }
         }
 
         private void UpdateLanguages()
         {
-            var target = NewsTranslator.Normalize(_translationTarget);
-            var languages = new List<string>
-            {
-                target
-            };
-
-            void Add(string language)
-            {
-                language = NewsTranslator.Normalize(language);
-
-                if (language.Length > 0 && !languages.Contains(language) && NewsTranslator.GetLanguageName(language) != null)
-                {
-                    languages.Add(language);
-                }
-            }
-
-            _skippedLanguages.Remove(target);
-
-            Add(LocaleService.Current.Id);
-
-            foreach (var language in GetSystemLanguages())
-            {
-                Add(language);
-            }
-
-            foreach (var language in Settings.Translate.DoNot)
-            {
-                Add(language);
-            }
-
-            foreach (var language in _skippedLanguages)
-            {
-                Add(language);
-            }
-
-            Languages = languages;
-            TranslationTargetName = NewsTranslator.GetLanguageName(target);
-
+            TranslationTargetName = _languages.TargetName;
             TranslationChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public bool IsLanguageSkipped(int index)
         {
-            return index == 0 || _skippedLanguages.Contains(Languages[index]);
+            return _languages.IsSkipped(index);
         }
 
         public void ToggleLanguage(int index)
         {
-            // The target stays.
-            if (index == 0)
+            if (_languages.Toggle(index))
             {
-                return;
+                _translationChanged = true;
+                TranslationChanged?.Invoke(this, EventArgs.Empty);
             }
-
-            if (!_skippedLanguages.Remove(Languages[index]))
-            {
-                _skippedLanguages.Add(Languages[index]);
-            }
-
-            _translationChanged = true;
-            TranslationChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public async void ChooseTranslationTarget()
@@ -341,9 +259,9 @@ namespace Telegram.ViewModels.News
             var popup = new TranslateToPopup();
 
             var confirm = await ShowPopupAsync(popup);
-            if (confirm == ModalPopupResult.Primary && popup.SelectedItem != null && popup.SelectedItem != _translationTarget)
+            if (confirm == ModalPopupResult.Primary && popup.SelectedItem != null && popup.SelectedItem != _languages.Target)
             {
-                _translationTarget = popup.SelectedItem;
+                _languages.SetTarget(popup.SelectedItem);
                 _translationChanged = true;
 
                 UpdateLanguages();
@@ -352,43 +270,10 @@ namespace Telegram.ViewModels.News
 
         public async void ChooseLanguages()
         {
-            var target = NewsTranslator.Normalize(_translationTarget);
-            var items = new List<LanguagePackInfo>();
-
-            void Add(string language)
+            var chosen = await _languages.ChooseAsync(NavigationService);
+            if (chosen)
             {
-                if (language == target || items.Any(x => x.Id == language))
-                {
-                    return;
-                }
-
-                items.Add(new LanguagePackInfo
-                {
-                    Id = language,
-                    Name = NewsTranslator.GetLanguageName(language),
-                    NativeName = new CultureInfo(language).NativeName
-                });
-            }
-
-            foreach (var language in TranslateToPopup.Languages)
-            {
-                Add(NewsTranslator.Normalize(language));
-            }
-
-            foreach (var language in _skippedLanguages)
-            {
-                Add(language);
-            }
-
-            var popup = new DoNotTranslatePopup(items, _skippedLanguages);
-
-            var confirm = await ShowPopupAsync(popup);
-            if (confirm == ModalPopupResult.Primary && popup.SelectedItems != null)
-            {
-                _skippedLanguages.Clear();
-                _skippedLanguages.UnionWith(popup.SelectedItems);
                 _translationChanged = true;
-
                 UpdateLanguages();
             }
         }
@@ -399,51 +284,8 @@ namespace Telegram.ViewModels.News
 
         private async Task LoadFoldersAsync()
         {
-            var folders = new List<ChatFolderInfo>();
-            var withChannels = new List<ChatFolderInfo>();
-
-            foreach (var info in ClientService.ChatFolders)
-            {
-                var response = await ClientService.SendAsync(new GetChatFolder(info.Id));
-                if (response is ChatFolder folder && IsSource(folder))
-                {
-                    folders.Add(info);
-
-                    if (HasChannel(folder.PinnedChatIds) || HasChannel(folder.IncludedChatIds))
-                    {
-                        withChannels.Add(info);
-                    }
-                }
-            }
-
-            Folders = withChannels.Count > 0 ? withChannels : folders;
+            Folders = await NewsSourcesQuestion.GetFoldersAsync(ClientService, true);
             UpdateSources();
-        }
-
-        // Only the folders made of picked chats: the others change on their own, with what is read
-        // or muted.
-        private static bool IsSource(ChatFolder folder)
-        {
-            return !folder.IncludeContacts
-                && !folder.IncludeNonContacts
-                && !folder.IncludeBots
-                && !folder.IncludeGroups
-                && !folder.IncludeChannels
-                && !folder.ExcludeMuted
-                && !folder.ExcludeRead;
-        }
-
-        private bool HasChannel(IReadOnlyList<long> chatIds)
-        {
-            foreach (var chatId in chatIds)
-            {
-                if (ClientService.TryGetChat(chatId, out Chat chat) && chat.Type is ChatTypeSupergroup { IsChannel: true })
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         public bool IsFolderSelected(int id)
@@ -516,6 +358,22 @@ namespace Telegram.ViewModels.News
             var sources = await SaveSourcesAsync();
             var translation = await SaveTranslationAsync();
 
+            // What was chosen here is not asked again in the feed.
+            if (_archiveChanged && sources is not Error)
+            {
+                Settings.News.IsArchiveAnswered = true;
+            }
+
+            if (_foldersChanged && sources is not Error)
+            {
+                Settings.News.AreFoldersAnswered = true;
+            }
+
+            if (_translationChanged && translation is not Error)
+            {
+                Settings.News.IsTranslationAnswered = true;
+            }
+
             if (interests is Error)
             {
                 ShowToast(Strings.NewsInterestsError, ToastPopupIcon.Error);
@@ -559,14 +417,14 @@ namespace Telegram.ViewModels.News
             var languageCode = settings?.RecommendedNewsfeedTranslationLanguageCode ?? string.Empty;
             var skipped = settings?.RecommendedNewsfeedDoNotTranslateLanguageCodes ?? Vector<string>.Empty;
 
-            var newLanguageCode = _isTranslationEnabled ? _translationTarget : string.Empty;
+            var newLanguageCode = _isTranslationEnabled ? _languages.Target : string.Empty;
 
-            if (newLanguageCode == languageCode && _skippedLanguages.SetEquals(skipped.Select(NewsTranslator.Normalize)))
+            if (newLanguageCode == languageCode && _languages.AreSkipped(skipped))
             {
                 return null;
             }
 
-            return await ClientService.SendAsync(new SetRecommendedNewsfeedTranslationSettings(newLanguageCode, _skippedLanguages.ToArray()));
+            return await ClientService.SendAsync(new SetRecommendedNewsfeedTranslationSettings(newLanguageCode, _languages.GetSkipped()));
         }
 
         private async Task<Td.Api.Object> SaveSourcesAsync()

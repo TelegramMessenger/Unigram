@@ -13,7 +13,7 @@ namespace Telegram.ViewModels.News
 {
     /// <summary>
     /// One row of a feed: a message or an album, and the recommendation that put it there, if any,
-    /// the interests block, which has no message, or a sponsored message.
+    /// the interests block or a question, which have no message, or a sponsored message.
     /// </summary>
     public partial class NewsFeedEntry
     {
@@ -50,6 +50,23 @@ namespace Telegram.ViewModels.News
         {
             Item = item;
         }
+
+        private NewsFeedEntry()
+        {
+        }
+
+        /// <summary>
+        /// The row that asks whether to translate the posts.
+        /// </summary>
+        public static NewsFeedEntry CreateTranslationQuestion()
+        {
+            return new NewsFeedEntry
+            {
+                IsTranslationQuestion = true
+            };
+        }
+
+        public bool IsTranslationQuestion { get; private set; }
 
         // The message is a stand-in with the ad's content and no chat, so that the row renders
         // through the post's own layouts.
@@ -89,6 +106,11 @@ namespace Telegram.ViewModels.News
         public NewsfeedItem Item { get; }
 
         public bool IsInterests => Item is NewsfeedItemInterestCategories;
+
+        /// <summary>
+        /// Whether the row is a message or an album, and not something shown among them.
+        /// </summary>
+        public bool IsPost => Message != null && Sponsored == null;
 
         public NewsfeedRecommendation Recommendation { get; }
 
