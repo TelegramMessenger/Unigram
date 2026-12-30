@@ -119,6 +119,7 @@ namespace Telegram.Host
         public const int WA_INACTIVE = 0;
         public const uint WM_NCCALCSIZE = 0x0083;
         public const uint WM_NCHITTEST = 0x0084;
+        public const uint WM_NCACTIVATE = 0x0086;
         public const uint WM_NCLBUTTONDOWN = 0x00A1;
         public const uint WM_NCLBUTTONUP = 0x00A2;
         public const uint WM_NCMOUSEMOVE = 0x00A0;
@@ -185,6 +186,7 @@ namespace Telegram.Host
         // dwmapi.h. 38 is the documented 22H2+ attribute; 1029 is the undocumented one that
         // shipped first in 22000 and is the only way to get Mica on the original Windows 11.
         public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+        public const int DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19;
         public const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
         public const int DWMWA_MICA_EFFECT = 1029;
 
@@ -215,7 +217,11 @@ namespace Telegram.Host
             }
 
             var value = dark ? 1 : 0;
-            return DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref value, sizeof(int)) >= 0;
+            var attribute = Environment.OSVersion.Version.Build >= 18985
+                ? DWMWA_USE_IMMERSIVE_DARK_MODE
+                : DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1;
+
+            return DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int)) >= 0;
         }
 
         public static bool SetBackdrop(IntPtr hwnd, bool enabled)

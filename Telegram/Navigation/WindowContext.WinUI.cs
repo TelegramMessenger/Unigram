@@ -956,6 +956,42 @@ namespace Telegram.Navigation
 
             titleBar.ButtonPressedBackgroundColor = buttonPressed;
             titleBar.ButtonHoverBackgroundColor = buttonHover;
+
+            UpdateFrameTheme(theme == ApplicationTheme.Dark);
+        }
+
+        // Null until the frame has been given a theme.
+        private bool? _darkFrame;
+
+        /// <summary>
+        /// Windows 10 draws a light line around the window unless told the theme, and only draws it
+        /// again when the window's activation changes: SWP_FRAMECHANGED and RedrawWindow leave the
+        /// old colour there. So the frame, and nothing but the frame, is told that the activation
+        /// changed and changed back.
+        /// </summary>
+        private void UpdateFrameTheme(bool dark)
+        {
+            // Closing a popup comes through here too, with the theme unchanged.
+            if (Win32.IsBackdropSupported || _darkFrame == dark)
+            {
+                return;
+            }
+
+            if (!Win32.SetDarkMode(_handle, dark))
+            {
+                return;
+            }
+
+            _darkFrame = dark;
+
+            // One not shown yet is drawn right the first time.
+            if (Win32.IsWindowVisible(_handle))
+            {
+                var active = Win32.GetForegroundWindow() == _handle;
+
+                Win32.SendMessageW(_handle, Win32.WM_NCACTIVATE, active ? 0 : 1, 0);
+                Win32.SendMessageW(_handle, Win32.WM_NCACTIVATE, active ? 1 : 0, 0);
+            }
         }
 
         #endregion
