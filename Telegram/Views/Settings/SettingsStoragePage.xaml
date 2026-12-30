@@ -136,7 +136,7 @@
                                                Margin="0,16,0,0" />
 
                         <controls:StickyHeader x:Name="Header"
-                                               Text="{CustomResource NetworkUsage}"
+                                               Text="{CustomResource StorageUsage}"
                                                HorizontalContentAlignment="Center"
                                                Margin="0,-20,0,0"
                                                Grid.Row="1" />

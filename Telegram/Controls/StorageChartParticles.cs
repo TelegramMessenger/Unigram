@@ -12,13 +12,8 @@ using Windows.UI.Composition;
 
 namespace Telegram.Controls
 {
-    // The icons drifting out through StorageChart's ring.
-    //
-    // Ported from CacheChart, which rasterizes one SVG per sector and stamps it around the arc every
-    // 7 degrees inside the sector's own draw pass - so the whole field is redrawn on the UI thread
-    // every frame. Here the glyph is a TextBlock rasterized once into a frozen
-    // CompositionVisualSurface and every particle is a SpriteVisual sharing that one brush, so the
-    // UI thread does nothing once the field exists.
+    // The icons drifting out through StorageRing. Each glyph is drawn once, and every particle is a
+    // SpriteVisual sharing that one brush, so the UI thread does nothing once the field exists.
     //
     // Each particle's motion is a loop with a period of its own, and it is baked into key frames
     // rather than expressed. The first cut gave every particle three ExpressionAnimations - offset,
@@ -31,8 +26,7 @@ namespace Telegram.Controls
     // The cost is that the key frames bake the ring's geometry in, so the field is rebuilt when that
     // changes. It only has to be right in the state where the particles are visible at all, which is
     // the settled loaded ring, and that geometry does not move.
-    //
-    // The arithmetic is lifted out of CacheChart.Sector.drawParticles.
+
     // One sector's slice of the ring, and the icon that belongs to it.
     public struct StorageChartBand
     {
@@ -112,9 +106,8 @@ namespace Telegram.Controls
         // the whole ring never was.
         //
         // A band's particles are placed on a grid of `step` degrees and only on the steps that fall
-        // strictly inside it. Clipping each particle to its sector's path, which is how the original
-        // affords to overshoot, is not available here - nothing clips angularly - so a particle past
-        // the edge would be the wrong icon over the next category.
+        // strictly inside it. Nothing clips angularly, so a particle past the edge would be the
+        // wrong icon over the next category.
         public void SetBands(IList<StorageChartBand> bands)
         {
             _bands = bands;
@@ -201,12 +194,11 @@ namespace Telegram.Controls
             var direction = new Vector2((float)Math.Cos(radians), (float)Math.Sin(radians));
 
             // Both of these are Math.sin of an angle in degrees fed to a function that wants
-            // radians. It is meant as a hash, not as a curve, so it is copied as written.
+            // radians. It is meant as a hash, not as a curve.
             var speed = 1f + ((float)Math.Sin(angle * 2000) + 1) * .25f;
             var jitter = .8f + ((float)Math.Sin(angle) + 1) * .25f;
 
-            // Upstream t is ((time + 100) * speed) % 1, so at time zero the particle is already
-            // this far along. With one loop per particle, that is simply where its track starts.
+            // Where the particle's track starts, so that they don't all set out together.
             var phase = Frac(100 * speed);
 
             var sprite = _compositor.CreateSpriteVisual();
