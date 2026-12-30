@@ -28,15 +28,6 @@ component PermissionRow(title: string, $isOn: bool, separated: bool = true) {
     .onTap { isOn = !isOn }
 }
 
-component SliderCard {
-    VStack(alignment: .center) { content }
-        .padding(h: 12, top: 6, bottom: 6)
-        .fillWidth()
-        .background(.card)
-        .cornerRadius(4)
-        .border(.cardLine, background: .inner)
-}
-
 component StepLabel(title: string, icon: image? = nil) {
     HStack(spacing: 4) {
         if let icon { Image(icon).foreground(.secondary).frame(width: 12, height: 12) }

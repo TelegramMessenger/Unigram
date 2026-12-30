@@ -2,36 +2,6 @@
 
 enum AwaySchedule { Always, OutsideHours, Custom }
 
-component SliderCard {
-    VStack(alignment: .center) { content }
-        .padding(h: 12, top: 6, bottom: 6)
-        .fillWidth()
-        .background(.card)
-        .cornerRadius(4)
-        .border(.cardLine, background: .inner)
-}
-
-component StepLabel(title: string) {
-    Text(title).font(.caption).foreground(.secondary).lineLimit(1)
-}
-
-component StepLabels(titles: [string]) {
-    ZStack {
-        HStack {
-            StepLabel(title: titles[0])
-            Spacer()
-            StepLabel(title: titles[3])
-        }.fillWidth()
-        HStack {
-            Spacer()
-            for title in titles.slice(1, 3) {
-                StepLabel(title: title).textAlign(.center).grow(2)
-            }
-            Spacer()
-        }.padding(h: 9).fillWidth()
-    }.fillWidth().accessibility(hidden: true)
-}
-
 component BusinessAutoReplyPage(
     isAway: bool = false,
     info: [Span] = [],
@@ -164,7 +134,7 @@ component BusinessAutoReplyPage(
                     if !isAway {
                         Section(header: "BusinessGreetPeriod", footer: "BusinessGreetPeriodInfo") {
                             SliderCard {
-                                StepLabels(titles: periodTitles)
+                                SliderTitles(titles: periodTitles)
                                 Slider($period, max: 3, step: 1, ticks: 1)
                                     .accessibility(
                                         l10n("BusinessGreetPeriod"),

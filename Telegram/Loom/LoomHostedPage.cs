@@ -442,6 +442,8 @@ namespace Telegram.Views
             ("lineOver", "SystemControlHighlightBaseMediumLowBrush"),
             // The engine's defaults: a titled Button's text, links, Divider and border, a text field's background.
             ("accentText", "AccentButtonForeground"),
+            ("accentDisabled", "AccentButtonBackgroundDisabled"),
+            ("accentTextDisabled", "AccentButtonForegroundDisabled"),
             ("link", "SystemControlHyperlinkTextBrush"),
             ("separator", "DividerStrokeColorDefaultBrush"),
             ("surface", "TextControlBackground"),

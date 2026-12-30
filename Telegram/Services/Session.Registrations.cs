@@ -114,7 +114,7 @@ namespace Telegram.Services
             typeof(Telegram.ViewModels.LogOutViewModel),
             typeof(Telegram.ViewModels.Chats.ChatStoriesViewModel),
             typeof(Telegram.ViewModels.SettingsViewModel),
-            typeof(Telegram.ViewModels.Settings.SettingsStorageViewModel),
+            typeof(Telegram.Views.Settings.SettingsStorageView),
             typeof(Telegram.ViewModels.Settings.SettingsUsernameViewModel),
             typeof(Telegram.Views.Settings.SettingsAdvancedView),
             typeof(Telegram.Views.Settings.SettingsBlockedChatsView),

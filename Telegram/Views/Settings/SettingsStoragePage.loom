@@ -1,0 +1,221 @@
+// converted
+type StorageCategory {
+    id: int,
+    name: string,
+    size: string,
+    tint: color,
+    selected: bool,
+    mixed: bool
+}
+type StorageChat {
+    id: int,
+    name: string,
+    size: string,
+    fake: bool,
+    scam: bool,
+    verified: bool,
+    premium: bool,
+    emojiStatus: int,
+    emojiStatusColor: int,
+    botVerification: int
+}
+
+component CategoryRow(category: StorageCategory, shakes: int) {
+    SettingsRow {
+        CheckBox(category.selected).tint(category.tint).padding(leading: 18, trailing: 20)
+        SettingsText(title: category.name, note: category.size)
+        Spacer()
+    }.keyframes(x: shakes == 0 ? [0, 0] : [0, -2, 2, -2, 2, 0], duration: 0.3, restart: shakes)
+}
+
+component OtherRow(category: StorageCategory, shakes: int) {
+    HStack {
+        CheckBox(category.selected).tint(category.tint).padding(leading: 18, trailing: 20)
+        SettingsText(title: category.name, note: category.size)
+        Spacer()
+    }
+    .fillWidth()
+    .frame(minHeight: 48)
+    .background(.clear, hover: .cardOver, press: .cardPressed)
+    .animation(.ease(0.083), for: .color)
+    .keyframes(x: shakes == 0 ? [0, 0] : [0, -2, 2, -2, 2, 0], duration: 0.3, restart: shakes)
+}
+
+component ChatSkeleton(title: number, subtitle: number, travel: number) {
+    HStack {
+        Shimmer(width: 36, height: 36, left: 13, travel: travel, radius: 18)
+            .margin(v: 6, leading: 12, trailing: 10)
+        VStack(spacing: 4) {
+            Shimmer(width: title, height: 18, left: 59, travel: travel, radius: 4)
+            Shimmer(width: subtitle, height: 14, left: 59, travel: travel, radius: 4)
+        }.padding(v: 6)
+        Spacer()
+    }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, background: .inner)
+}
+
+component SettingsStoragePage(
+    info: [Span] = [],
+    amount: string = "",
+    unit: string = "",
+    isUsed: bool = false,
+    hasCategories: bool = false,
+    categories: [StorageCategory] = [],
+    other: StorageCategory? = nil,
+    otherCategories: [StorageCategory] = [],
+    $otherExpanded: bool,
+    shaken: int = 0,
+    shakes: int = 0,
+    selectedSize: string = "",
+    canClear: bool = false,
+    $keepMedia: number,
+    keepMediaTitles: [string] = ["", "", "", ""],
+    keepMediaInfo: [Span] = [],
+    hasChats: bool = false,
+    chats: [StorageChat] = [],
+    $scrolled: number,
+    rest: number = 0.0,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event clearCache()
+    event clearChat(id: int)
+    event toggle(id: int)
+    state title = Frame(height: 38.0)
+    state skeleton = Frame(width: 0.0, height: 0.0)
+
+    ScrollView(offset: $scrolled) {
+        VStack(alignment: .center) {
+            StorageRing(amount: amount, unit: unit, shown: isUsed).margin(top: 16)
+            HeroHeader(
+                title: l10n("StorageUsage"),
+                scrolled: scrolled,
+                rest: rest,
+                span: span,
+                geometry: $title,
+                banner: banner,
+                infoSpans: info
+            )
+            VStack(spacing: 16, alignment: .center) {
+                if hasCategories {
+                    Section(footer: "StorageUsageInfo") {
+                        for category in categories key category.id {
+                            CategoryRow(
+                                category: category,
+                                shakes: shaken == category.id ? shakes : 0
+                            ).onTap { emit toggle(category.id) }
+                        }
+                        if let other {
+                            SettingsExpander(
+                                title: other.name,
+                                expanded: $otherExpanded,
+                                note: other.size
+                            ) {
+                                leading: {
+                                    CheckBox(other.selected, mixed: other.mixed)
+                                        .tint(other.tint)
+                                        .onChange { emit toggle(other.id) }
+                                        .onAccessibilityPress { emit toggle(other.id) }
+                                        .accessibility(other.name)
+                                        .padding(leading: 18, trailing: 20)
+                                        .keyframes(
+                                            x: shaken == other.id && shakes > 0
+                                                ? [0, -2, 2, -2, 2, 0]
+                                                : [0, 0],
+                                            duration: 0.3,
+                                            restart: shaken == other.id ? shakes : 0
+                                        )
+                                }
+                                for category in otherCategories key category.id {
+                                    OtherRow(
+                                        category: category,
+                                        shakes: shaken == category.id ? shakes : 0
+                                    ).onTap { emit toggle(category.id) }
+                                }
+                            }
+                        }
+                        Button {
+                            HStack(spacing: 4) {
+                                Text(l10n("ClearMediaCache"))
+                                    .foreground(canClear ? .accentText : .accentTextDisabled)
+                                    .lineLimit(1)
+                                Text(selectedSize)
+                                    .foreground(canClear ? .accentText : .accentTextDisabled)
+                                    .lineLimit(1)
+                                    .opacity(0.6)
+                            }
+                        }
+                            .onTap { emit clearCache() }
+                            .fillWidth()
+                            .frame(height: 40)
+                            .background(
+                                canClear ? .accent : .accentDisabled,
+                                hover: .accentOver,
+                                press: .accentPressed
+                            )
+                            .cornerRadius(4)
+                            .border(
+                                canClear ? .accentLine : .clear,
+                                hover: .accentLineOver,
+                                press: .accentLinePressed
+                            )
+                            .animation(.ease(0.083), for: .color)
+                            .disabled(!canClear)
+                    }
+                }
+                Section(header: "KeepMedia", footerSpans: keepMediaInfo) {
+                    SliderCard {
+                        SliderTitles(titles: keepMediaTitles)
+                        Slider($keepMedia, max: 3, step: 1, ticks: 1)
+                            .accessibility(
+                                l10n("KeepMedia"),
+                                value: keepMediaTitles[round(keepMedia)]
+                            )
+                    }
+                }
+                Section(header: "FilterChats") {
+                    if hasChats {
+                        List(spacing: 4) {
+                            for chat in chats key chat.id {
+                                SettingsRow {
+                                    ProfileCell(
+                                        title: chat.name,
+                                        subtitle: chat.size,
+                                        chat: chat.id,
+                                        fake: chat.fake,
+                                        scam: chat.scam,
+                                        verified: chat.verified,
+                                        premium: chat.premium,
+                                        emojiStatus: chat.emojiStatus,
+                                        emojiStatusColor: chat.emojiStatusColor,
+                                        botVerification: chat.botVerification
+                                    )
+                                }.onTap { emit clearChat(chat.id) }
+                            }
+                        }
+                    } else {
+                        VStack(spacing: 4, alignment: .center) {
+                            for widths, i in [
+                                [184, 96],
+                                [128, 152],
+                                [232, 112],
+                                [152, 88],
+                                [208, 136],
+                                [112, 168],
+                                [240, 104],
+                                [168, 128],
+                                [192, 80],
+                                [136, 144]
+                            ] key i {
+                                ChatSkeleton(
+                                    title: widths[0],
+                                    subtitle: widths[1],
+                                    travel: skeleton.width
+                                ).opacity((10.0 - i) / 10.0)
+                            }
+                        }.fillWidth().geometry($skeleton).accessibility(hidden: true)
+                    }
+                }
+            }.padding(h: 24, top: 16, bottom: 32).frame(maxWidth: 1048)
+        }
+    }.contentInsets(top: banner).contentAnimation(.easeOut(0.167))
+}

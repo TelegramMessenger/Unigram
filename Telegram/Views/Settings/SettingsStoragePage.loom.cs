@@ -5,6 +5,9 @@
 // file LICENSE or copy at https://www.gnu.org/licenses/gpl-3.0.txt)
 //
 
+#nullable enable
+
+using Loom;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,165 +15,438 @@ using System.Threading.Tasks;
 using Telegram.Common;
 using Telegram.Common.Widgets;
 using Telegram.Controls;
+using Telegram.Controls.Media;
 using Telegram.Converters;
 using Telegram.Navigation;
 using Telegram.Navigation.Services;
 using Telegram.Services;
 using Telegram.Td.Api;
-using Telegram.Views.Settings;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Navigation;
 
-namespace Telegram.ViewModels.Settings
+namespace Telegram.Views.Settings
 {
-    public partial class SettingsStorageViewModel : ViewModelBase
+    public sealed partial class SettingsStoragePage : LoomHostedPage
     {
-        private readonly IStorageService _storageService;
-
-        public SettingsStorageViewModel(IClientService clientService, ISettingsService settingsService, IStorageService storageService, IEventAggregator aggregator)
-            : base(clientService, settingsService, aggregator)
+        public SettingsStoragePage()
         {
-            _storageService = storageService;
+            ShowHeader = false;
+            Title = Strings.StorageUsage;
+
+            var more = new MoreButton
+            {
+                CornerRadius = new CornerRadius(20)
+            };
+
+            more.Click += OnMoreClick;
+            UseStickyChrome(more);
         }
 
-        protected override Task OnNavigatedToAsync(object parameter, NavigationMode mode, NavigationState state)
+        protected override LoomView CreateView(ISession session) => session.Resolve<SettingsStorageView>();
+
+        private void OnMoreClick(object sender, RoutedEventArgs e)
         {
-            var chats = new MutableVector<StorageStatisticsByChat>(10);
-
-            for (int i = 0; i < 10; i++)
+            if (DataContext is SettingsStorageView view && sender is FrameworkElement element)
             {
-                chats.Add(new StorageStatisticsByChat(0, 0, 0, null));
-            }
-
-            _statistics = new StorageStatistics(0, 0, chats);
-            RaisePropertyChanged(nameof(Statistics));
-
-            IsLoading = true;
-
-            ClientService.Send(new GetStorageStatisticsFast(), result =>
-            {
-                if (result is StorageStatisticsFast stats)
-                {
-                    BeginOnUIThread(() => StatisticsFast = stats);
-                }
-            });
-
-            ClientService.Send(new GetStorageStatistics(25), result =>
-            {
-                if (result is StorageStatistics stats)
-                {
-                    BeginOnUIThread(() => Statistics = stats);
-                }
-            });
-
-            TaskCompleted = true;
-
-            return Task.CompletedTask;
-        }
-
-        public int KeepMedia
-        {
-            get
-            {
-                var enabled = ClientService.Options.UseStorageOptimizer;
-                var ttl = (int)ClientService.Options.StorageMaxTimeFromLastAccess;
-
-                return enabled ? ttl / 60 / 60 / 24 : 0;
-            }
-            set
-            {
-                ClientService.Options.StorageMaxTimeFromLastAccess =
-                    AppSettings.Diagnostics.StorageMaxTimeFromLastAccess = value * 60 * 60 * 24;
-                ClientService.Options.UseStorageOptimizer =
-                    AppSettings.Diagnostics.UseStorageOptimizer = value > 0;
-
-                RaisePropertyChanged();
+                view.ShowMore(element);
             }
         }
+    }
 
-        private StorageStatisticsFast _statisticsFast;
-        public StorageStatisticsFast StatisticsFast
-        {
-            get => _statisticsFast;
-            set => Set(ref _statisticsFast, value);
-        }
-
-        private StorageStatistics _statistics;
-        public StorageStatistics Statistics
-        {
-            get => _statistics;
-            set => Set(ref _statistics, ProcessTotal(value));
-        }
-
-        private StorageStatisticsByChat _totalStatistics;
-        public StorageStatisticsByChat TotalStatistics
-        {
-            get => _totalStatistics;
-            set => Set(ref _totalStatistics, value);
-        }
+    [LoomPage("SettingsStoragePage.loom")]
+    public sealed partial class SettingsStorageView : LoomPageBase
+    {
+        // Where the title rests in the page: the ring's 16 above it and its 200, less the 20 the title moves up under it.
+        private const double TitleRest = 196;
 
         // The four biggest categories keep a row of their own and the rest are folded into one
         // "Other" - but only from six up, because at five the fold would trade one row for one row.
         private const int MaxNotCollapsed = 4;
 
-        // Every category, in the order the ring uses them, with nothing folded. This is what a clear
-        // operates on and what the totals are counted from - the two views below are presentation.
-        private List<StorageChartItem> _sections = new();
+        // The fold's id. The categories' are their places in ReadCategories, from 0.
+        private const int OtherId = -1;
 
-        // The fold, or null when there was nothing to fold.
-        private StorageChartItem _other;
+        private static readonly int[] _keepMediaDays = { 3, 7, 30, 0 };
+
+        private readonly IStorageService _storageService;
+
+        private readonly IReadOnlyList<LoomSpan> _keepMediaInfo = LoomMarkdown.Spans(Strings.KeepMediaInfoPart);
+        private readonly string[] _keepMediaTitles =
+        {
+            Locale.Declension(Strings.R.Days, 3),
+            Locale.Declension(Strings.R.Weeks, 1),
+            Locale.Declension(Strings.R.Months, 1),
+            Strings.KeepMediaForever
+        };
+
+        // Every category by its id, null where there is nothing of it.
+        private StorageChartItem?[] _byId = Array.Empty<StorageChartItem?>();
+
+        // Every category, in the order the ring uses them, with nothing folded. This is what a clear
+        // operates on and what the totals are counted from. Null until the first statistics are in.
+        private List<StorageChartItem>? _sections;
 
         // The rows: at most the four biggest and then the fold.
-        private List<StorageChartItem> _itemsView;
-        public List<StorageChartItem> ItemsView
+        private List<StorageChartItem> _rows = new();
+
+        // The fold, or null when there was nothing to fold.
+        private StorageChartItem? _other;
+
+        private IReadOnlyList<StorageStatisticsByChat> _byChat = Array.Empty<StorageStatisticsByChat>();
+        private IReadOnlyList<StorageChat> _chats = Array.Empty<StorageChat>();
+
+        private StorageStatisticsFast? _statisticsFast;
+        private DiskSpace _diskSpace;
+        private long _totalBytes;
+
+        // False while the numbers are asked for, or something is being cleared. The rows stay meanwhile.
+        private bool _isLoaded;
+
+        // Only the last request's answer is shown.
+        private int _request;
+
+        private int _shaken;
+        private int _shakes;
+
+        private double _scrolled;
+        private double _progress;
+
+        public SettingsStorageView(IClientService clientService, ISettingsService settingsService, IStorageService storageService, IEventAggregator aggregator)
+            : base(clientService, settingsService, aggregator)
         {
-            get => _itemsView;
-            set
+            _storageService = storageService;
+        }
+
+        protected override bool StaysLoaded => true;
+
+        protected override void OnOpened()
+        {
+            // The host's header starts at rest, and only a change moves it.
+            _scrolled = 0;
+            _progress = 0;
+        }
+
+        protected override Task OnNavigatedToAsync(object? parameter, NavigationMode mode, NavigationState state)
+        {
+            ReadDatabase();
+            Read();
+
+            return Task.CompletedTask;
+        }
+
+        private async void ReadDatabase()
+        {
+            var response = await ClientService.SendAsync(new GetStorageStatisticsFast());
+            if (response is StorageStatisticsFast statistics)
             {
-                Set(ref _itemsView, value);
-                RaisePropertyChanged(nameof(ChartView));
+                _statisticsFast = statistics;
             }
         }
 
-        // The ring is a partition, so it carries either the fold or its contents, never both.
-        // Expanding splits its arc into the categories it stands for. The order survives that - the
-        // fold sits where its largest child does - so every frame of the blend is still a
-        // partition. Null is the chart's loading state, which a clear goes back to until the new
-        // numbers are in.
-        public IList<StorageChartItem> ChartView => !_taskCompleted ? null : _other is { IsExpanded: true } ? _sections : _itemsView;
-
-        public void SetExpanded(bool expanded)
+        private async void Read()
         {
-            if (_other != null)
+            var request = BeginLoading();
+
+            var response = await ClientService.SendAsync(new GetStorageStatistics(25));
+            await EndLoadingAsync(request, response as StorageStatistics);
+        }
+
+        private int BeginLoading()
+        {
+            _isLoaded = false;
+            RaiseLoaded();
+
+            return ++_request;
+        }
+
+        // Without statistics the request has failed, and the numbers are the ones of before.
+        private async Task EndLoadingAsync(int request, StorageStatistics? statistics)
+        {
+            var diskSpace = await GetDiskSpaceAsync();
+            if (request != _request)
             {
-                _other.IsExpanded = expanded;
-                RaisePropertyChanged(nameof(ChartView));
+                return;
+            }
+
+            if (statistics != null)
+            {
+                _diskSpace = diskSpace;
+
+                ReadCategories(statistics);
+                ReadChats();
+
+                _totalBytes = SelectedBytes;
+            }
+
+            _isLoaded = _sections != null;
+
+            RaiseCategories();
+            RaisePropertyChanged(nameof(HasCategories));
+            RaisePropertyChanged(nameof(OtherExpanded));
+            RaisePropertyChanged(nameof(HasChats));
+            RaisePropertyChanged(nameof(Chats));
+            RaiseLoaded();
+        }
+
+        private void RaiseLoaded()
+        {
+            RaisePropertyChanged(nameof(Info));
+            RaisePropertyChanged(nameof(IsUsed));
+            RaisePropertyChanged(nameof(CanClear));
+
+            RefreshRing();
+        }
+
+        private void RaiseCategories()
+        {
+            RaisePropertyChanged(nameof(Categories));
+            RaisePropertyChanged(nameof(Other));
+            RaisePropertyChanged(nameof(OtherCategories));
+            RaisePropertyChanged(nameof(SelectedSize));
+            RaisePropertyChanged(nameof(Amount));
+            RaisePropertyChanged(nameof(Unit));
+        }
+
+        private async Task<DiskSpace> GetDiskSpaceAsync()
+        {
+            try
+            {
+                return await _storageService.GetDiskSpaceAsync();
+            }
+            catch
+            {
+                return default;
+            }
+        }
+
+        private void ReadCategories(StorageStatistics statistics)
+        {
+            StorageChartItem? photo = null;
+            StorageChartItem? video = null;
+            StorageChartItem? document = null;
+            StorageChartItem? audio = null;
+            StorageChartItem? voice = null;
+            StorageChartItem? stickers = null;
+            StorageChartItem? stories = null;
+            StorageChartItem? local = null;
+
+            var byChat = new List<StorageStatisticsByChat>(statistics.ByChat.Count);
+
+            foreach (var chat in statistics.ByChat)
+            {
+                var byFileType = new MutableVector<StorageStatisticsByFileType>(chat.ByFileType.Count);
+
+                foreach (var fileType in chat.ByFileType)
+                {
+                    switch (fileType.FileType)
+                    {
+                        // Neither shown nor cleared.
+                        case FileTypeProfilePhoto:
+                        case FileTypeWallpaper:
+                            chat.Count -= fileType.Count;
+                            chat.Size -= fileType.Size;
+                            continue;
+                        case FileTypePhoto:
+                            photo = photo?.Add(fileType) ?? new StorageChartItem(fileType);
+                            break;
+                        case FileTypeVideo:
+                        case FileTypeAnimation:
+                            video = video?.Add(fileType) ?? new StorageChartItem(fileType);
+                            break;
+                        case FileTypeDocument:
+                            document = document?.Add(fileType) ?? new StorageChartItem(fileType);
+                            break;
+                        case FileTypeAudio:
+                            audio = audio?.Add(fileType) ?? new StorageChartItem(fileType);
+                            break;
+                        case FileTypeVideoNote:
+                        case FileTypeVoiceNote:
+                            voice = voice?.Add(fileType) ?? new StorageChartItem(fileType);
+                            break;
+                        case FileTypeSticker:
+                            stickers = stickers?.Add(fileType) ?? new StorageChartItem(fileType);
+                            break;
+                        case FileTypePhotoStory:
+                        case FileTypeVideoStory:
+                            stories = stories?.Add(fileType) ?? new StorageChartItem(fileType);
+                            break;
+                        default:
+                            local = local?.Add(fileType) ?? new StorageChartItem(fileType);
+                            break;
+                    }
+
+                    byFileType.Add(fileType);
+                }
+
+                chat.ByFileType = byFileType;
+
+                // The one without an id is every other chat together, which can't be cleared by itself.
+                if (chat.ChatId != 0 && byFileType.Count > 0)
+                {
+                    byChat.Add(chat);
+                }
+            }
+
+            _byChat = byChat;
+            _byId = new[] { photo, video, document, audio, voice, stickers, stories, local };
+            _sections = _byId.OfType<StorageChartItem>().OrderByDescending(x => x.TotalBytes).ToList();
+
+            if (_sections.Count > MaxNotCollapsed + 1)
+            {
+                _other = new StorageChartItem(_sections.GetRange(MaxNotCollapsed, _sections.Count - MaxNotCollapsed));
+                _rows = _sections.GetRange(0, MaxNotCollapsed);
+                _rows.Add(_other);
+            }
+            else
+            {
+                _other = null;
+                _rows = _sections;
+            }
+        }
+
+        private void ReadChats()
+        {
+            var chats = new List<StorageChat>(_byChat.Count);
+
+            foreach (var chat in _byChat)
+            {
+                var peer = LoomPeer.Of(ClientService, new MessageSenderChat(chat.ChatId));
+
+                chats.Add(new StorageChat(
+                    chat.ChatId,
+                    peer.Chat == null ? "Other Chats" : peer.Name,
+                    FileSizeConverter.Convert(chat.Size, true),
+                    peer.Fake,
+                    peer.Scam,
+                    peer.Verified,
+                    peer.Premium,
+                    peer.EmojiStatus,
+                    peer.EmojiStatusColor,
+                    peer.BotVerification));
+            }
+
+            _chats = chats;
+        }
+
+        #region Title
+
+        private double Rest => TitleRest;
+
+        private double Span => StickyHeader.CollapseRange;
+
+        // Set by the page on every frame the list moves, so the back button follows the same value as the title.
+        private double Scrolled
+        {
+            get => _scrolled;
+            set
+            {
+                _scrolled = value;
+
+                var progress = Math.Clamp((value - TitleRest) / StickyHeader.CollapseRange, 0, 1);
+                if (progress != _progress)
+                {
+                    _progress = progress;
+                    Host?.Collapse(progress);
+                }
+            }
+        }
+
+        private IReadOnlyList<LoomSpan> Info
+        {
+            get
+            {
+                if (!_isLoaded)
+                {
+                    return LoomMarkdown.Spans(Strings.StorageUsageCalculating);
+                }
+
+                var percent = _diskSpace.Capacity == 0 ? 0 : (float)_totalBytes / _diskSpace.Capacity;
+                var format = percent < 0.01f
+                    ? Strings.StorageUsageTelegramLess
+                    : Strings.StorageUsageTelegram;
+
+                return LoomMarkdown.Spans(string.Format(format, Converters.Formatter.Percent(percent)));
+            }
+        }
+
+        #endregion
+
+        #region Categories
+
+        private sealed record StorageCategory(int Id, string Name, string Size, string Tint, bool Selected, bool Mixed);
+
+        private StorageCategory CategoryOf(StorageChartItem item)
+        {
+            return new StorageCategory(
+                item == _other ? OtherId : Array.IndexOf(_byId, item),
+                item.Name,
+                FileSizeConverter.Convert(item.TotalBytes, true),
+                LoomColors.ToHex(item.Stroke),
+                item.CheckState is true,
+                item.CheckState is null);
+        }
+
+        private bool HasCategories => _sections != null;
+
+        private IReadOnlyList<StorageCategory> Categories => _rows.Where(x => x != _other).Select(CategoryOf).ToList();
+
+        private StorageCategory? Other => _other != null ? CategoryOf(_other) : null;
+
+        private IReadOnlyList<StorageCategory> OtherCategories => _other != null ? _other.Children.Select(CategoryOf).ToList() : Array.Empty<StorageCategory>();
+
+        // Opening the fold splits its part of the ring into the categories it stands for.
+        private bool OtherExpanded
+        {
+            get => _other is { IsExpanded: true };
+            set
+            {
+                if (_other != null && _other.IsExpanded != value)
+                {
+                    _other.IsExpanded = value;
+                    RefreshRing();
+                }
+            }
+        }
+
+        private int Shaken => _shaken;
+
+        private int Shakes => _shakes;
+
+        private void Toggle(long id)
+        {
+            var item = id == OtherId ? _other : _byId[id];
+            if (item == null)
+            {
+                return;
+            }
+
+            if (ToggleVisibility(item))
+            {
+                RaiseCategories();
+                RefreshRing();
+            }
+            else
+            {
+                _shaken = (int)id;
+                _shakes++;
+
+                RaisePropertyChanged(nameof(Shaken));
+                RaisePropertyChanged(nameof(Shakes));
             }
         }
 
         // The ring has to keep something in it, so the last checked category cannot be unchecked.
         // False says that is what was asked for, which is the caller's cue to shake instead.
-        public bool ToggleVisibility(StorageChartItem item)
+        private bool ToggleVisibility(StorageChartItem item)
         {
             var visible = !item.IsVisible;
             var folded = item.Children;
 
-            if (!visible)
+            if (!visible && _sections?.Any(x => x.IsVisible && x != item && folded?.Contains(x) is not true) is not true)
             {
-                var remaining = 0;
-
-                foreach (var section in _sections)
-                {
-                    if (section.IsVisible && section != item && folded?.Contains(section) is not true)
-                    {
-                        remaining++;
-                    }
-                }
-
-                if (remaining == 0)
-                {
-                    return false;
-                }
+                return false;
             }
 
             item.IsVisible = visible;
@@ -189,316 +465,135 @@ namespace Telegram.ViewModels.Settings
                 _other.UpdateCheckState();
             }
 
-            RaisePropertyChanged(nameof(SelectedBytes));
             return true;
         }
 
-        public long SelectedBytes
+        private long SelectedBytes => _sections?.Where(x => x.IsVisible).Sum(x => x.TotalBytes) ?? 0;
+
+        private string SelectedSize => FileSizeConverter.Convert(SelectedBytes, true);
+
+        private bool IsUsed => _isLoaded && SelectedBytes > 0;
+
+        private string Amount => SelectedSize.Split(' ')[0];
+
+        private string Unit => SelectedSize.Split(' ')[1];
+
+        private bool CanClear => _isLoaded;
+
+        // The ring is a partition, so it carries either the fold or its contents, never both.
+        // The order survives that - the fold sits where its largest child does - so every frame of
+        // the blend is still a partition.
+        protected override IList<StorageChartItem>? GetRingItems() => !_isLoaded ? null : OtherExpanded ? _sections : _rows;
+
+        #endregion
+
+        #region Keep media
+
+        private IReadOnlyList<string> KeepMediaTitles => _keepMediaTitles;
+
+        private IReadOnlyList<LoomSpan> KeepMediaInfo => _keepMediaInfo;
+
+        private double KeepMedia
         {
             get
             {
-                long sum = 0;
+                var days = ClientService.Options.UseStorageOptimizer
+                    ? (int)ClientService.Options.StorageMaxTimeFromLastAccess / 60 / 60 / 24
+                    : 0;
 
-                foreach (var section in _sections)
-                {
-                    if (section.IsVisible)
-                    {
-                        sum += section.TotalBytes;
-                    }
-                }
-
-                return sum;
+                var index = Array.IndexOf(_keepMediaDays, Math.Clamp(days, 0, 30));
+                return index < 0 ? _keepMediaDays.Length - 1 : index;
             }
-        }
-
-        private ulong _systemFreeSpace;
-        public ulong SystemFreeSpace
-        {
-            get => _systemFreeSpace;
-            set => Set(ref _systemFreeSpace, value);
-        }
-
-        private ulong _systemCapacity;
-        public ulong SystemCapacity
-        {
-            get => _systemCapacity;
-            set => Set(ref _systemCapacity, value);
-        }
-
-        private long _totalBytes = -1;
-        public long TotalBytes
-        {
-            get => _totalBytes;
-            set => Set(ref _totalBytes, value);
-        }
-
-        private bool _taskCompleted;
-        public bool TaskCompleted
-        {
-            get => _taskCompleted;
             set
             {
-                if (Set(ref _taskCompleted, value))
-                {
-                    RaisePropertyChanged(nameof(ChartView));
-                }
+                var days = _keepMediaDays[(int)Math.Round(value)];
+
+                ClientService.Options.StorageMaxTimeFromLastAccess =
+                    AppSettings.Diagnostics.StorageMaxTimeFromLastAccess = days * 60 * 60 * 24;
+                ClientService.Options.UseStorageOptimizer =
+                    AppSettings.Diagnostics.UseStorageOptimizer = days > 0;
             }
         }
 
-        public async void ClearCache()
+        #endregion
+
+        #region Chats
+
+        private sealed record StorageChat(long Id, string Name, string Size, bool Fake, bool Scam, bool Verified, bool Premium, long EmojiStatus, long EmojiStatusColor, long BotVerification);
+
+        private bool HasChats => _sections != null;
+
+        private IReadOnlyList<StorageChat> Chats => _chats;
+
+        #endregion
+
+        private async void ClearCache()
         {
             var confirm = await ShowPopupAsync(Strings.StorageUsageInfo, Strings.ClearCache, Strings.ClearCache, Strings.Cancel, destructive: true);
-            if (confirm != ModalPopupResult.Primary)
+            if (confirm != ModalPopupResult.Primary || _sections == null)
             {
                 return;
             }
 
             var types = _sections.Where(x => x.IsVisible).SelectMany(x => x.Types).ToVector();
-            if (types == null || types.Empty())
+            if (types.Empty())
             {
                 return;
             }
 
-            var totalBytes = TotalBytes;
-
-            IsLoading = true;
-            TaskCompleted = false;
-            TotalBytes = -1;
-
+            var request = BeginLoading();
             var response = await ClientService.SendAsync(new OptimizeStorage(long.MaxValue, 0, int.MaxValue, 0, types, Array.Empty<long>(), Array.Empty<long>(), false, 25));
-            if (response is StorageStatistics statistics)
-            {
-                Statistics = statistics;
-            }
-            else
-            {
-                TotalBytes = totalBytes;
-            }
 
             // Widgets' Web Storage goes too (widget-sandbox docs/sdk-v1.md §5.4).
             var store = WidgetStore.For(ClientService.SessionId);
             await Task.Run(store.Clear);
 
-            IsLoading = false;
-            TaskCompleted = true;
+            await EndLoadingAsync(request, response as StorageStatistics);
         }
 
-        public async void Clear(StorageStatisticsByChat byChat)
+        private async void ClearChat(long id)
         {
-            if (byChat == null || byChat.ByFileType.Empty())
+            var chat = _byChat.FirstOrDefault(x => x.ChatId == id);
+            if (chat == null)
             {
                 return;
             }
 
-            var dialog = new SettingsStorageOptimizationPage(ClientService, byChat);
+            var popup = new SettingsStorageOptimizationPage(ClientService, chat);
 
-            var confirm = await ShowPopupAsync(dialog);
+            var confirm = await ShowPopupAsync(popup);
             if (confirm != ModalPopupResult.Primary)
             {
                 return;
             }
 
-            var types = dialog.SelectedItems;
+            var types = popup.SelectedItems;
             if (types == null || types.Empty())
             {
                 return;
             }
 
-            var chatIds = Array.Empty<long>();
-            var excludedChatIds = Array.Empty<long>();
+            var request = BeginLoading();
+            var response = await ClientService.SendAsync(new OptimizeStorage(long.MaxValue, 0, int.MaxValue, 0, types, new[] { id }, Array.Empty<long>(), false, 25));
 
-            if (byChat.ChatId != 0)
-            {
-                chatIds = new[] { byChat.ChatId };
-            }
-            else if (byChat != _totalStatistics)
-            {
-                excludedChatIds = _statistics.ByChat.Select(x => x.ChatId).Where(x => x != 0).ToArray();
-            }
-
-            var totalBytes = TotalBytes;
-
-            IsLoading = true;
-            TaskCompleted = false;
-            TotalBytes = -1;
-
-            var response = await ClientService.SendAsync(new OptimizeStorage(long.MaxValue, 0, int.MaxValue, 0, types, chatIds, excludedChatIds, false, 25));
-            if (response is StorageStatistics statistics)
-            {
-                Statistics = statistics;
-            }
-            else
-            {
-                TotalBytes = totalBytes;
-            }
-
-            IsLoading = false;
-            TaskCompleted = true;
+            await EndLoadingAsync(request, response as StorageStatistics);
         }
 
-        private StorageStatistics ProcessTotal(StorageStatistics value)
+        public void ShowMore(FrameworkElement element)
         {
-            var resultByFileType = new MutableVector<StorageStatisticsByFileType>();
-            var valueByChat = value.ByChat.ToMutableVector();
-
-            var result = new StorageStatisticsByChat();
-            result.ByFileType = resultByFileType;
-            value.ByChat = valueByChat;
-
-            StorageChartItem photo = null;
-            StorageChartItem video = null;
-            StorageChartItem document = null;
-            StorageChartItem audio = null;
-            StorageChartItem voice = null;
-            StorageChartItem stickers = null;
-            StorageChartItem stories = null;
-            StorageChartItem local = null;
-
-            for (int i = 0; i < valueByChat.Count; i++)
-            {
-                var chat = valueByChat[i];
-                var chatByFileType = chat.ByFileType.ToMutableVector();
-
-                result.Count += chat.Count;
-                result.Size += chat.Size;
-
-                for (int j = 0; j < chatByFileType.Count; j++)
-                {
-                    var fileType = chatByFileType[j];
-
-                    switch (fileType.FileType)
-                    {
-                        case FileTypePhoto:
-                            photo = new StorageChartItem(fileType);
-                            break;
-                        case FileTypeVideo:
-                        case FileTypeAnimation:
-                            video = video?.Add(fileType) ?? new StorageChartItem(fileType);
-                            break;
-                        case FileTypeDocument:
-                            document = new StorageChartItem(fileType);
-                            break;
-                        case FileTypeAudio:
-                            audio = new StorageChartItem(fileType);
-                            break;
-                        case FileTypeVideoNote:
-                        case FileTypeVoiceNote:
-                            voice = voice?.Add(fileType) ?? new StorageChartItem(fileType);
-                            break;
-                        case FileTypeSticker:
-                            stickers = new StorageChartItem(fileType);
-                            break;
-                        case FileTypePhotoStory:
-                        case FileTypeVideoStory:
-                            stories = stories?.Add(fileType) ?? new StorageChartItem(fileType);
-                            break;
-                        case FileTypeProfilePhoto:
-                        case FileTypeWallpaper:
-                            break;
-                        default:
-                            local = local?.Add(fileType) ?? new StorageChartItem(fileType);
-                            break;
-                    }
-
-                    if (fileType.FileType is FileTypeProfilePhoto or FileTypeWallpaper)
-                    {
-                        result.Count -= fileType.Count;
-                        result.Size -= fileType.Size;
-
-                        chat.Count -= fileType.Count;
-                        chat.Size -= fileType.Size;
-
-                        chatByFileType.Remove(fileType);
-                        j--;
-
-                        continue;
-                    }
-
-                    var already = resultByFileType.FirstOrDefault(x => x.FileType.TypeEquals(fileType.FileType));
-                    if (already == null)
-                    {
-                        already = new StorageStatisticsByFileType(fileType.FileType, 0, 0);
-                        resultByFileType.Add(already);
-                    }
-
-                    already.Count += fileType.Count;
-                    already.Size += fileType.Size;
-                }
-
-                chat.ByFileType = chatByFileType;
-
-                if (chat.ChatId == 0 || chat.ByFileType.Empty())
-                {
-                    valueByChat.Remove(chat);
-                    i--;
-                }
-            }
-
-            _sections = new[]
-            {
-                photo,
-                video,
-                document,
-                audio,
-                voice,
-                stickers,
-                stories,
-                local
-            }.Where(x => x != null).OrderByDescending(x => x.TotalBytes).ToList();
-
-            if (_sections.Count > MaxNotCollapsed + 1)
-            {
-                _other = new StorageChartItem(_sections.GetRange(MaxNotCollapsed, _sections.Count - MaxNotCollapsed));
-
-                var rows = _sections.GetRange(0, MaxNotCollapsed);
-                rows.Add(_other);
-
-                ItemsView = rows;
-            }
-            else
-            {
-                _other = null;
-
-                ItemsView = _sections;
-            }
-
-            LoadSystem();
-
-            TotalStatistics = result;
-            IsLoading = false;
-
-            return value;
+            var flyout = new MenuFlyout();
+            flyout.CreateFlyoutItem(ClearDatabase, _statisticsFast == null ? Strings.Loading : Strings.ClearLocalDatabase, Icons.Delete, destructive: true);
+            flyout.ShowAt(element, FlyoutPlacementMode.BottomEdgeAlignedRight);
         }
 
-        private async void LoadSystem()
+        private async void ClearDatabase()
         {
-            var info = await GetSystemTotalBytes();
-            SystemFreeSpace = info.FreeSpace;
-            SystemCapacity = info.Capacity;
-
-            TotalBytes = SelectedBytes;
-        }
-
-        private async Task<DiskSpace> GetSystemTotalBytes()
-        {
-            try
-            {
-                return await _storageService.GetDiskSpaceAsync();
-            }
-            catch
-            {
-                return default;
-            }
-        }
-
-        public async void ClearDatabase()
-        {
-            if (StatisticsFast == null)
+            if (_statisticsFast == null)
             {
                 return;
             }
 
-            var size = string.Format(Strings.LocalDatabaseClearText2, FileSizeConverter.Convert(StatisticsFast.DatabaseSize, true));
+            var size = string.Format(Strings.LocalDatabaseClearText2, FileSizeConverter.Convert(_statisticsFast.DatabaseSize, true));
 
             var confirm = await ShowPopupAsync(Strings.LocalDatabaseClearText + "\n\n" + size + "\n\n" + Strings.LocalDatabaseClearText3, Strings.LocalDatabaseClearTextTitle, Strings.CacheClear, Strings.Cancel, destructive: true);
             if (confirm != ModalPopupResult.Primary)

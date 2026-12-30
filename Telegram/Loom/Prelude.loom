@@ -1,11 +1,13 @@
 // converted
 extern color accent,
+    accentDisabled,
     accentLine,
     accentLineOver,
     accentLinePressed,
     accentOver,
     accentPressed,
     accentText,
+    accentTextDisabled,
     badge,
     buttonDisabled,
     buttonTextDisabled,
@@ -243,6 +245,7 @@ extern string AccDescrMoreOptions,
     ChatThemes,
     ChatWallpaper,
     Clear,
+    ClearMediaCache,
     ClearOtherSessionsHelp,
     ClearOtherWebSessionsHelp,
     ColorThemes,
@@ -322,6 +325,7 @@ extern string AccDescrMoreOptions,
     InterfaceScale,
     InviteLink,
     InviteLinks,
+    KeepMedia,
     Language,
     LargeEmoji,
     LastNameSmall,
@@ -587,7 +591,8 @@ component SettingsText(
     description: string = "",
     tint: color = .text,
     enabled: bool = true,
-    count: string = ""
+    count: string = "",
+    note: string = ""
 ) {
     VStack(spacing: 2) {
         if count != "" {
@@ -595,6 +600,11 @@ component SettingsText(
                 Span("\(title) ")
                 Span(count).font(weight: .semibold)
             }.foreground(enabled ? tint : .disabled)
+        } else if note != "" {
+            Text {
+                Span("\(title) ")
+                Span(note).font(size: 12).foreground(enabled ? .secondary : .disabled)
+            }.foreground(enabled ? tint : .disabled).lineLimit(1)
         } else {
             Text(title).foreground(enabled ? tint : .disabled)
         }
@@ -627,6 +637,7 @@ component SettingsButton(
     icon: string = "",
     description: string = "",
     count: string = "",
+    note: string = "",
     badge: string = "",
     badgeSpans: [Span] = [],
     premium: bool = false,
@@ -644,7 +655,8 @@ component SettingsButton(
                 description: description,
                 tint: tint,
                 enabled: enabled,
-                count: count
+                count: count,
+                note: note
             )
             if premium { Image(.Premium16).foreground(.accent).margin(leading: -8, trailing: 12) }
             Spacer()
@@ -680,6 +692,7 @@ component SettingsExpander(
     icon: string = "",
     description: string = "",
     count: string = "",
+    note: string = "",
     badge: string = "",
     enabled: bool = true,
     inset: bool = true
@@ -690,6 +703,7 @@ component SettingsExpander(
             icon: icon,
             description: description,
             count: count,
+            note: note,
             badge: badge,
             chevronIcon: expanded ? .ChevronUp16 : .ChevronDown16,
             enabled: enabled,
@@ -828,6 +842,38 @@ component SettingsRadioButton(
     }
 }
 
+component SliderCard {
+    VStack(alignment: .center) { content }
+        .padding(h: 12, top: 6, bottom: 6)
+        .fillWidth()
+        .background(.card)
+        .cornerRadius(4)
+        .border(.cardLine, background: .inner)
+}
+
+// Of a slider with four steps.
+component SliderTitles(titles: [string]) {
+    ZStack {
+        HStack {
+            Text(titles[0]).font(.caption).foreground(.secondary).lineLimit(1)
+            Spacer()
+            Text(titles[3]).font(.caption).foreground(.secondary).lineLimit(1)
+        }.fillWidth()
+        HStack {
+            Spacer()
+            for title in titles.slice(1, 3) {
+                Text(title)
+                    .font(.caption)
+                    .foreground(.secondary)
+                    .lineLimit(1)
+                    .textAlign(.center)
+                    .grow(2)
+            }
+            Spacer()
+        }.padding(h: 9).fillWidth()
+    }.fillWidth().accessibility(hidden: true)
+}
+
 component PriceText(text: string) {
     Text(text)
         .textTransition(.fade)
@@ -881,6 +927,22 @@ component ManagePanel {
 
 component Badge(name: image, label: string, tint: color = .accent) {
     Image(name).foreground(tint).padding(leading: 4).accessibility(l10n(label))
+}
+
+// left is the piece's place in its row, and travel the width of the row, so that one light crosses them all.
+component Shimmer(width: number, height: number, left: int, radius: number, travel: number) {
+    ZStack(alignment: .leading) {
+        Rectangle().fill(.shimmer)
+        Rectangle()
+            .fill(.linear([.clear, .shimmer, .clear], angle: 0))
+            .frame(width: travel, height: height)
+            .keyframes(
+                x: [-travel - left, travel - left],
+                duration: 1,
+                repeat: .forever,
+                restart: travel
+            )
+    }.frame(width: width, height: height).cornerRadius(radius).clip()
 }
 
 component ProfilePicture(chat: int = 0, user: int = 0, community: int = 0, size: number = 36) {

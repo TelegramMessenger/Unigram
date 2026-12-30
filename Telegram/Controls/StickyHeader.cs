@@ -17,7 +17,7 @@ using Windows.UI.Xaml.Media;
 namespace Telegram.Controls
 {
     // The header MasterDetailView draws for a HostedPage, moved into the page and into its scrolled
-    // content, so that a page can put content above it (SettingsStoragePage's chart) and so that a
+    // content, so that a page can put content above it (StarsPage's star) and so that a
     // tab strip can stick under it.
     //
     // It publishes the collapse as two scalars - Progress and Offset - that everything else binds

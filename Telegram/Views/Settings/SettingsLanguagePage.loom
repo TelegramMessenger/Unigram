@@ -1,27 +1,13 @@
 // converted
 type Language { id: string, name: string, nativeName: string }
 
-component Shimmer(width: number, height: number, left: int, travel: number) {
-    ZStack(alignment: .leading) {
-        Rectangle().fill(.shimmer)
-        Rectangle()
-            .fill(.linear([.clear, .shimmer, .clear], angle: 0))
-            .frame(width: travel, height: height)
-            .keyframes(
-                x: [-travel - left, travel - left],
-                duration: 1,
-                repeat: .forever,
-                restart: travel
-            )
-    }.frame(width: width, height: height).cornerRadius(height / 2).clip()
-}
-
 component LanguageSkeleton(title: number, subtitle: number, travel: number) {
     HStack {
-        Shimmer(width: 20, height: 20, left: 19, travel: travel).margin(leading: 18, trailing: 20)
+        Shimmer(width: 20, height: 20, left: 19, radius: 10, travel: travel)
+            .margin(leading: 18, trailing: 20)
         VStack(spacing: 8) {
-            Shimmer(width: title, height: 12, left: 59, travel: travel)
-            Shimmer(width: subtitle, height: 12, left: 59, travel: travel)
+            Shimmer(width: title, height: 12, left: 59, radius: 6, travel: travel)
+            Shimmer(width: subtitle, height: 12, left: 59, radius: 6, travel: travel)
         }.padding(top: 15, bottom: 16)
         Spacer()
     }.padding(1).fillWidth().background(.card).cornerRadius(4).border(.cardLine, background: .inner)

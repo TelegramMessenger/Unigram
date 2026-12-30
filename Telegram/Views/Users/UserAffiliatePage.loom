@@ -1,13 +1,4 @@
 // converted
-component SliderCard {
-    VStack(alignment: .center) { content }
-        .padding(h: 12, top: 6, bottom: 6)
-        .fillWidth()
-        .background(.card)
-        .cornerRadius(4)
-        .border(.cardLine, background: .inner)
-}
-
 component StepLabel(title: string) {
     Text(title).font(.caption).foreground(.secondary).lineLimit(1)
 }
