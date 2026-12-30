@@ -1,0 +1,113 @@
+// converted
+type NetworkUsage {
+    id: int,
+    name: string,
+    icon: string,
+    tint: color,
+    total: string,
+    received: string,
+    sent: string
+}
+
+component NetworkPart(title: string, icon: string, badge: string, separated: bool = false) {
+    HStack {
+        SettingsIcon(icon: icon)
+        SettingsText(title: title)
+        Spacer()
+        Text(badge)
+            .foreground(.secondary)
+            .lineLimit(1)
+            .padding(top: 1, bottom: 2, leading: 8, trailing: 16)
+    }
+    .fillWidth()
+    .frame(minHeight: 48)
+    .background(.card, hover: .cardOver, press: .cardPressed)
+    .animation(.ease(0.083), for: .color)
+    .border(.cardLine, bottom: separated ? 1 : 0, hover: .cardLineOver, press: .cardLinePressed)
+    .accessibility(title, role: .group, value: badge)
+}
+
+component SettingsNetworkPage(
+    usages: [NetworkUsage] = [],
+    amount: string = "",
+    unit: string = "",
+    isUsed: bool = false,
+    received: string = "",
+    sent: string = "",
+    info: [Span] = [],
+    $scrolled: number,
+    rest: number = 0.0,
+    span: number = 1.0,
+    banner: number = 0.0
+) {
+    event reset()
+    state expanded = [false, false, false, false, false, false]
+    state title = Frame(height: 38.0)
+    public func collapse() { expanded = [false, false, false, false, false, false] }
+
+    ScrollView(offset: $scrolled) {
+        VStack(alignment: .center) {
+            StorageRing(amount: amount, unit: unit, shown: isUsed).margin(top: 16)
+            HeroHeader(
+                title: l10n("NetworkUsage"),
+                scrolled: scrolled,
+                rest: rest,
+                span: span,
+                geometry: $title,
+                banner: banner,
+                infoSpans: info
+            )
+            VStack(spacing: 16, alignment: .center) {
+                if !usages.isEmpty() {
+                    Section {
+                        for usage in usages.slice(0, 6) key usage.id {
+                            SettingsExpander(
+                                title: usage.name,
+                                expanded: $expanded[usage.id],
+                                badge: usage.total,
+                                inset: false
+                            ) {
+                                leading: { FeatureIcon(icon: usage.icon, tint: usage.tint) }
+                                VStack {
+                                    NetworkPart(
+                                        title: l10n("BytesReceived"),
+                                        icon: "ArrowDownload",
+                                        badge: usage.received,
+                                        separated: true
+                                    )
+                                    NetworkPart(
+                                        title: l10n("BytesSent"),
+                                        icon: "ArrowUpload",
+                                        badge: usage.sent
+                                    )
+                                }.fillWidth().background(.card)
+                            }
+                        }
+                    }
+                }
+                Section(header: "TotalNetworkUsage", footerSpans: info) {
+                    SettingsButton(
+                        title: l10n("BytesReceived"),
+                        icon: "ArrowDownload",
+                        badge: received,
+                        chevron: false
+                    ).accessibility(l10n("BytesReceived"), role: .group, value: received)
+                    SettingsButton(
+                        title: l10n("BytesSent"),
+                        icon: "ArrowUpload",
+                        badge: sent,
+                        chevron: false
+                    ).accessibility(l10n("BytesSent"), role: .group, value: sent)
+                }
+                Section {
+                    SettingsButton(
+                        title: l10n("ResetStatistics"),
+                        icon: "ArrowReset",
+                        tint: .danger,
+                        chevron: false
+                    ).onTap { emit reset() }
+                }
+            }.padding(h: 24, top: 16, bottom: 32).frame(maxWidth: 1048)
+        }
+    }.contentInsets(top: banner).contentAnimation(.easeOut(0.167))
+}

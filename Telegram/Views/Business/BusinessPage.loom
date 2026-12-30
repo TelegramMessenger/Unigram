@@ -44,14 +44,6 @@ component PlanOption(
     }.accessibility(full != "" ? "\(title), \(discount), \(total), \(price)" : "")
 }
 
-component FeatureIcon(icon: string, tint: color) {
-    HStack(spacing: 8) { Image(icon).foreground(#fff).frame(width: 20, height: 20) }
-        .padding(2)
-        .background(tint)
-        .cornerRadius(4)
-        .margin(leading: 16, trailing: 18)
-}
-
 component PremiumButton(title: string) {
     Button { Text(title).foreground(#fff).lineLimit(1) }
         .padding(h: 11)

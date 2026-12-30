@@ -438,6 +438,10 @@ namespace Telegram
             {
                 return new SettingsDataAndStoragePage();
             }
+            else if (type == typeof(SettingsNetworkPage))
+            {
+                return new SettingsNetworkPage();
+            }
             else if (type == typeof(SettingsPowerSavingPage))
             {
                 return new SettingsPowerSavingPage();
@@ -724,7 +728,6 @@ namespace Telegram
                 //
                 SettingsThemePage => session.Resolve<SettingsThemeViewModel>(),
                 //
-                SettingsNetworkPage => session.Resolve<SettingsNetworkViewModel>(),
                 SettingsProxyPopup => session.Resolve<SettingsProxyViewModel>(),
                 SettingsStoragePage => session.Resolve<SettingsStorageViewModel>(),
 

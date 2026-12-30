@@ -195,6 +195,8 @@ extern string AccDescrMoreOptions,
     BusinessLocationMap,
     BusinessReplies,
     BusinessRepliesAdd,
+    BytesReceived,
+    BytesSent,
     Cancel,
     Change,
     ChangeChannelNameColor2,
@@ -379,6 +381,7 @@ extern string AccDescrMoreOptions,
     ResetAllNotifications,
     ResetAutomaticMediaDownload,
     ResetChatBackgrounds,
+    ResetStatistics,
     RestrictSavingContent,
     Search,
     SecretWebPage,
@@ -609,6 +612,14 @@ component SettingsIcon(icon: string, tint: color = .text, enabled: bool = true) 
     } else {
         Rectangle().frame(width: 16, height: 1)
     }
+}
+
+component FeatureIcon(icon: string, tint: color) {
+    HStack(spacing: 8) { Image(icon).foreground(#fff).frame(width: 20, height: 20) }
+        .padding(2)
+        .background(tint)
+        .cornerRadius(4)
+        .margin(leading: 16, trailing: 18)
 }
 
 component SettingsButton(
@@ -1068,6 +1079,36 @@ component Figure(scene: string, failed: bool, size: number = 156) {
                 }
         }
     }.frame(height: size - 20)
+}
+
+// Like the figure, it is 20 px less high than what it draws, for the title under it.
+component StorageRing(amount: string, unit: string, shown: bool) {
+    event hoverRing(inside: bool, x: number, y: number)
+
+    ZStack(alignment: .top) {
+        ZStack {
+            Surface("ring").fillWidth().frame(height: 200).accessibility(hidden: true)
+            VStack(alignment: .center) {
+                Text(amount)
+                    .font(size: 20, weight: .semibold)
+                    .lineLimit(1)
+                    .textAlign(.center)
+                    .frame(width: 172)
+                    .margin(bottom: -4)
+                Text(unit)
+                    .foreground(.secondary)
+                    .lineLimit(1)
+                    .textAlign(.center)
+                    .frame(width: 172)
+            }
+            .opacity(shown ? 1 : 0)
+            .animation(.bezier(0.23, 1, 0.32, 1, 0.75), for: .all)
+            .accessibility("\(amount) \(unit)", role: .group, hidden: !shown)
+        }.fillWidth().frame(height: 200)
+    }
+    .fillWidth()
+    .frame(height: 180)
+    .onHover { e => emit hoverRing(e.inside, e.x, e.y) }
 }
 
 component HeroHeader(

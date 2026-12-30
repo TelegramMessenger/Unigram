@@ -9,6 +9,7 @@
 
 using Loom;
 using System;
+using System.Collections.Generic;
 using Telegram.Controls;
 using Telegram.Controls.Messages;
 using Telegram.Services;
@@ -37,6 +38,9 @@ namespace Telegram.Views
     //
     // thumbnail:given:<key> is a photo that covers a view of any shape, which GetGivenThumbnail answers.
     //
+    // ring is the storage and network ring, one in a page, whose sectors GetRingItems answers. The StorageRing
+    // component shows it and tells of the pointer.
+    //
     // Pages override the methods below and never implement ILoomContents themselves: an interface
     // implemented again in a derived class replaces this one.
     public abstract unsafe class LoomViewBase : LoomView, ILoomContents
@@ -45,6 +49,7 @@ namespace Telegram.Views
         private LoomWallpaperHost? _wallpapers;
         private LoomSceneHost? _scenes;
         private LoomThumbnailHost? _thumbnails;
+        private LoomRingHost? _ring;
 
         public abstract IClientService ClientService { get; }
 
@@ -75,6 +80,9 @@ namespace Telegram.Views
         protected virtual LoomWallpaper GetGivenWallpaper(long key, bool dark) => default;
 
         protected virtual LoomThumbnail GetGivenThumbnail(long key) => default;
+
+        // Null while they are loading. RefreshRing shows them again.
+        protected virtual IList<StorageChartItem>? GetRingItems() => null;
 
         // Under the view with .id(id), as a XAML menu opens under its button. A view has no element of
         // its own, so the menu can't morph out of it the way MenuFlyoutHelper's do.
@@ -139,6 +147,14 @@ namespace Telegram.Views
             _thumbnails?.Refresh(key);
         }
 
+        protected void RefreshRing()
+        {
+            _ring?.Refresh();
+        }
+
+        // The event of the StorageRing component, which only a page that has one gets.
+        protected void HoverRing(bool inside, double x, double y) => _ring?.Hover(inside, x, y);
+
         // Whether this PC can't draw the page's figure, which then shows a glyph.
         public bool FigureFailed { get; private set; }
 
@@ -158,6 +174,7 @@ namespace Telegram.Views
             _wallpapers?.Dispose();
             _scenes?.Dispose();
             _thumbnails?.Dispose();
+            _ring?.Dispose();
         }
 
         nint ILoomContents.Make(LoomView view, LoomItem* item)
@@ -204,6 +221,16 @@ namespace Telegram.Views
                 return _thumbnails.Make(item, thumbnail);
             }
 
+            if (LoomRingHost.Is(content->Name.Span))
+            {
+                if (_ring == null || _ring.IsClosed)
+                {
+                    _ring = new LoomRingHost(Presenter!.Element, GetRingItems);
+                }
+
+                return _ring.Make(item);
+            }
+
             if (!LoomPictureHost.TryParse(content->Name.Span, out var key))
             {
                 return 0;
@@ -239,12 +266,17 @@ namespace Telegram.Views
                 return _thumbnails.Change(item);
             }
 
+            if (_ring != null && _ring.Has(item->Id))
+            {
+                return _ring.Change(item);
+            }
+
             return ChangeContent(item);
         }
 
         void ILoomContents.Drop(LoomView view, ulong item)
         {
-            if ((_pictures == null || !_pictures.Drop(item)) && (_wallpapers == null || !_wallpapers.Drop(item)) && (_scenes == null || !_scenes.Drop(item)) && (_thumbnails == null || !_thumbnails.Drop(item)))
+            if ((_pictures == null || !_pictures.Drop(item)) && (_wallpapers == null || !_wallpapers.Drop(item)) && (_scenes == null || !_scenes.Drop(item)) && (_thumbnails == null || !_thumbnails.Drop(item)) && (_ring == null || !_ring.Drop(item)))
             {
                 DropContent(item);
             }
@@ -255,12 +287,13 @@ namespace Telegram.Views
             _pictures?.Playable(item, playable);
             _scenes?.Playable(item, playable);
             _thumbnails?.Playable(item, playable);
+            _ring?.Playable(item, playable);
         }
 
-        // A picture, a wallpaper, a figure or a thumbnail is the size the page gives it.
+        // A picture, a wallpaper, a figure, a thumbnail or the ring is the size the page gives it.
         bool ILoomContents.Measure(LoomMeasure* what, out LoomTextSize size)
         {
-            if (what->Kind == LoomItemKind.Content && (LoomPictureHost.TryParse(((LoomContent*)what->As)->Name.Span, out _) || LoomWallpaperHost.TryParse(((LoomContent*)what->As)->Name.Span, out _, out _) || LoomSceneHost.TryParse(((LoomContent*)what->As)->Name.Span, out _, out _) || LoomThumbnailHost.TryParse(((LoomContent*)what->As)->Name.Span, out _)))
+            if (what->Kind == LoomItemKind.Content && (LoomPictureHost.TryParse(((LoomContent*)what->As)->Name.Span, out _) || LoomWallpaperHost.TryParse(((LoomContent*)what->As)->Name.Span, out _, out _) || LoomSceneHost.TryParse(((LoomContent*)what->As)->Name.Span, out _, out _) || LoomThumbnailHost.TryParse(((LoomContent*)what->As)->Name.Span, out _) || LoomRingHost.Is(((LoomContent*)what->As)->Name.Span)))
             {
                 size = default;
                 return false;

@@ -305,7 +305,7 @@ namespace Telegram.Controls.Media
         public const string ImageFilled = "\uEADA";
         public const string ImageFilled24 = "\uEA1D";
 
-        public const string ArrowUpload = "\uEA01";
+        public const string ArrowUpload = "\uEA00";
 
         public const string Sticker = "\uF4AA";
         public const string Sticker16 = "\uF7AE";
