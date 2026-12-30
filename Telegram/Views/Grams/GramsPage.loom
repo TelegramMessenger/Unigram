@@ -98,7 +98,6 @@ component GramsPage(
                                 .cornerRadius(4)
                                 .border(
                                     .accentLine,
-                                    background: .inner,
                                     hover: .accentLineOver,
                                     press: .accentLinePressed
                                 )

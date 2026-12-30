@@ -183,7 +183,6 @@ component UserAffiliatePage(
                     .cornerRadius(4)
                     .border(
                         .accentLine,
-                        background: .inner,
                         hover: .accentLineOver,
                         press: .accentLinePressed
                     )

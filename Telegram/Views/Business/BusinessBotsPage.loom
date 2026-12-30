@@ -269,7 +269,6 @@ component BusinessBotsPage(
                                     .cornerRadius(16)
                                     .border(
                                         .accentLine,
-                                        background: .inner,
                                         hover: .accentLineOver,
                                         press: .accentLinePressed
                                     )

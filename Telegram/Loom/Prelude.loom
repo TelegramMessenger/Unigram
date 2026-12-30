@@ -860,7 +860,7 @@ component AccentIconButton(icon: image, label: string, enabled: bool) {
         .frame(width: 32, height: 32)
         .background(.accent, hover: .accentOver, press: .accentPressed)
         .cornerRadius(4)
-        .border(.accentLine, background: .inner, hover: .accentLineOver, press: .accentLinePressed)
+        .border(.accentLine, hover: .accentLineOver, press: .accentLinePressed)
         .animation(.ease(0.083), for: .color)
         .cursor(.hand)
         .opacity(enabled ? 1 : 0.5)
