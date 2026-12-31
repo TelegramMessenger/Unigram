@@ -472,6 +472,7 @@
             <!-- Rounded with the card, so the slider is cut by its corners. -->
             <Border x:Name="SliderClip">
                 <controls:PlaybackSlider x:Name="Slider"
+                                         AutomationProperties.Name="{CustomResource AccDescrSeek}"
                                          Height="6"
                                          VerticalAlignment="Bottom" />
             </Border>

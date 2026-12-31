@@ -285,6 +285,7 @@
         <Grid Margin="24,0,24,0"
               Grid.Row="1">
             <controls:PlaybackSlider x:Name="Slider"
+                                     AutomationProperties.Name="{CustomResource AccDescrSeek}"
                                      VerticalAlignment="Top"
                                      Height="20" />
             <TextBlock x:Name="Position"

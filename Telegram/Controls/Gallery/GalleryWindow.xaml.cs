@@ -871,7 +871,7 @@ namespace Telegram.Controls.Gallery
         private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs args)
         {
             var focused = FocusManagerEx.TryGetFocusedElement(XamlRoot);
-            if (focused is Slider or TextBox or RichEditorView)
+            if (focused is Slider or PlaybackSlider or TextBox or RichEditorView)
             {
                 return;
             }

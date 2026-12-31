@@ -149,6 +149,7 @@
         </Grid>
 
         <controls:PlaybackSlider x:Name="Slider"
+                                 AutomationProperties.Name="{CustomResource AccDescrSeek}"
                                  Height="6"
                                  VerticalAlignment="Bottom" />
     </Grid>

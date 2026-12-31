@@ -51,8 +51,8 @@
                 </Grid.ColumnDefinitions>
                 <controls:GlyphButton x:Name="SkipBackButton"
                                       Click="SkipBackButton_Click"
-                                      AutomationProperties.Name="{CustomResource AccDescrMiniPlayer}"
-                                      ToolTipService.ToolTip="{CustomResource AccDescrMiniPlayer}"
+                                      AutomationProperties.Name="{CustomResource AccDescrSeekBack}"
+                                      ToolTipService.ToolTip="{CustomResource AccDescrSeekBack}"
                                       Glyph="&#xEAE6;"
                                       Margin="0,0,-8,0" />
 
@@ -63,8 +63,8 @@
                                              Grid.Column="1" />
                 <controls:GlyphButton x:Name="SkipForwardButton"
                                       Click="SkipForwardButton_Click"
-                                      AutomationProperties.Name="{CustomResource AccDescrMiniPlayer}"
-                                      ToolTipService.ToolTip="{CustomResource AccDescrMiniPlayer}"
+                                      AutomationProperties.Name="{CustomResource AccDescrSeekForward}"
+                                      ToolTipService.ToolTip="{CustomResource AccDescrSeekForward}"
                                       Glyph="&#xEAE5;"
                                       Margin="-8,0,0,0"
                                       Grid.Column="2" />
@@ -94,6 +94,8 @@
                       Grid.Column="2">
                     <controls:SettingsButton x:Name="SettingsButton"
                                              Click="Settings_Click"
+                                             AutomationProperties.Name="{CustomResource AccDescrPlaybackSettings}"
+                                             ToolTipService.ToolTip="{CustomResource AccDescrPlaybackSettings}"
                                              Glyph="&#xE713;"
                                              Style="{StaticResource DefaultGlyphButtonStyle}"
                                              CornerRadius="4,13,4,4" />
