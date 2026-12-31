@@ -333,11 +333,11 @@ namespace Telegram.Controls.Messages
             {
                 title = message.ClientService.GetTitle(message.ForwardInfo?.Origin, message.ImportInfo);
             }
-            else if (chat.Type is ChatTypeBasicGroup || chat.Type is ChatTypeSupergroup supergroup && !supergroup.IsChannel)
+            else if (chat.Type is ChatTypePrivate or ChatTypeSecret or ChatTypeBasicGroup || chat.Type is ChatTypeSupergroup supergroup && !supergroup.IsChannel)
             {
                 if (message.IsOutgoing)
                 {
-                    title = null;
+                    title = Strings.FromYou;
                 }
                 else if (message.ClientService.TryGetUser(message.SenderId, out User senderUser))
                 {
