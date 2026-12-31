@@ -519,6 +519,32 @@ namespace Telegram.Controls.Messages
                 AppendReactions(builder, MediaReactions);
             }
 
+            // Read last, so that a long keyboard can be interrupted without losing the message.
+            // A paid media invoice draws its own button instead of the panel under the message.
+            if (message.ReplyMarkup is ReplyMarkupInlineKeyboard keyboard
+                && keyboard.Rows.Count > 0
+                && (message.Content is not MessageInvoice invoice || invoice.PaidMedia is null or PaidMediaUnsupported))
+            {
+                builder.Append(". ");
+                builder.Append(Strings.AccDescrIVButtons);
+                builder.Append(": ");
+
+                var first = true;
+                foreach (var row in keyboard.Rows)
+                {
+                    foreach (var button in row)
+                    {
+                        if (!first)
+                        {
+                            builder.Append(", ");
+                        }
+
+                        builder.Append(button.Text.Replace('\n', ' '));
+                        first = false;
+                    }
+                }
+            }
+
             return builder.ToString();
         }
 
