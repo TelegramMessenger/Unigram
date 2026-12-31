@@ -6,6 +6,7 @@
 //
 
 using System;
+using System.Text;
 using Telegram.Common;
 using Telegram.Controls.Media;
 using Telegram.Native.Controls;
@@ -26,6 +27,44 @@ namespace Telegram.Controls.Cells
         public ChatInviteLinkCell()
         {
             InitializeComponent();
+        }
+
+        public string GetAutomationName()
+        {
+            var builder = new StringBuilder();
+
+            if (TitleText.Text.Length > 0)
+            {
+                builder.Append(TitleText.Text);
+            }
+
+            if (SubtitleText.Text.Length > 0)
+            {
+                if (builder.Length > 0)
+                {
+                    builder.Append(", ");
+                }
+
+                builder.Append(SubtitleText.Text);
+            }
+
+            var status = StatusText.Text;
+            if (status.StartsWith(Icons.BulletSpace))
+            {
+                status = status.Substring(Icons.BulletSpace.Length);
+            }
+
+            if (status.Length > 0)
+            {
+                if (builder.Length > 0)
+                {
+                    builder.Append(", ");
+                }
+
+                builder.Append(status);
+            }
+
+            return builder.ToString();
         }
 
         protected override void OnUnloaded()

@@ -17,6 +17,7 @@
                 <StackPanel>
                     <TextBlock Text="{CustomResource LinkName}" />
                     <TextBox x:Name="LinkName"
+                             AutomationProperties.Name="{CustomResource LinkName}"
                              PlaceholderText="{CustomResource LinkNameHint}"
                              MaxLength="32"
                              Margin="0,8" />
@@ -91,6 +92,7 @@
                             Padding="0,12,0,0">
                     <TextBlock Text="{CustomResource LimitByPeriod}" />
                     <ComboBox x:Name="LimitByPeriod"
+                              AutomationProperties.Name="{CustomResource LimitByPeriod}"
                               SelectionChanged="LimitByPeriod_SelectionChanged"
                               HorizontalAlignment="Stretch"
                               Margin="0,8" />
@@ -106,6 +108,7 @@
                             Padding="0,12,0,0">
                     <TextBlock Text="{CustomResource LimitNumberOfUses}" />
                     <ComboBox x:Name="LimitNumberOfUses"
+                              AutomationProperties.Name="{CustomResource LimitNumberOfUses}"
                               SelectionChanged="LimitNumberOfUses_SelectionChanged"
                               HorizontalAlignment="Stretch"
                               Margin="0,8" />

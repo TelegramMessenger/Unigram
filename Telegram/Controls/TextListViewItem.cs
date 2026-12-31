@@ -49,6 +49,10 @@ namespace Telegram.Controls
             {
                 return news.GetAutomationName() ?? base.GetNameCore();
             }
+            else if (_owner.ContentTemplateRoot is ChatInviteLinkCell inviteLink)
+            {
+                return inviteLink.GetAutomationName() ?? base.GetNameCore();
+            }
 
             return Automation.GetNameCore(_owner.ContentTemplateRoot ?? _owner) ?? base.GetNameCore();
         }
