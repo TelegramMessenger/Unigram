@@ -695,9 +695,9 @@ namespace Telegram.Controls.Cells
                         builder.Append(", ");
                     }
 
-                    if (user.Type is UserTypeRegular && user.Status is UserStatusOnline && user.Id != clientService.Options.MyId)
+                    if (user.Type is UserTypeRegular && user.Id != clientService.Options.MyId && !user.IsSupport)
                     {
-                        builder.Append(Strings.Online);
+                        builder.Append(LastSeenConverter.GetLabel(user, false));
                         builder.Append(", ");
                     }
                 }
