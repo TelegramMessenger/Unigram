@@ -68,8 +68,6 @@
 
                                             <controls:MoreButton Click="More_ContextRequested"
                                                                  Glyph="&#xE996;"
-                                                                 AutomationProperties.Name="{CustomResource NewConversationShortcut}"
-                                                                 ToolTipService.ToolTip="{CustomResource NewConversationShortcut}"
                                                                  FontSize="16"
                                                                  VerticalAlignment="Center"
                                                                  Width="36"
@@ -78,6 +76,8 @@
                                                                  Grid.Column="2" />
 
                                             <Button Click="CopyLink_Click"
+                                                    AutomationProperties.Name="{CustomResource CopyLink}"
+                                                    ToolTipService.ToolTip="{CustomResource CopyLink}"
                                                     Content="&#xEA9B;"
                                                     Style="{StaticResource AccentButtonStyle}"
                                                     FontFamily="{StaticResource SymbolThemeFontFamily}"
@@ -88,6 +88,8 @@
                                                     IsEnabled="{x:Bind ConvertHasInviteLink(ViewModel.InviteLink), Mode=OneWay}"
                                                     Grid.Column="3" />
                                             <Button Click="ShareLink_Click"
+                                                    AutomationProperties.Name="{CustomResource ShareLink}"
+                                                    ToolTipService.ToolTip="{CustomResource ShareLink}"
                                                     Content="&#xE914;"
                                                     Style="{StaticResource AccentButtonStyle}"
                                                     FontFamily="{StaticResource SymbolThemeFontFamily}"

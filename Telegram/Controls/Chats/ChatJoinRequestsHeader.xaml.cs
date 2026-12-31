@@ -11,6 +11,7 @@ using Telegram.Td.Api;
 using Telegram.ViewModels;
 using Telegram.Views;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Controls;
 
 namespace Telegram.Controls.Chats
@@ -57,6 +58,7 @@ namespace Telegram.Controls.Chats
                 }
 
                 Label.Text = Locale.Declension(Strings.R.JoinRequests, chat.PendingJoinRequests.TotalCount);
+                AutomationProperties.SetName(this, Label.Text);
 
                 var destination = RecentUsers.Items;
                 var origin = chat.PendingJoinRequests.UserIds;
