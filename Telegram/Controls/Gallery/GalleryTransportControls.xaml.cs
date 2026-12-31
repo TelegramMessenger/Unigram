@@ -59,6 +59,7 @@ namespace Telegram.Controls.Gallery
             var speed = AppSettings.Playback.VideoSpeed;
 
             VolumeSlider.UpdateValue(muted ? 0 : volume, 1, false);
+            VolumeSlider.AddHandler(KeyDownEvent, new KeyEventHandler(VolumeSlider_KeyDown), true);
             VolumeSlider.PositionChanging += VolumeSlider_ValueChanged;
             VolumeSlider.PositionChanged += VolumeSlider_ValueChanged;
 
@@ -116,7 +117,7 @@ namespace Telegram.Controls.Gallery
             set
             {
                 CompactButton.Glyph = value ? Icons.PictureInPictureExit : Icons.PictureInPictureEnter;
-                Automation.SetToolTip(FullScreenButton, value ? Strings.AccDescrExitMiniPlayer : Strings.AccDescrMiniPlayer);
+                Automation.SetToolTip(CompactButton, value ? Strings.AccDescrExitMiniPlayer : Strings.AccDescrMiniPlayer);
 
                 if (value)
                 {
@@ -620,7 +621,31 @@ namespace Telegram.Controls.Gallery
                 _ => Icons.SpeakerMuteFilled
             };
 
-            Automation.SetToolTip(VolumeButton, Strings.PlayerAudioMute);
+            Automation.SetToolTip(VolumeButton, muted ? Strings.PlayerAudioUnmute : Strings.PlayerAudioMute);
+        }
+
+        private void VolumeSlider_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == VirtualKey.Right || e.Key == VirtualKey.Up)
+            {
+                VolumeSlider.SetValue(VolumeSlider.Position.TotalSeconds + 0.1, 1, false);
+                e.Handled = true;
+            }
+            else if (e.Key == VirtualKey.Left || e.Key == VirtualKey.Down)
+            {
+                VolumeSlider.SetValue(VolumeSlider.Position.TotalSeconds - 0.1, 1, false);
+                e.Handled = true;
+            }
+            else if (e.Key == VirtualKey.Home)
+            {
+                VolumeSlider.SetValue(0, 1, false);
+                e.Handled = true;
+            }
+            else if (e.Key == VirtualKey.End)
+            {
+                VolumeSlider.SetValue(1, 1, false);
+                e.Handled = true;
+            }
         }
 
         private void Volume_Click(object sender, RoutedEventArgs e)
@@ -642,7 +667,7 @@ namespace Telegram.Controls.Gallery
 
             AppSettings.VolumeMuted = muted;
 
-            VolumeSlider.UpdateValue(muted ? 0 : volume, 1, false);
+            VolumeSlider.UpdateValue(muted ? 0 : volume / 100d, 1, false);
 
             VolumeButton.Glyph = muted ? Icons.SpeakerMuteFilled : volume switch
             {

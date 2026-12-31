@@ -11,6 +11,7 @@ using Telegram.Navigation;
 using Windows.UI.Composition;
 using Windows.UI.Input;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Automation.Peers;
 using Windows.UI.Xaml.Automation.Provider;
 using Windows.UI.Xaml.Controls;
@@ -129,10 +130,15 @@ namespace Telegram.Controls
             var drawn = DrawnPosition();
             var wasPlaying = _playing;
 
+            var oldPosition = _position;
+            var oldDuration = _duration;
+
             _position = position;
             _duration = duration;
             _playing = playing;
             _rate = rate > 0 ? rate : 1;
+
+            NotifyValueChanged(oldPosition, oldDuration);
 
             if (ProgressBarIndicator == null)
             {
@@ -213,6 +219,29 @@ namespace Telegram.Controls
                 _playing = false;
 
                 SetProgress(ToStep(origin));
+            }
+        }
+
+        private void NotifyValueChanged(TimeSpan oldPosition, TimeSpan oldDuration)
+        {
+            if (!AutomationPeer.ListenerExists(AutomationEvents.PropertyChanged))
+            {
+                return;
+            }
+
+            if (FrameworkElementAutomationPeer.FromElement(this) is not PlaybackSliderAutomationPeer peer)
+            {
+                return;
+            }
+
+            if (_position != oldPosition)
+            {
+                peer.RaiseValueChanged(oldPosition.TotalSeconds, _position.TotalSeconds);
+            }
+
+            if (_duration != oldDuration)
+            {
+                peer.RaiseMaximumChanged(oldDuration.TotalSeconds, _duration.TotalSeconds);
             }
         }
 
@@ -531,7 +560,7 @@ namespace Telegram.Controls
         #endregion
     }
 
-    public partial class PlaybackSliderAutomationPeer : FrameworkElementAutomationPeer, IRangeValueProvider, IValueProvider
+    public partial class PlaybackSliderAutomationPeer : FrameworkElementAutomationPeer, IRangeValueProvider
     {
         private readonly PlaybackSlider _owner;
 
@@ -546,14 +575,14 @@ namespace Telegram.Controls
             return "Slider";
         }
 
-        protected override string GetNameCore()
+        protected override AutomationControlType GetAutomationControlTypeCore()
         {
-            return "Seek";
+            return AutomationControlType.Slider;
         }
 
         protected override object GetPatternCore(PatternInterface patternInterface)
         {
-            if (patternInterface is PatternInterface.RangeValue or PatternInterface.Value)
+            if (patternInterface is PatternInterface.RangeValue)
             {
                 return this;
             }
@@ -573,16 +602,24 @@ namespace Telegram.Controls
 
         public double Value => _owner.Position.TotalSeconds;
 
-        string IValueProvider.Value => _owner.Position.ToDuration();
-
         public void SetValue(double value)
         {
-            throw new NotImplementedException();
+            if (value < Minimum || value > Maximum)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value));
+            }
+
+            _owner.SetValue(value, _owner.Duration.TotalSeconds, false);
         }
 
-        public void SetValue(string value)
+        internal void RaiseValueChanged(double oldValue, double newValue)
         {
-            throw new NotImplementedException();
+            RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, oldValue, newValue);
+        }
+
+        internal void RaiseMaximumChanged(double oldMaximum, double newMaximum)
+        {
+            RaisePropertyChangedEvent(RangeValuePatternIdentifiers.MaximumProperty, oldMaximum, newMaximum);
         }
     }
 }

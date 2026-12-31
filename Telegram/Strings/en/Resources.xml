@@ -14051,4 +14051,10 @@
     <!--NOT FINAL: deleting a community. Replace with the final string once it ships, and remove
         this block.-->
     <string name="CommunityDeleteAlert">Are you sure you want to delete the community **{0}**? This action cannot be undone.</string>
+
+    <!--NOT FINAL: screen reader names for the video player's seek and settings buttons. Replace
+        with the pack's own strings once they ship, and remove this block.-->
+    <string name="AccDescrSeekBack">Back 10 seconds</string>
+    <string name="AccDescrSeekForward">Forward 10 seconds</string>
+    <string name="AccDescrPlaybackSettings">Playback settings</string>
 </resources>
